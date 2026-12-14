@@ -1,6 +1,6 @@
 # Handoff · Forms
 
-Updated 14 Dec 2026, after S14 (deep links and accessibility pass).
+Updated 14 Dec 2026, after S15 (browser smoke test).
 
 ## State
 - The hub (`index.html`, `data/pages.json`) and Platonic Solids at `platonic-solids/`, on the shared viewer (`js/viewer3d.js`, `css/viewer3d.css`) and pure geometry (`js/polyhedra.js`).
@@ -8,6 +8,9 @@ Updated 14 Dec 2026, after S14 (deep links and accessibility pass).
 - Golden tab: 22 rows. Golden-nest groups (edges carried on, lines, planes, edges and spheres, one cycle further in), then "The other nests and fills": five cubes, ten tetrahedra, dodecahedra, icosahedra, duals, golden rectangles. A row opens its nest, option or cycle, dims the shells and draws the cut: long gold, short in red dashes (owner's pick, S17). A closing line names where the search found nothing beyond the golden nest.
 - Search: `tools/find-golden.py <nest>[:<option>]|all` on `tools/nestmodels.py` (exact corners of every nest and fill, keyed like the page's layers). It prints lines with golden cuts (marked shown, nest or new), planes and Φ chains.
 - Checks: `tools/check-solids.py` (about 45 s) also checks each aspect's layers and edge crossings and reruns the search for the `searched` claim. `check-nets.mjs` and `validate.mjs` are unchanged. All three run in CI.
+
+## S15 in short
+- `tools/smoke.mjs` (see AGENTS.md): passes on `platonic-solids/` at 1280 and 375 px in about 20 s. Left out of CI. No page change, so the contrast problem below (I30) is still open: it needs the owner's choice of look.
 
 ## S17 in short
 Seven new aspects: icosahedra on one diameter; three dodecahedra on one diameter (cycle in); the five cubes' pentagram; a tetrahedron's edge crossed five times; a golden line in the dodecahedra fill and one in the icosahedra fill. None were found in Two paths, the golden rectangles, the cube and tetrahedron dual pairs, or Kepler's nest. The grid fills cannot have any.
@@ -23,4 +26,4 @@ Seven new aspects: icosahedra on one diameter; three dodecahedra on one diameter
 - Shell (`bindShell`): opening the sheet from its button moves focus to the selected tab; Esc, the close button and a row that closes it on a phone return focus to the Explore button; tabs are one Tab stop with arrow, Home and End keys (roving tabindex); a polite `#srStatus` line announces "Side panel open, <tab> tab", "<tab> tab", "Side panel closed". Tested by keyboard in headless Chromium. Dock order (Free, Pentagon, Triangle, Square, Fit, style, Spin, direction, Spheres, ×) is already logical; `#tour` keeps its `aria-live="polite"`. Passes: sheet hidden with `visibility` when closed (not tabbable), visible focus ring.
 
 ## Next
-S15 browser smoke test. Golden ruler ticks in 3D (ledger S12). Torus: settle the artifact in chat, then port it onto `js/viewer3d.js`.
+Golden ruler ticks in 3D (ledger S12). Torus: settle the artifact in chat, then port it onto `js/viewer3d.js`.

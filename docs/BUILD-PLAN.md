@@ -4,6 +4,7 @@ Public steps from the owner's Stage 2 ledger. One step is one session and one PR
 
 ## Platonic Solids (`ps`)
 - [x] S4 Port Platonic Solids and build the shared 3D viewer: the page moves to `platonic-solids/` here, split into `js/viewer3d.js`, `css/viewer3d.css`, `js/polyhedra.js`, `js/platonic-solids.js`, `css/platonic-solids.css` and `data/platonic-solids.json`; unit switch gains cube, tetrahedron and octahedron edges; exact spheres; nets fit a page; checker sections; no-WebGL fallback.
+- [x] S15 Browser smoke test: `tools/smoke.mjs` loads each live page at 1280 and 375 px, fails on console errors, steps the tour, switches nest and unit, opens Numbers and Make it. Run by hand, not in CI.
 - [x] S16 Golden tab: golden cuts, lines, planes and size chains found in the nest, each drawn and checked in SymPy; the Nine Square sphere on every cube and star fill that holds the grid; star tetrahedron edge 14.
 - [x] S14 Shareable links for unit, look, stellation depth and the picked fill (`#route&unit=…&look=…&out=…&in=1&tet=…&opt=…`, old links unchanged); accessibility pass on the side panel (focus in and out, announced tab changes, arrow-key tabs, Esc), shared viewer ?v= raised.
 - [x] S17 Golden aspects in the other nests and fills: `tools/find-golden.py` (search) on `tools/nestmodels.py`; seven new aspects (five cubes, ten tetrahedra, dodecahedra and icosahedra fills, diameters of the nest and its cycle in), each opened in its nest and checked in SymPy; the short part of a cut in red dashes.
