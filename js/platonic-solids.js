@@ -10,7 +10,7 @@ $('#loadBar i').style.width = '45%'; $('#loadMsg').textContent = 'Building the n
 
 // ---------- exact data: data/platonic-solids.json (tools/check-solids.py checks every claim in it) ----------
 let DATA = null;
-try { const r = await fetch('../data/platonic-solids.json?v=4'); if (!r.ok) throw new Error('HTTP ' + r.status); DATA = await r.json(); } catch (e) { DATA = null; }
+try { const r = await fetch('../data/platonic-solids.json?v=5'); if (!r.ok) throw new Error('HTTP ' + r.status); DATA = await r.json(); } catch (e) { DATA = null; }
 const dv = (path) => path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), DATA);
 // Fallbacks, used only when the data file does not load. Each is a copy of the field named by its key in data/platonic-solids.json
 // (checked there by tools/check-solids.py): the lists the fill nests need, the cycle factors, the corner and edge counts, Kepler's order and the planets.
@@ -613,7 +613,7 @@ const cutsOn = () => S.cutsTouched ? S.cuts : (S.preset === 'golden' && S.i >= 0
 function applyVisibility() {
   const steps = S.steps, cur = S.i;
   for (const L of LAYERS.values()) {
-    if (S.preset !== 'golden') { L.state = 'on'; L.g.visible = L.overlay ? !!(L.showWhen && L.showWhen()) : !L.userHidden; continue; }
+    if (S.preset !== 'golden') { L.state = S.gold && !L.overlay ? 'dim' : 'on'; L.g.visible = L.overlay ? !!(L.showWhen && L.showWhen()) : !L.userHidden; continue; }
     if (L.overlay) { L.g.visible = !!(L.showWhen && L.showWhen()); L.state = 'on'; continue; }
     const idx = steps.findIndex((s) => s.key === L.key || (L.key === 'tetB' && s.key === 'tet'));
     const inTour = cur < 0 || idx <= cur;
@@ -641,8 +641,8 @@ function stellNote(s) {
 }
 function renderTour() {
   const t = $('#tour');
-  if (S.preset !== 'golden') { t.innerHTML = presetCard(S.preset); bindChips(); return; }
   if (S.gold && goldAspect()) { t.innerHTML = goldCard(goldAspect()); bindGoldCard(t); return; }
+  if (S.preset !== 'golden') { t.innerHTML = presetCard(S.preset); bindChips(); return; }
   const steps = S.steps, n = steps.length;
   if (S.i < 0) {
     t.innerHTML = '<div class="tk">' + sw('#c9a24a') + '<span>The golden nest · ' + n + ' steps</span></div><h2>Nine shells, one ratio</h2>'
@@ -769,6 +769,7 @@ function togglePlay() {
   renderTour();
 }
 function rebuild() {
+  if (S.gold && goldAspect() && goldAspect().inner && !S.inner) clearGold(false);
   const key = S.steps[S.i] && S.steps[S.i].key;
   buildNest(); const j = S.steps.findIndex((s) => s.key === key);
   S.i = j >= 0 ? j : Math.min(S.i, S.steps.length - 1); applyVisibility(); renderTour(); renderSphereSelect(); renderNumbers(); drawGold(); renderGolden();
@@ -1198,20 +1199,20 @@ function renderPrint() {
 }
 
 // ---------- golden aspects: the Golden tab (data golden; tools/check-solids.py checks every point, cut, length and count) ----------
-// A row lights its aspect on the tour step that shows all its corners: the picked cut's long part gold, its short part red, a ring on the
+// A row lights its aspect on the tour step (or in the nest or fill) that shows all its points: the picked cut's long part gold, its short part in red dashes, a ring on the
 // cut point, its other copies under the nest's turns as thin lines; a plane's outlines and lines; one edge of each solid; or the spheres.
 const GOLD = dv('golden') || { groups: [], aspects: [] };
 const G_LAYER = { 1: 'ico1', 2: 'oct', 3: 'tet', 4: 'cube', 5: 'dod1', 7: 'ico2', 9: 'dod2' };
 const G_COL = { 1: COL.icosa, 2: COL.octa, 3: COL.tetra, 4: COL.cube, 5: COL.dodeca, 7: COL.ico2, 9: COL.dod2 };
 const G_NAME = { 1: 'icosahedron', 2: 'octahedron', 3: 'tetrahedron', 4: 'cube', 5: 'dodecahedron', 7: 'step 7 icosahedron', 9: 'step 9 dodecahedron' };
 const G_SHORT = { 1: 'icosahedron', 2: 'octahedron', 3: 'tetrahedron', 4: 'cube', 5: 'dodecahedron', 7: 'icosahedron (7)', 9: 'dodecahedron (9)' };
-const GC = { long: '#e6b84a', short: '#c43c2a', rule: '#a8874f', ring: '#fff1b8', fill: '#e6b84a' };
+const GC = { long: '#e6b84a', short: '#c43c2a', rule: '#a8874f', ring: '#fff1b8', fill: '#e6b84a', dashed: true };   // the short part in red dashes (owner's pick, S17)
 const goldGroup = new THREE.Group(); world.add(goldGroup);
 const gPts = (a) => (a.points || []).map(([, q]) => q.map(exv));
 const lenT = (x) => { const e = ident(x); return e ? eT(e) : fx(inU(x), 4); };   // a length in the chosen unit, exactly where it is a monomial
 const powT = (r) => { for (let n = 1; n <= 6; n++) if (Math.abs(r / Math.pow(PHI, n) - 1) < 1e-9) return pw(n); return fx(r, 4); };
 const dec12 = (v) => v.toFixed(12);
-// the turns of the nest: Th = the cyclic turns of the axes × all sign changes (24), T = its turns (12), Ih = Th and a fifth of a turn about an icosahedron corner (120)
+// the turns of the nest: Th = the cyclic turns of the axes × all sign changes (24), T = its turns (12), Ih = Th and a fifth of a turn about an icosahedron corner (120), I = its turns (60)
 const GROUPS = (() => {
   const mm = (A, B) => A.map((r) => [0, 1, 2].map((j) => r[0] * B[0][j] + r[1] * B[1][j] + r[2] * B[2][j])), same = (A, B) => A.every((r, i) => r.every((x, j) => Math.abs(x - B[i][j]) < 1e-9));
   const cy = [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 1, 0], [0, 0, 1], [1, 0, 0]]], Th = [];
@@ -1221,13 +1222,18 @@ const GROUPS = (() => {
   const R5 = [0, 1, 2].map((i) => [0, 1, 2].map((j) => (i === j ? c5 : 0) + (1 - c5) * k[i] * k[j] + s5 * [[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]][i][j]));
   let Ih = [...Th], grew = true;
   while (grew) { grew = false; for (const A of [...Ih]) for (const B of [R5, ...Th.slice(0, 3)]) { const C = mm(A, B); if (!Ih.some((D) => same(C, D))) { Ih.push(C); grew = true; } } }
-  return { Th, T: Th.filter((M) => det(M) > 0), Ih };
+  return { Th, T: Th.filter((M) => det(M) > 0), Ih, I: Ih.filter((M) => det(M) > 0) };
 })();
 const apply = (M, p) => [0, 1, 2].map((i) => M[i][0] * p[0] + M[i][1] * p[1] + M[i][2] * p[2]);
 function gClear() { goldGroup.traverse((o) => { if (o.element && o.element.remove) o.element.remove(); }); goldGroup.clear(); }
 function gStruts(segs, color, r, opacity = 1) {
   const m = new THREE.InstancedMesh(CYL, new THREE.MeshStandardMaterial({ color, metalness: 0.4, roughness: 0.3, transparent: opacity < 1, opacity, depthWrite: opacity >= 1 }), Math.max(1, segs.length));
   m.count = segs.length; strutMatrices(m, segs, r); m.renderOrder = 5; goldGroup.add(m); return m;
+}
+function gDashes(B, C, color, r) {   // the short part as dashes: about one dash per 7 strut widths, a gap after each
+  const L = dist(B, C), n = Math.max(3, Math.round(L / (r * 7))), segs = [];
+  for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 0.58) / n; segs.push([add(B, mul(sub(C, B), t0)), add(B, mul(sub(C, B), t1))]); }
+  gStruts(segs, color, r * 1.05);
 }
 function gBalls(pts, color, r) {
   const m = new THREE.InstancedMesh(BALL, new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.25, metalness: 0.35, roughness: 0.3 }), Math.max(1, pts.length));
@@ -1239,10 +1245,21 @@ function gRing(p, axis, r) {   // a ring round the cut point, square to the line
 }
 function gTag(text, pos) { const d = document.createElement('div'); d.className = 'tag gtag'; d.textContent = text; const o = new CSS2DObject(d); o.position.set(...pos); goldGroup.add(o); }
 const goldAspect = () => GOLD.aspects.find((a) => a.id === S.gold) || null;
-function goldR(a) { const st = S.steps.find((x) => x.n === a.step); return st ? st.R : maxVisibleR(); }
+const goldNest = (a) => a.nest || 'golden';
+function goldR(a) { const st = a.nest ? null : S.steps.find((x) => x.n === a.step); return st ? st.R : maxVisibleR(); }
+// A point's tag: a step of the golden nest (a number), a layer key, or "a×b" where an edge of layer a crosses one of layer b
+const isX = (t) => typeof t === 'string' && t.includes('×');
+function gCol(t) { if (typeof t === 'number') return G_COL[t]; if (isX(t)) return GC.ring; const L = LAYERS.get(t); return L ? L.color : GC.rule; }
+function gNm(a, t, short) {
+  if (typeof t === 'number') return (short ? G_SHORT : G_NAME)[t];
+  if (isX(t)) return t.split('×').map((k) => gNm(a, k, short)).join(' × ');
+  const L = LAYERS.get(t); return (a.names && a.names[t]) || (L ? L.label.replace(/^The /, '').replace(/^\w/, (c) => c.toLowerCase()) : t);
+}
+const gPt = (a, j) => { const t = a.points[j][0]; return isX(t) ? 'where the ' + t.split('×').map((k) => gNm(a, k)).join(' and the ') + ' cross' : 'the ' + gNm(a, t) + ' corner'; };
+const gSw = (a, t) => '<span class="gsw" style="background:' + gCol(t) + '"></span>';
 function drawGold() {
   gClear();
-  const a = goldAspect(); if (!a || S.preset !== 'golden' || a.kind === 'nest') { invalidate(); return; }
+  const a = goldAspect(); if (!a || S.preset !== goldNest(a) || a.kind === 'nest') { invalidate(); return; }
   const R = goldR(a), r = 0.015 * R + 0.015, P = gPts(a);
   if (a.kind === 'line' || a.kind === 'plane') {
     if (a.kind === 'line') {   // the other copies of the line, thin
@@ -1253,11 +1270,11 @@ function drawGold() {
         if (seen.some((o) => dist(o[0], q[0]) + dist(o[1], q[1]) < 1e-9 || dist(o[0], q[1]) + dist(o[1], q[0]) < 1e-9)) continue;
         seen.push(q); segs.push(q);
       }
-      if (segs.length) gStruts(segs, GC.rule, r * 0.32, 0.55);
+      if (segs.length) gStruts(segs, GC.rule, r * 0.32, segs.length > 30 ? 0.3 : 0.55);   // many copies: fainter
       gStruts([[P[0], P[P.length - 1]]], GC.rule, r * 0.5);
     } else {
-      gStruts((a.rules || []).map((l) => [P[l[0]], P[l[l.length - 1]]]), GC.rule, r * 0.4, 0.8);
-      for (const o of a.outlines || []) gStruts(o.map((j, t) => [P[j], P[o[(t + 1) % o.length]]]), G_COL[a.points[o[0]][0]], r * 0.7);
+      (a.rules || []).forEach((l, i) => gStruts([[P[l[0]], P[l[l.length - 1]]]], a.ruleLayers ? gCol(a.ruleLayers[i]) : GC.rule, r * (a.ruleLayers ? 0.55 : 0.4), 0.8));
+      for (const o of a.outlines || []) gStruts(o.map((j, t) => [P[j], P[o[(t + 1) % o.length]]]), gCol(a.points[o[0]][0]), r * 0.7);
       const big = (a.outlines || []).slice(-1)[0];
       if (big) {   // the plane, faintly
         const pos = []; for (let t = 1; t < big.length - 1; t++) pos.push(...P[big[0]], ...P[big[t]], ...P[big[t + 1]]);
@@ -1266,9 +1283,9 @@ function drawGold() {
       }
     }
     const c = a.cuts[Math.min(S.goldCut, a.cuts.length - 1)], A = P[c.from], B = P[c.at], C = P[c.to];
-    gStruts([[A, B]], GC.long, r); gStruts([[B, C]], GC.short, r);
+    gStruts([[A, B]], GC.long, r); if (GC.dashed) gDashes(B, C, GC.short, r); else gStruts([[B, C]], GC.short, r);
     gRing(B, sub(C, A), r);
-    a.points.forEach(([st], j) => gBalls([P[j]], G_COL[st], r * (j === c.at ? 1.9 : 1.6)));
+    a.points.forEach(([st], j) => gBalls([P[j]], gCol(st), r * (j === c.at ? 1.9 : isX(st) ? 1.25 : 1.6)));
     gTag(lenT(dist(A, B)), mul(add(A, B), 0.5)); gTag(lenT(dist(B, C)), mul(add(B, C), 0.5));
   } else if (a.kind === 'edges') {
     const d = unit(VIEW_DIRS.free);
@@ -1304,10 +1321,17 @@ function selectGold(id, cut = 0, opts = {}) {
   if (a && id === S.gold && cut !== S.goldCut && !opts.force) { S.goldCut = cut; drawGold(); renderGolden(); renderTour(); return; }   // another cut of the same aspect: keep the view
   if (!a || (id === S.gold && cut === S.goldCut && !opts.force)) { clearGold(); return; }
   if (a.kind === 'nest') { S.gold = null; if (a.sub) S.sub[a.nest] = a.sub; setPreset(a.nest, true); setHash(a.nest); toast(a.title + ': ' + a.where); renderGolden(); return; }
-  if (S.preset !== 'golden') setPreset('golden');
-  S.gold = id; S.goldCut = cut;
-  const j = S.steps.findIndex((x) => x.n === a.step);
-  go(j, false, true);
+  if (a.nest) {   // another nest or fill: open it (with its option), dim its shells and draw the aspect there
+    if (S.preset !== a.nest || (a.sub && S.sub[a.nest] !== a.sub)) { if (a.sub) S.sub[a.nest] = a.sub; setPreset(a.nest, true); }
+    else if (S.gold) clearGold(false);
+    S.gold = id; S.goldCut = cut; applyVisibility(); renderTour();
+  } else {
+    if (S.preset !== 'golden') setPreset('golden');
+    if (a.inner && !S.inner) { S.inner = true; $('#inner').checked = true; buildNest(); }   // the cycle further in
+    S.gold = id; S.goldCut = cut;
+    const j = S.steps.findIndex((x) => x.n === a.step);
+    go(j, false, true);
+  }
   drawGold(); renderGolden();
   setSpin(false);   // hold still so the lit part stays square to the view (Spin turns it again)
   S.view = 'free'; document.querySelectorAll('#views button').forEach((b) => b.setAttribute('aria-pressed', 'false'));
@@ -1329,17 +1353,17 @@ function goldRowEq(a) {
 }
 function goldDetail(a) {
   const P = gPts(a), dl = (rows) => '<dl class="gfacts">' + rows.filter(Boolean).map(([t, d]) => '<dt>' + t + '</dt><dd>' + d + '</dd>').join('') + '</dl>';
-  const name = (j) => '<span class="gsw" style="background:' + G_COL[a.points[j][0]] + '"></span>' + esc(G_NAME[a.points[j][0]]);
+  const pn = (j) => gSw(a, a.points[j][0]) + esc(gPt(a, j));
   let h = '<h3 id="gold-title">' + esc(a.title) + '</h3>';
   if (a.kind === 'line' || a.kind === 'plane') {
     const k = Math.min(S.goldCut, a.cuts.length - 1), c = a.cuts[k], lo = dist(P[c.from], P[c.at]), sh = dist(P[c.at], P[c.to]), target = exv(c.ratio);
-    if (a.cuts.length > 1) h += '<div class="chips gcuts" role="group" aria-label="Cuts">' + a.cuts.map((q, i) => '<button data-gcut="' + i + '" aria-pressed="' + (i === k) + '">' + [q.from, q.at, q.to].map((j) => esc(G_SHORT[a.points[j][0]])).join(' · ') + ' <b>' + esc(q.ratio) + '</b></button>').join('') + '</div>';
+    if (a.cuts.length > 1) h += '<div class="chips gcuts" role="group" aria-label="Cuts">' + a.cuts.map((q, i) => '<button data-gcut="' + i + '" aria-pressed="' + (i === k) + '">' + [q.from, q.at, q.to].map((j) => esc(gNm(a, a.points[j][0], true))).join(' · ') + ' <b>' + esc(q.ratio) + '</b></button>').join('') + '</div>';
     h += '<p class="gstate num">long ÷ short = ' + esc(c.ratio) + '</p>'
       + dl([['Where', esc(a.where)],
-        ['Cut', 'The ' + name(c.at) + ' corner cuts the line from the ' + name(c.from) + ' corner to the ' + name(c.to) + ' corner.'],
+        ['Cut', pn(c.at) + ' cuts the line from ' + pn(c.from) + ' to ' + pn(c.to) + '.'],
         ['Long', '<span class="gk" style="background:' + GC.long + '"></span><span class="num">' + esc(lenT(lo)) + ' ≈ ' + fx(inU(lo), 4) + '</span>'],
-        ['Short', '<span class="gk" style="background:' + GC.short + '"></span><span class="num">' + esc(lenT(sh)) + ' ≈ ' + fx(inU(sh), 4) + '</span>'],
-        a.kind === 'plane' ? ['Outlines', a.outlines.map((o) => '<span class="gsw" style="background:' + G_COL[a.points[o[0]][0]] + '"></span>' + o.length + ' sides of ' + esc(lenT(dist(P[o[0]], P[o[1]])))).join('<br>')] : null,
+        ['Short', '<span class="gk' + (GC.dashed ? ' dash' : '') + '" style="background:' + GC.short + '"></span><span class="num">' + esc(lenT(sh)) + ' ≈ ' + fx(inU(sh), 4) + '</span>'],
+        a.kind === 'plane' ? ['Outlines', a.outlines.map((o) => gSw(a, a.points[o[0]][0]) + o.length + ' sides of ' + esc(lenT(dist(P[o[0]], P[o[1]])))).join('<br>')] : null,
         ['Exactly', esc(a.work)],
         ['Computed', '<span class="num">long ÷ short = ' + dec12(lo / sh) + '<br>' + esc(c.ratio) + ' = ' + dec12(target) + '</span><br><span class="muted">gap ' + (Math.abs(lo / sh - target) < 1e-15 ? '0' : Math.abs(lo / sh - target).toExponential(1)) + ', computer rounding</span>'],
         a.countText ? ['Copies', esc(a.countText.charAt(0).toUpperCase() + a.countText.slice(1)) + (a.kind === 'line' ? '; the thin lines are the others.' : '.')] : null]);
@@ -1354,34 +1378,37 @@ function goldDetail(a) {
   return h;
 }
 function goldCard(a) {   // the tour card while a Golden row is lit: the cut in short, its chips, the way back to the tour and to the working
-  const P = gPts(a), g = GOLD.groups.find((x) => x.id === a.group), st = S.steps[S.i];
+  const P = gPts(a), g = GOLD.groups.find((x) => x.id === a.group), st = a.nest ? null : S.steps[S.i];
   let val = '', body = '', chips = '';
   if (a.kind === 'line' || a.kind === 'plane') {
     const k = Math.min(S.goldCut, a.cuts.length - 1), c = a.cuts[k], lo = dist(P[c.from], P[c.at]), sh = dist(P[c.at], P[c.to]);
     val = 'long ÷ short = ' + esc(c.ratio);
     if (a.cuts.length > 1) chips = '<div class="chips gcuts" role="group" aria-label="Cuts">' + a.cuts.map((q, i) => '<button data-gcut="' + i + '" aria-pressed="' + (i === k) + '">' + (i + 1) + ' · ' + esc(q.ratio) + '</button>').join('') + '</div>';
-    body = '<p><span class="gk" style="background:' + GC.long + '"></span>' + esc(lenT(lo)) + ' ÷ <span class="gk" style="background:' + GC.short + '"></span>' + esc(lenT(sh)) + ' ≈ ' + fx(lo / sh, 6) + '. ' + esc(G_SHORT[a.points[c.from][0]]) + ' → ' + esc(G_SHORT[a.points[c.at][0]]) + ' → ' + esc(G_SHORT[a.points[c.to][0]]) + '.</p>';
+    body = '<p><span class="gk" style="background:' + GC.long + '"></span>' + esc(lenT(lo)) + ' ÷ <span class="gk' + (GC.dashed ? ' dash' : '') + '" style="background:' + GC.short + '"></span>' + esc(lenT(sh)) + ' ≈ ' + fx(lo / sh, 6) + '. ' + [c.from, c.at, c.to].map((j) => esc(gNm(a, a.points[j][0], true))).join(' → ') + '.</p>';
   } else {
     val = 'each Φ times the last';
     body = '<p>' + esc(goldRowEq(a)) + '</p>';
   }
   return '<div class="tk">' + sw(GC.long) + '<span>Golden · ' + esc(g ? g.title : '') + (st ? ' · step ' + st.n : '') + '</span></div><h2>' + esc(a.title) + '</h2><p class="val">' + val + '</p>' + chips + body
     + '<p class="note">' + esc(a.where) + '</p>'
-    + '<div class="nav"><button id="goldBack">‹ The tour</button><button id="goldWork">The working ›</button></div>' + dotsHtml();
+    + '<div class="nav"><button id="goldBack">‹ ' + (a.nest ? esc(NESTS[a.nest].name) : 'The tour') + '</button><button id="goldWork">The working ›</button></div>' + (a.nest ? '' : dotsHtml());
 }
 function bindGoldCard(t) {
   t.querySelectorAll('[data-gcut]').forEach((b) => b.onclick = () => selectGold(S.gold, +b.dataset.gcut, { focus: false }));
-  $('#goldBack').onclick = () => go(S.i); $('#goldWork').onclick = () => { setSheet(true); setTab('golden'); };
-  bindDots();
+  $('#goldBack').onclick = () => { if (S.preset === 'golden') go(S.i); else { clearGold(); renderTour(); setHash(S.preset); } };
+  $('#goldWork').onclick = () => { setSheet(true); setTab('golden'); };
+  if (S.preset === 'golden') bindDots();
 }
 function renderGolden() {
   const box = $('#pane-golden'); if (!box) return;
   const a = goldAspect(), had = box.contains(document.activeElement) ? document.activeElement.dataset.g || (document.activeElement.dataset.gcut !== undefined ? 'cut' : '') : '';
   const rows = (g) => GOLD.aspects.filter((x) => x.group === g.id).map((x) => '<li><button type="button" class="gold-row" data-g="' + x.id + '" aria-pressed="' + (x.id === S.gold) + '"><span class="gname">' + esc(x.title) + '</span><span class="geq num">' + esc(goldRowEq(x)) + '</span></button></li>').join('');
-  box.innerHTML = '<p class="fine">Golden cuts and ratios found in the golden nest so far, each checked in SymPy (tools/check-solids.py). Lengths are in ' + esc(UNITS[S.meas].what) + '.</p>'
-    + '<div id="gold-detail" class="gold-detail" aria-live="polite">' + (a ? goldDetail(a) : '<p class="fine">Pick a row. Its corners and lines light up on the model at the step that shows them: the long part gold, the short part red, with a ring on the cut point. The exact lengths and the ratio are worked out here.</p>') + '</div>'
+  let sect = null; const head = (g) => { const k = g.nest ? 'other' : 'golden'; if (k === sect) return ''; sect = k; return '<h3 class="gold-nest">' + (k === 'golden' ? esc(NESTS.golden.name) : 'The other nests and fills') + '</h3>'; };
+  box.innerHTML = '<p class="fine">Golden cuts and ratios found so far in the golden nest and the other nests and fills, each checked in SymPy (tools/check-solids.py; tools/find-golden.py searches a nest for more). Lengths are in ' + esc(UNITS[S.meas].what) + '.</p>'
+    + '<div id="gold-detail" class="gold-detail" aria-live="polite">' + (a ? goldDetail(a) : '<p class="fine">Pick a row. Its corners and lines light up on the model at the step that shows them: the long part gold, the short part in red dashes, with a ring on the cut point. The exact lengths and the ratio are worked out here.</p>') + '</div>'
     + (a ? '<button type="button" class="link" id="gold-clear">Clear the highlight</button>' : '')
-    + GOLD.groups.map((g) => '<h3 class="gold-group">' + esc(g.title) + '</h3>' + (g.intro ? '<p class="fine">' + esc(g.intro) + '</p>' : '') + '<ul class="gold-list">' + rows(g) + '</ul>').join('')
+    + GOLD.groups.map((g) => head(g) + '<h4 class="gold-group">' + esc(g.title) + '</h4>' + (g.intro ? '<p class="fine">' + esc(g.intro) + '</p>' : '') + '<ul class="gold-list">' + rows(g) + '</ul>').join('')
+    + (GOLD.searched ? '<p class="fine gold-searched">' + esc(GOLD.searched) + '</p>' : '')
     + '<p class="foot">By Giacomo Aureo</p>';
   box.querySelectorAll('.gold-row').forEach((b) => b.onclick = () => selectGold(b.dataset.g, 0, { row: true }));
   box.querySelectorAll('[data-gcut]').forEach((b) => b.onclick = () => selectGold(S.gold, +b.dataset.gcut, { focus: false }));
@@ -1441,5 +1468,5 @@ if (location.hash) fromHash(); else buildIn();
 V.start();
 if (!DATA) $('#dataNote').hidden = false;
 loaded('__psReady');
-window.__ps = { selectGold, clearGold, GOLD, GROUPS, exv, nineSquareFit, nineGeom, printMesh, printPlan, stlBinary, snapshot, S, LAYERS, eT, eV, sym, overlapVol, dodecaFill, tetraFacts, cubeFacts, tetIcosaFacts, go, setPreset, setStyle, setView, BASE, S0, spikes, stellCycle, sphereFacts, render: () => { applyOffset(); renderer.render(scene, camera); labelR.render(scene, camera); }, controls, camera };
+window.__ps = { selectGold, clearGold, drawGold, GC, GOLD, GROUPS, exv, nineSquareFit, nineGeom, printMesh, printPlan, stlBinary, snapshot, S, LAYERS, eT, eV, sym, overlapVol, dodecaFill, tetraFacts, cubeFacts, tetIcosaFacts, go, setPreset, setStyle, setView, BASE, S0, spikes, stellCycle, sphereFacts, render: () => { applyOffset(); renderer.render(scene, camera); labelR.render(scene, camera); }, controls, camera };
 }
