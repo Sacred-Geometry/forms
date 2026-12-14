@@ -131,18 +131,38 @@ export function toast(m) { const t = $('#toast'); if (!t) return; t.textContent 
 // tabs: the sheet's tab keys (buttons #tab-<key>, panes #pane-<key>); onTab(key) runs after a tab shows; fitR() is the radius to fit after the sheet opens or closes
 export function bindShell(V, { tabs = [], onTab, fitR } = {}) {
   const invalidate = V.invalidate;
-  function setSheet(open) { $('#sheet').classList.toggle('off', !open); $('#sheetBtn').setAttribute('aria-expanded', String(open)); invalidate(); if (fitR) setTimeout(() => V.fitTo(fitR()), 40); }
-  function setTab(t) { tabs.forEach((k) => { $('#tab-' + k).setAttribute('aria-selected', String(k === t)); $('#pane-' + k).hidden = k !== t; }); $('#sheet').scrollTop = 0; if (onTab) onTab(t); }
+  // A polite live region says what changed (sheet opened or closed, tab picked) without moving focus.
+  const say = document.createElement('div'); say.className = 'sr-only'; say.setAttribute('role', 'status'); say.id = 'srStatus'; document.body.appendChild(say);
+  const tabName = (k) => { const el = $('#tab-' + k); return el ? el.textContent.trim() : k; };
+  let curTab = tabs.find((k) => $('#tab-' + k).getAttribute('aria-selected') === 'true') || tabs[0];
+  // focus: true moves focus into the sheet on open (to the selected tab) and back to the button that opened it on close
+  function setSheet(open, opt = {}) {
+    const was = !$('#sheet').classList.contains('off');
+    $('#sheet').classList.toggle('off', !open); $('#sheetBtn').setAttribute('aria-expanded', String(open)); invalidate(); if (fitR) setTimeout(() => V.fitTo(fitR()), 40);
+    if (open === was) return;
+    if (open && opt.focus) setTimeout(() => { const t = $('#tab-' + curTab); if (t) t.focus({ preventScroll: true }); }, 0);
+    if (!open && opt.focus && $('#sheet').contains(document.activeElement)) $('#sheetBtn').focus();
+    say.textContent = ''; setTimeout(() => { say.textContent = open ? 'Side panel open, ' + tabName(curTab) + ' tab.' : 'Side panel closed.'; }, 50);
+  }
+  function setTab(t) {
+    curTab = t;
+    tabs.forEach((k) => { const el = $('#tab-' + k); el.setAttribute('aria-selected', String(k === t)); el.tabIndex = k === t ? 0 : -1; $('#pane-' + k).hidden = k !== t; });
+    $('#sheet').scrollTop = 0; if (onTab) onTab(t);
+    say.textContent = ''; setTimeout(() => { say.textContent = tabName(t) + ' tab.'; }, 50);
+  }
+  tabs.forEach((k) => { $('#tab-' + k).tabIndex = k === curTab ? 0 : -1; });
   $('#titleMin').onclick = () => { $('#left').hidden = true; $('#titleShow').hidden = false; invalidate(); };
   $('#titleShow').onclick = () => { $('#left').hidden = false; $('#titleShow').hidden = true; invalidate(); };
   $('#dockMin').onclick = () => { $('#dock').hidden = true; $('#dockShow').hidden = false; invalidate(); };
   $('#dockShow').onclick = () => { $('#dock').hidden = false; $('#dockShow').hidden = true; invalidate(); };
-  $('#sheetBtn').onclick = () => setSheet($('#sheet').classList.contains('off'));
-  $('#sheetClose').onclick = () => setSheet(false);
-  tabs.forEach((k) => $('#tab-' + k).onclick = () => setTab(k));
+  $('#sheetBtn').onclick = () => setSheet($('#sheet').classList.contains('off'), { focus: true });
+  $('#sheetClose').onclick = () => setSheet(false, { focus: true });
+  tabs.forEach((k) => { const el = $('#tab-' + k); el.onclick = () => setTab(k); el.onkeydown = (e) => {   // arrow keys, Home and End move between tabs (the tabs are one stop in the Tab order)
+    const i = tabs.indexOf(k), j = e.key === 'ArrowRight' ? (i + 1) % tabs.length : e.key === 'ArrowLeft' ? (i + tabs.length - 1) % tabs.length : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : -1;
+    if (j < 0) return; e.preventDefault(); setTab(tabs[j]); $('#tab-' + tabs[j]).focus(); }; });
   const spin = $('#spin'); if (spin) spin.onclick = () => V.setSpin(!V.controls.autoRotate);
   document.querySelectorAll('select.spinDir').forEach((el) => { el.value = V.spinDir(); el.onchange = () => { V.setSpinDir(el.value); if (!V.controls.autoRotate) V.setSpin(true); }; });
-  addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#sheet').classList.contains('off') && !(e.target.closest && e.target.closest('input,select,textarea'))) setSheet(false); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#sheet').classList.contains('off') && !(e.target.closest && e.target.closest('input,select,textarea'))) setSheet(false, { focus: true }); });
   const tour = $('#tour'); if (tour) new ResizeObserver(invalidate).observe(tour);
   return { setSheet, setTab };
 }
