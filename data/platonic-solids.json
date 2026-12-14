@@ -196,8 +196,8 @@
   },
   "threeDodecahedraGap": 10.305,
   "cell120": {
-   "needed": 120.0,
-   "short": 3.435
+   "sphericalDihedral": 120.0,
+   "sphericalAngleDifference": 3.435
   }
  },
  "tetrahedronInIcosahedron": {

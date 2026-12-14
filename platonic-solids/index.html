@@ -84,9 +84,9 @@
     <details class="sec" id="sec-spheres"><summary>Sphere checker <span id="stSpheres"></span></summary><div class="secBody">
       <div class="field" id="sphSolidRow"><span>Solid</span><select id="sphSolid"></select></div>
       <label class="tog" id="sphNRow" hidden><input type="checkbox" id="sphN"> The Nine Square sphere and circles</label>
-      <label class="tog sphTri"><input type="checkbox" id="sphR"> Outside: through the corners</label>
-      <label class="tog sphTri"><input type="checkbox" id="sphM"> Middle: touching the edges</label>
-      <label class="tog sphTri"><input type="checkbox" id="sphI"> Inside: touching the faces</label>
+      <label class="tog sphTri"><input type="checkbox" id="sphR"> Outside: through the corners (circumsphere)</label>
+      <label class="tog sphTri"><input type="checkbox" id="sphM"> Middle: touching the edges (midsphere)</label>
+      <label class="tog sphTri"><input type="checkbox" id="sphI"> Inside: touching the faces (insphere)</label>
       <ul class="readout" id="sphOut"></ul>
     </div></details>
     <details class="sec" id="sec-look"><summary>Look <span id="stLook"></span></summary><div class="secBody">
@@ -129,6 +129,6 @@
 setTimeout(function(){ if(!window.__psReady){ var m=document.getElementById('loadMsg'); if(m) m.textContent='Still loading. The viewer needs WebGL and access to cdn.jsdelivr.net.'; } }, 15000);
 setTimeout(function(){ if(!window.__psReady){ var n=document.getElementById('noGL'); if(n) n.hidden=false; } }, 30000);
 </script>
-<script type="module" src="../js/platonic-solids.js?v=9"></script>
+<script type="module" src="../js/platonic-solids.js?v=10"></script>
 </body>
 </html>
