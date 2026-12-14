@@ -1,0 +1,143 @@
+// viewer3d.js · the shared 3D viewer of the Forms pages (built from the Platonic Solids page, S4).
+// Renderer, lights, camera and OrbitControls, render on demand, the camera tween and fit that keep clear of the panels,
+// the shell (title and tour card, dock, side sheet and its tabs, toast), the WebGL check and the no-WebGL fallback (#noGL).
+// A page imports createViewer() and bindShell() and keeps the ids and class names of css/viewer3d.css.
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+export { THREE, CSS2DObject };
+const $ = (s) => document.querySelector(s);
+const DEG = Math.PI / 180;
+
+export function hasWebGL() {
+  try { const c = document.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'))); } catch (e) { return false; }
+}
+// Show the still image and the short text in #noGL in place of the viewer
+export function showFallback(why) {
+  const n = $('#noGL'), l = $('#loader');
+  if (n) { n.hidden = false; if (why) { const p = document.createElement('p'); p.className = 'fine'; p.textContent = why; n.firstElementChild.appendChild(p); } }
+  if (l) l.classList.add('done');
+}
+
+export function createViewer({ fov = 38, camPos = [2.2, 1.6, 3.4], spinSpeed = 1.4 } = {}) {
+  if (!hasWebGL()) { showFallback('This browser or device has WebGL switched off or missing.'); throw new Error('no WebGL'); }
+  const small = Math.min(innerWidth, innerHeight) < 700;
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' }); }
+  catch (e) { showFallback('WebGL could not start here.'); throw e; }
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, small ? 2 : 2.5));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  $('#view').appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(3, 5, 4); scene.add(sun);
+  scene.add(new THREE.HemisphereLight(0xfff6e8, 0x30344a, 0.6));
+  const camera = new THREE.PerspectiveCamera(fov, innerWidth / innerHeight, 0.01, 2000);
+  camera.position.set(...camPos);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // with reduced motion the model starts still (as the Yin Yang Generator does); Spin in the dock turns it on
+  controls.enableDamping = true; controls.dampingFactor = 0.08; controls.autoRotate = !reduced; controls.autoRotateSpeed = spinSpeed;
+  controls.minDistance = 0.2; controls.maxDistance = 400;
+  const labelR = new CSS2DRenderer({ element: $('#labels') }); labelR.setSize(innerWidth, innerHeight);
+  const world = new THREE.Group(); scene.add(world);
+
+  // instanced struts and joints
+  const CYL = new THREE.CylinderGeometry(1, 1, 1, 16, 1, true), BALL = new THREE.SphereGeometry(1, 20, 14), Y = new THREE.Vector3(0, 1, 0);
+  const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpV = new THREE.Vector3(), tmpS = new THREE.Vector3();
+  function strutMatrices(mesh, segs, r) {
+    segs.forEach(([a, b], i) => {
+      const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), L = d.length();
+      tmpQ.setFromUnitVectors(Y, d.normalize()); tmpM.compose(A.add(B).multiplyScalar(0.5), tmpQ, tmpS.set(r, L, r)); mesh.setMatrixAt(i, tmpM);
+    });
+    mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingSphere();
+  }
+  function ballMatrices(mesh, pts, r) { pts.forEach((p, i) => { tmpM.compose(tmpV.set(...p), tmpQ.identity(), tmpS.set(r, r, r)); mesh.setMatrixAt(i, tmpM); }); mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingSphere(); }
+
+  // ---------- render on demand ----------
+  let tween = null, dirty = true;
+  const invalidate = () => { dirty = true; };
+  const frameHooks = [], labelHooks = [];
+  // what the panels cover, so the model is centered and fitted in the clear part of the screen
+  function panels() {
+    const W = innerWidth, wide = W > 820, sheetOpen = !$('#sheet').classList.contains('off'), leftOn = !$('#left').hidden && wide;
+    const l = leftOn ? $('#left').offsetWidth + 16 : 0, r = sheetOpen && wide ? $('#sheet').offsetWidth + 16 : 0;
+    const top = !wide && !$('#left').hidden ? $('#title').offsetHeight + 10 : 0, bot = ($('#dock').hidden ? 0 : $('#dock').offsetHeight + 16) + (!wide && !$('#left').hidden ? $('#tour').offsetHeight + 8 : 0);
+    return { l, r, top, bot };
+  }
+  function applyOffset() {
+    const p = panels(), offX = (p.r - p.l) / 2, offY = (p.bot - p.top) / 2;
+    camera.setViewOffset(innerWidth, innerHeight, offX, offY, innerWidth, innerHeight); camera.updateProjectionMatrix();
+  }
+  function distFor(R) {
+    const p = panels(), w = Math.max(200, innerWidth - p.l - p.r - 24), hh = Math.max(200, innerHeight - p.top - p.bot - 24);
+    const vf = camera.fov * DEG / 2, f = Math.min(Math.atan(Math.tan(vf) * hh / innerHeight), Math.atan(Math.tan(vf) * w / innerHeight));
+    return R * 1.06 / Math.sin(f);
+  }
+  function fitTo(R, instant, dirArr) {
+    const dir = dirArr ? new THREE.Vector3(...dirArr).normalize() : camera.position.clone().sub(controls.target).normalize();
+    tween = { d0: camera.position.clone().sub(controls.target), t0: controls.target.clone(), dir1: dir, dist1: distFor(R), s: performance.now(), dur: instant || reduced ? 1 : 1100 };
+    invalidate();
+  }
+  function stepTween(now) {
+    const k = Math.min(1, (now - tween.s) / tween.dur), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+    const d0 = tween.d0.length(), dir0 = tween.d0.clone().normalize(), q = new THREE.Quaternion().setFromUnitVectors(dir0, tween.dir1), qt = new THREE.Quaternion().slerp(q, e);
+    const dir = dir0.applyQuaternion(qt), dd = d0 + (tween.dist1 - d0) * e;
+    controls.target.lerpVectors(tween.t0, new THREE.Vector3(), e); camera.position.copy(controls.target).add(dir.multiplyScalar(dd));
+    if (k >= 1) tween = null; dirty = true;
+  }
+  const stopTween = () => { tween = null; };
+  function setSpin(on) { controls.autoRotate = on; const b = $('#spin'); if (b) b.setAttribute('aria-pressed', String(on)); invalidate(); }
+  function render() { applyOffset(); renderer.render(scene, camera); labelHooks.forEach((f) => f()); labelR.render(scene, camera); }
+  function loop(now) {
+    requestAnimationFrame(loop);
+    if (tween) stepTween(now);
+    for (const f of frameHooks) if (f(now)) dirty = true;   // a hook returns true while it animates
+    if (controls.update()) dirty = true;
+    if (controls.autoRotate) dirty = true;
+    if (!dirty) return; dirty = false;
+    render();
+  }
+  controls.addEventListener('change', invalidate);
+  addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; renderer.setSize(innerWidth, innerHeight); labelR.setSize(innerWidth, innerHeight); invalidate(); });
+  renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); toast('The graphics context was lost. Reload the page to draw the model again.'); });
+  const spinB = $('#spin'); if (spinB) spinB.setAttribute('aria-pressed', String(controls.autoRotate));
+
+  return {
+    THREE, renderer, scene, camera, controls, labelR, world, pmrem, sun, reduced, small,
+    CYL, BALL, Y, strutMatrices, ballMatrices,
+    invalidate, panels, applyOffset, distFor, fitTo, stopTween, setSpin, render,
+    onFrame: (f) => frameHooks.push(f), onLabels: (f) => labelHooks.push(f),
+    start: () => requestAnimationFrame(loop),
+  };
+}
+
+// ---------- toast ----------
+let toastT = 0;
+export function toast(m) { const t = $('#toast'); if (!t) return; t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3200); }
+
+// ---------- shell: title and tour card, dock, sheet and its tabs ----------
+// tabs: the sheet's tab keys (buttons #tab-<key>, panes #pane-<key>); onTab(key) runs after a tab shows; fitR() is the radius to fit after the sheet opens or closes
+export function bindShell(V, { tabs = [], onTab, fitR } = {}) {
+  const invalidate = V.invalidate;
+  function setSheet(open) { $('#sheet').classList.toggle('off', !open); $('#sheetBtn').setAttribute('aria-expanded', String(open)); invalidate(); if (fitR) setTimeout(() => V.fitTo(fitR()), 40); }
+  function setTab(t) { tabs.forEach((k) => { $('#tab-' + k).setAttribute('aria-selected', String(k === t)); $('#pane-' + k).hidden = k !== t; }); $('#sheet').scrollTop = 0; if (onTab) onTab(t); }
+  $('#titleMin').onclick = () => { $('#left').hidden = true; $('#titleShow').hidden = false; invalidate(); };
+  $('#titleShow').onclick = () => { $('#left').hidden = false; $('#titleShow').hidden = true; invalidate(); };
+  $('#dockMin').onclick = () => { $('#dock').hidden = true; $('#dockShow').hidden = false; invalidate(); };
+  $('#dockShow').onclick = () => { $('#dock').hidden = false; $('#dockShow').hidden = true; invalidate(); };
+  $('#sheetBtn').onclick = () => setSheet($('#sheet').classList.contains('off'));
+  $('#sheetClose').onclick = () => setSheet(false);
+  tabs.forEach((k) => $('#tab-' + k).onclick = () => setTab(k));
+  const spin = $('#spin'); if (spin) spin.onclick = () => V.setSpin(!V.controls.autoRotate);
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#sheet').classList.contains('off') && !(e.target.closest && e.target.closest('input,select,textarea'))) setSheet(false); });
+  const tour = $('#tour'); if (tour) new ResizeObserver(invalidate).observe(tour);
+  return { setSheet, setTab };
+}
+
+// ---------- loader ----------
+export function loaded(flag) { const b = $('#loadBar i'); if (b) b.style.width = '100%'; setTimeout(() => { const l = $('#loader'); if (l) l.classList.add('done'); }, 150); if (flag) window[flag] = true; }

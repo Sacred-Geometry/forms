@@ -1,0 +1,11 @@
+# Build plan · Forms
+
+Public steps from the owner's Stage 2 ledger. One step is one session and one PR into `main`. Status: `[ ]` to do, `[x]` done, `[~]` ongoing. Steps before this repo (S1 to S11, golden-section PRs 40 to 47) built the Platonic Solids page in golden-section.
+
+## Platonic Solids (`ps`)
+- [x] S4 Port Platonic Solids and build the shared 3D viewer: the page moves to `platonic-solids/` here, split into `js/viewer3d.js`, `css/viewer3d.css`, `js/polyhedra.js`, `js/platonic-solids.js`, `css/platonic-solids.css` and `data/platonic-solids.json`; unit switch gains cube, tetrahedron and octahedron edges; exact spheres; nets fit a page; checker sections; no-WebGL fallback.
+- [~] S9 Ongoing: outside audit calls (NVIDIA · OpenRouter free).
+- [ ] S8 Release the next 3D pages (each on its own, D3).
+
+## Torus (`to`), Human Body (`hb`), Cosmic Planes (`cp`)
+- [ ] Each: settle the artifact in chat, then port it onto the shared viewer here.

@@ -1,0 +1,361 @@
+{
+ "version": 1,
+ "id": "platonic-solids",
+ "title": "Platonic Solids",
+ "note": "Data for the Platonic Solids page (3D), platonic-solids/ in the Forms repo. Exact values as text; tools/check-solids.py reads these claims and checks each one (SymPy; the dodecahedra part is floating point to 1e-9). The page (js/platonic-solids.js) reads its numbers from this file and recomputes them in floating point.",
+ "unit": "the dodecahedron's edge at step 5 = 1",
+ "steps": [
+  {
+   "n": 1,
+   "solid": "icosahedron",
+   "edge": "φ",
+   "meets": "its 12 corners cut the octahedron's 12 edges in the golden ratio, Φ : 1"
+  },
+  {
+   "n": 2,
+   "solid": "octahedron",
+   "edge": "Φ/√2",
+   "meets": "its corners are the tetrahedron's edge midpoints and the cube's face centers"
+  },
+  {
+   "n": 3,
+   "solid": "tetrahedron",
+   "edge": "Φ√2",
+   "ways": {
+    "one": "Φ√2",
+    "star": "Φ√2",
+    "eight small": "Φ/√2"
+   },
+   "meets": "its edges are diagonals of the cube's faces; the eight small tetrahedra sit on the octahedron's faces with tips at the cube's corners"
+  },
+  {
+   "n": 4,
+   "solid": "cube",
+   "edge": "Φ",
+   "meets": "its edges are diagonals of the dodecahedron's pentagons; its corners are 8 of the dodecahedron's 20"
+  },
+  {
+   "n": 5,
+   "solid": "dodecahedron",
+   "edge": "1",
+   "meets": "the unit"
+  },
+  {
+   "n": 6,
+   "solid": "small stellated dodecahedron",
+   "spike": "Φ",
+   "meets": "five-sided spikes on the 12 faces; each spike face a golden triangle (sides Φ, base 1, 36° tip)"
+  },
+  {
+   "n": 7,
+   "solid": "icosahedron",
+   "edge": "Φ²",
+   "meets": "corners at the 12 spike tips; the icosahedron of step 1 × Φ³"
+  },
+  {
+   "n": 8,
+   "solid": "great stellated dodecahedron",
+   "spike": "Φ³",
+   "meets": "three-sided spikes on the 20 faces; golden triangles (sides Φ³, base Φ²)"
+  },
+  {
+   "n": 9,
+   "solid": "dodecahedron",
+   "edge": "Φ³",
+   "meets": "corners at the 20 spike tips; the dodecahedron of step 5 × Φ³"
+  }
+ ],
+ "cycle": {
+  "length": "Φ³",
+  "area": "Φ⁶",
+  "volume": "Φ⁹",
+  "note": "Φ³ = 2 + √5"
+ },
+ "shortcut": "spikes of length 1 on the 20 faces of the icosahedron φ end on the 20 corners of the dodecahedron 1",
+ "shortcutSpike": "1",
+ "spheres": {
+  "note": "radius for edge a: through the corners, touching the edges at their midpoints, touching the faces at their centers",
+  "tetrahedron": ["a√6/4", "a√2/4", "a√6/12"],
+  "octahedron": ["a√2/2", "a/2", "a√6/6"],
+  "cube": ["a√3/2", "a√2/2", "a/2"],
+  "icosahedron": ["a√(10+2√5)/4", "aΦ/2", "aΦ²/(2√3)"],
+  "dodecahedron": ["aΦ√3/2", "aΦ²/2", "aΦ²/(2√(3−Φ))"]
+ },
+ "sphereFactors": {
+  "note": "The same radii as exact factors of the edge a, each [p, q, r, s, k] for Φ^p · √2^q · √3^r · √5^s · κ^k with κ = √(Φ√5) = √(2 + Φ). The page computes the spheres from these; tools/check-solids.py checks each against the formula text above.",
+  "tetrahedron": [
+   [0, -3, 1, 0, 0],
+   [0, -3, 0, 0, 0],
+   [0, -3, -1, 0, 0]
+  ],
+  "octahedron": [
+   [0, -1, 0, 0, 0],
+   [0, -2, 0, 0, 0],
+   [0, -1, -1, 0, 0]
+  ],
+  "cube": [
+   [0, -2, 1, 0, 0],
+   [0, -1, 0, 0, 0],
+   [0, -2, 0, 0, 0]
+  ],
+  "icosahedron": [
+   [0, -2, 0, 0, 1],
+   [1, -2, 0, 0, 0],
+   [2, -2, -1, 0, 0]
+  ],
+  "dodecahedron": [
+   [1, -2, 1, 0, 0],
+   [2, -2, 0, 0, 0],
+   [2, -2, 0, -1, 1]
+  ]
+ },
+ "sharedSpheres": [
+  {
+   "radius": "Φ√3/2",
+   "spheres": ["tetrahedron corners", "cube corners", "dodecahedron corners"]
+  },
+  {
+   "radius": "Φ/2",
+   "spheres": ["octahedron corners", "tetrahedron edges", "cube faces"]
+  },
+  {
+   "radius": "(√3+√15)/12",
+   "spheres": ["icosahedron faces", "octahedron faces", "tetrahedron faces"]
+  },
+  {
+   "radius": "1/2",
+   "spheres": ["icosahedron edges"],
+   "times": {
+    "Φ": "octahedron corners",
+    "Φ²": "dodecahedron edges"
+   }
+  }
+ ],
+ "orientation": "cube corners (±Φ/2, ±Φ/2, ±Φ/2); the icosahedron turned as the dodecahedron's dual, corners at cyclic (0, ±1/2, ±φ/2); the single tetrahedron on the cube corners with xyz > 0",
+ "model": {
+  "name": "Nested Polyhedra",
+  "url": "https://www.thingiverse.com/thing:693660",
+  "note": "the five Platonic shells of steps 1 to 5; its edges match these within 0.2%. Designer and license not confirmed, so the file is not in this repo."
+ },
+ "coordinates": {
+  "note": "corner generators for the five solids, dodecahedron edge = 1. \"signs\": all sign changes; \"cyclic\": also the cyclic turns (x,y,z) → (z,x,y) → (y,z,x). The dodecahedron is the cube plus the extra corners; one tetrahedron is the cube corners with x·y·z > 0, its mirror those with x·y·z < 0.",
+  "cube": {
+   "base": ["Φ/2", "Φ/2", "Φ/2"],
+   "cyclic": false
+  },
+  "dodecahedronExtra": {
+   "base": ["0", "1/2", "Φ²/2"],
+   "cyclic": true
+  },
+  "octahedron": {
+   "base": ["Φ/2", "0", "0"],
+   "cyclic": true
+  },
+  "icosahedron": {
+   "base": ["0", "1/2", "φ/2"],
+   "cyclic": true
+  }
+ },
+ "counts": {
+  "corners": {
+   "tetrahedron": 4,
+   "cube": 8,
+   "octahedron": 6,
+   "icosahedron": 12,
+   "dodecahedron": 20
+  },
+  "edges": {
+   "tetrahedron": 6,
+   "cube": 12,
+   "octahedron": 12,
+   "icosahedron": 30,
+   "dodecahedron": 30
+  }
+ },
+ "dihedral": {
+  "note": "dihedral angle between two faces: exact cosine and degrees to 3 places",
+  "tetrahedron": {
+   "cos": "1/3",
+   "deg": 70.529
+  },
+  "cube": {
+   "cos": "0",
+   "deg": 90.0
+  },
+  "octahedron": {
+   "cos": "−1/3",
+   "deg": 109.471
+  },
+  "dodecahedron": {
+   "cos": "−1/√5",
+   "deg": 116.565
+  },
+  "icosahedron": {
+   "cos": "−√5/3",
+   "deg": 138.19
+  },
+  "threeDodecahedraGap": 10.305,
+  "cell120": {
+   "needed": 120.0,
+   "short": 3.435
+  }
+ },
+ "tetrahedronInIcosahedron": {
+  "note": "a regular tetrahedron on an icosahedron face (edge 1): its tip passes the center; the squat one has its tip at the center; \"volume\" is the whole icosahedron's (edge 1), which the twenty squat ones fill",
+  "overshoot": "(4√6 − (3+√5)√3)/12",
+  "overshootValue": 0.0607,
+  "tetrahedronHeightValue": 0.8165,
+  "centerDistanceValue": 0.7558,
+  "circumradius": "√(10+2√5)/4",
+  "circumradiusValue": 0.9511,
+  "volume": "5Φ²/6",
+  "count": 20
+ },
+ "cubeStacks": {
+  "note": "n×n×n cubes; the center lies inside one cube (odd n) or on a point shared by eight (even n)",
+  "n": [1, 2, 3, 4, 5, 6, 7],
+  "total": [1, 8, 27, 64, 125, 216, 343],
+  "shells": [
+   [1],
+   [8],
+   [1, 26],
+   [8, 56],
+   [1, 26, 98],
+   [8, 56, 152],
+   [1, 26, 98, 218]
+  ],
+  "nextShell": [26, 56, 98, 152, 218, 296, 386]
+ },
+ "starTetrahedra": {
+  "note": "tetrahedron of edge f (even) cut into unit tetrahedra T and octahedra O of the tetrahedral-octahedral honeycomb; the shared octahedron of the star holds the \"shared\" cells",
+  "f": [2, 4, 6, 8, 10, 12],
+  "T": [4, 24, 76, 176, 340, 584],
+  "O": [1, 10, 35, 84, 165, 286],
+  "shared": [
+   [0, 1],
+   [8, 6],
+   [32, 19],
+   [80, 44],
+   [160, 85],
+   [280, 146]
+  ],
+  "series": {
+   "odd": {
+    "f": [2, 6, 10, 14],
+    "cubes": [8, 216, 1000, 2744]
+   },
+   "even": {
+    "f": [4, 8, 12],
+    "cubes": [64, 512, 1728]
+   },
+   "doubling": {
+    "f": [2, 4, 8, 16],
+    "cubes": [8, 64, 512, 4096]
+   }
+  }
+ },
+ "dodecahedra": {
+  "note": "dodecahedra round a dodecahedron: the twelve mirrored across its faces, then the positions found by mirroring each across its other faces (floating point to 1e-9)",
+  "touching": 13,
+  "newPositions": 132,
+  "overlapping": 60,
+  "free": 72,
+  "overlap": 0.8508,
+  "volume": "(15+7√5)/4"
+ },
+ "icosahedra": {
+  "note": "icosahedra round an icosahedron: the twenty mirrored across its faces (none overlaps the first; the two across the two faces at each edge overlap each other), then the positions found by mirroring each across its other faces (floating point to 1e-9)",
+  "touching": 21,
+  "neighborPairs": 30,
+  "pairOverlap": 0.1377,
+  "newPositions": 380,
+  "overlapping": 300,
+  "free": 80,
+  "overlaps": {
+   "0.1399": 120,
+   "0.3622": 60,
+   "0.5443": 120
+  },
+  "volume": "(15+5√5)/12",
+  "openTwo": 83.621,
+  "excessThree": 54.569
+ },
+ "duals": {
+  "note": "each solid with its dual on one middle sphere: the edges cross at their midpoints at right angles. The dual is scaled to the second solid's edge; \"a\" is the first solid's edge as in the nest.",
+  "pairs": [
+   {
+    "id": "dodecahedron-icosahedron",
+    "first": "dodecahedron",
+    "second": "icosahedron",
+    "firstEdge": "1",
+    "secondEdge": "Φ",
+    "secondScale": "Φ²",
+    "midsphere": "Φ²/2",
+    "edgeRatio": "Φ",
+    "edges": 30
+   },
+   {
+    "id": "cube-octahedron",
+    "first": "cube",
+    "second": "octahedron",
+    "firstEdge": "Φ",
+    "secondEdge": "Φ√2",
+    "secondScale": "2",
+    "midsphere": "Φ√2/2",
+    "edgeRatio": "√2",
+    "edges": 12
+   },
+   {
+    "id": "tetrahedron-tetrahedron",
+    "first": "tetrahedron",
+    "second": "mirror tetrahedron",
+    "firstEdge": "Φ√2",
+    "secondEdge": "Φ√2",
+    "midsphere": "Φ/2",
+    "edgeRatio": "1",
+    "edges": 6
+   }
+  ]
+ },
+ "fiveCubes": {
+  "note": "the dodecahedron's 20 corners hold five cubes of edge Φ, each turned 72° from the last about a five-fold axis; every corner belongs to two of them, every cube edge is a diagonal of one pentagon, and each pentagon carries one edge of each cube",
+  "axis": ["0", "Φ", "1"],
+  "turn": 72,
+  "cubes": 5,
+  "edge": "Φ",
+  "cubesPerCorner": 2,
+  "edgesPerPentagon": 1
+ },
+ "fiveTetrahedra": {
+  "note": "one tetrahedron (alternate corners) from each of the five cubes: edge Φ√2; together they use all 20 corners once. Their mirror image is a second set of five, and both sets together make ten, two through every corner.",
+  "edge": "Φ√2",
+  "five": 5,
+  "ten": 10,
+  "tetrahedraPerCorner": 2
+ },
+ "goldenRectangles": {
+  "note": "the icosahedron's 12 corners are the corners of three golden rectangles in the coordinate planes: short side = the icosahedron's edge, long side = the dodecahedron's edge",
+  "count": 3,
+  "short": "φ",
+  "long": "1",
+  "ratio": "Φ",
+  "corners": [
+   ["0", "1/2", "φ/2"],
+   ["φ/2", "0", "1/2"],
+   ["1/2", "φ/2", "0"]
+  ]
+ },
+ "kepler": {
+  "note": "Kepler's nest (Mysterium Cosmographicum, 1596): each solid in order, from the outside in, sits between two spheres, one through its corners (outer) and one touching its faces (inner). The ratio outer : inner is that solid's corner-sphere radius over its face-sphere radius, rounded to 3 places (checked against \"spheres\"); the page sets it beside the ratio of the neighboring planets' mean distances. The planets are today's mean distances from the Sun, semi-major axes in astronomical units (Earth = 1), listed from Saturn inward: published values, not derived here.",
+  "order": ["cube", "tetrahedron", "dodecahedron", "icosahedron", "octahedron"],
+  "ratios": [1.732, 3.0, 1.258, 1.258, 1.732],
+  "planets": [
+   ["Saturn", 9.537],
+   ["Jupiter", 5.203],
+   ["Mars", 1.524],
+   ["Earth", 1.0],
+   ["Venus", 0.723],
+   ["Mercury", 0.387]
+  ]
+ }
+}

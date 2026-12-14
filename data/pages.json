@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "note": "The Forms hub lists the pages here. A page in progress stays off main until its release (status live only when it is released).",
+ "pages": [
+  {
+   "id": "platonic-solids",
+   "path": "platonic-solids/",
+   "title": "Platonic Solids, nested by the golden ratio",
+   "summary": "The five Platonic solids in 3D, each nested in the next by the golden ratio: a click-through tour, a sphere checker, other nestings, how solids fill space, exact numbers, nets to fold and an STL to print.",
+   "card": "platonic-solids/card.png",
+   "status": "live",
+   "added": "2026-12-14"
+  }
+ ],
+ "sisters": [
+  { "title": "Golden Section", "url": "https://sacred-geometry.github.io/golden-section/" },
+  { "title": "Golden Angle", "url": "https://sacred-geometry.github.io/golden-angle/" },
+  { "title": "Nine Square", "url": "https://sacred-geometry.github.io/nine-square/" },
+  { "title": "Circular Labyrinth", "url": "https://sacred-geometry.github.io/circular-labyrinth/" },
+  { "title": "Square Labyrinth", "url": "https://sacred-geometry.github.io/square-labyrinth/" },
+  { "title": "Yin Yang Generator", "url": "https://sacred-geometry.github.io/YinYangGenerator/" }
+ ]
+}
