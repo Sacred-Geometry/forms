@@ -41,7 +41,7 @@ export function createViewer({ fov = 38, camPos = [2.2, 1.6, 3.4], spinSpeed = 1
   const controls = new OrbitControls(camera, renderer.domElement);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // with reduced motion the model starts still (as the Yin Yang Generator does); Spin in the dock turns it on
-  controls.enableDamping = true; controls.dampingFactor = 0.08; controls.autoRotate = !reduced; controls.autoRotateSpeed = spinSpeed;
+  controls.enableDamping = true; controls.dampingFactor = 0.08; controls.autoRotate = !reduced;
   controls.minDistance = 0.2; controls.maxDistance = 400;
   const labelR = new CSS2DRenderer({ element: $('#labels') }); labelR.setSize(innerWidth, innerHeight);
   const world = new THREE.Group(); scene.add(world);
@@ -92,6 +92,13 @@ export function createViewer({ fov = 38, camPos = [2.2, 1.6, 3.4], spinSpeed = 1
   }
   const stopTween = () => { tween = null; };
   function setSpin(on) { controls.autoRotate = on; const b = $('#spin'); if (b) b.setAttribute('aria-pressed', String(on)); invalidate(); }
+  // Spin direction, as seen from above: 'cw' clockwise (the default) or 'ccw'. OrbitControls turns the model counterclockwise for a positive speed.
+  const spin = { speed: Math.abs(spinSpeed), dir: 'cw' };
+  try { const d = localStorage.getItem('forms.spinDir'); if (d === 'cw' || d === 'ccw') spin.dir = d; } catch (e) {}
+  const applySpin = () => { controls.autoRotateSpeed = spin.speed * (spin.dir === 'cw' ? -1 : 1); document.querySelectorAll('select.spinDir').forEach((el) => { el.value = spin.dir; }); invalidate(); };
+  function setSpinDir(d) { spin.dir = d === 'ccw' ? 'ccw' : 'cw'; try { localStorage.setItem('forms.spinDir', spin.dir); } catch (e) {} applySpin(); }
+  function setSpinSpeed(v) { spin.speed = Math.abs(+v) || spin.speed; applySpin(); }
+  applySpin();
   function render() { applyOffset(); renderer.render(scene, camera); labelHooks.forEach((f) => f()); labelR.render(scene, camera); }
   function loop(now) {
     requestAnimationFrame(loop);
@@ -110,7 +117,7 @@ export function createViewer({ fov = 38, camPos = [2.2, 1.6, 3.4], spinSpeed = 1
   return {
     THREE, renderer, scene, camera, controls, labelR, world, pmrem, sun, reduced, small,
     CYL, BALL, Y, strutMatrices, ballMatrices,
-    invalidate, panels, applyOffset, distFor, fitTo, stopTween, setSpin, render,
+    invalidate, panels, applyOffset, distFor, fitTo, stopTween, setSpin, setSpinDir, setSpinSpeed, spinDir: () => spin.dir, render,
     onFrame: (f) => frameHooks.push(f), onLabels: (f) => labelHooks.push(f),
     start: () => requestAnimationFrame(loop),
   };
@@ -134,6 +141,7 @@ export function bindShell(V, { tabs = [], onTab, fitR } = {}) {
   $('#sheetClose').onclick = () => setSheet(false);
   tabs.forEach((k) => $('#tab-' + k).onclick = () => setTab(k));
   const spin = $('#spin'); if (spin) spin.onclick = () => V.setSpin(!V.controls.autoRotate);
+  document.querySelectorAll('select.spinDir').forEach((el) => { el.value = V.spinDir(); el.onchange = () => { V.setSpinDir(el.value); if (!V.controls.autoRotate) V.setSpin(true); }; });
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#sheet').classList.contains('off') && !(e.target.closest && e.target.closest('input,select,textarea'))) setSheet(false); });
   const tour = $('#tour'); if (tour) new ResizeObserver(invalidate).observe(tour);
   return { setSheet, setTab };
