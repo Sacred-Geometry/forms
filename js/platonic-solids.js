@@ -67,6 +67,28 @@ const SPH = Object.fromEntries(Object.entries(SOLID_NAME).map(([k, name]) => {
 
 // ---------- colors: Plato's elements, fire · earth · air · water · aether ----------
 const COL = { icosa: '#2f78c4', octa: '#d99a2b', tetra: '#cf4b31', cube: '#8c6239', dodeca: '#7a58c8', ssd: '#c9a24a', gsd: '#b07a2a', ico2: '#4f97d8', dod2: '#9a7ee0', star: '#f6b08f', rect: '#d4a64a' };
+
+// ---------- contrast (I30): lines reach 3 : 1 against the page background, light and dark ----------
+// The layer colors are the nominal ones (swatches, data); what is drawn goes through tone(): in light mode a color is darkened
+// (in dark mode lightened) only as far as needed for MIN_FULL : 1 against the worse end of the page's gradient. A dimmed layer is the
+// same hue pulled toward gray down to MIN_DIM : 1 (it stays opaque and gets thinner), so dimmed still reads as dimmed.
+const BG_ENDS = { light: ['#fffdf8', '#e7dfcd'], dark: ['#20223a', '#08090f'] };   // the --bg gradient's ends in css/viewer3d.css
+const MIN_FULL = 4, MIN_DIM = 3.6;   // above 3 : 1 because the lit struts are shaded and highlighted
+const rgbOf = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const hexOf = (c) => '#' + c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+const lumOf = (c) => { const f = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+const ratioOf = (a, b) => { const x = lumOf(a), y = lumOf(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+const darkMode = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
+const minRatio = (c) => Math.min(...BG_ENDS[darkMode() ? 'dark' : 'light'].map((b) => ratioOf(c, rgbOf(b))));
+const toneCache = new Map();
+function tone(hex, min = MIN_FULL, gray = 0) {
+  const key = hex + '|' + min + '|' + gray + '|' + darkMode(); if (toneCache.has(key)) return toneCache.get(key);
+  let c = rgbOf(hex); const L = Math.round(255 * lumOf(c) ** (1 / 2.2));
+  if (gray) c = c.map((v) => v + (L - v) * gray);
+  const end = darkMode() ? [255, 255, 255] : [0, 0, 0];
+  if (minRatio(c) < min) { let lo = 0, hi = 1; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (minRatio(c.map((v, k) => v + (end[k] - v) * m)) < min) lo = m; else hi = m; } c = c.map((v, k) => v + (end[k] - v) * hi); }
+  const out = hexOf(c); toneCache.set(key, out); return out;
+}
 const SPHC = ['#c99a3c', '#8f9aa6', '#3456c9'];
 
 
@@ -100,12 +122,11 @@ function makeLayer(spec) {
   LAYERS.set(spec.key, L); return L;
 }
 function styleLayer(L) {
-  const st = S.style, r = L.rad * (st === 'struts' ? 1 : st === 'glass' ? 0.42 : 0.34);
+  const st = S.style, dim = L.state === 'dim', thin = dim ? (S.gold ? 0.45 : 0.6) : 1, r = L.rad * (st === 'struts' ? 1 : st === 'glass' ? 0.42 : 0.34) * thin;
   strutMatrices(L.struts, L.segs, r); ballMatrices(L.joints, L.jointsPts, r * (st === 'struts' ? 1.55 : 1.35));
-  const dim = L.state === 'dim';
   L.faces.visible = (st !== 'struts' || !!L.showFaces) && L.tris.length > 0;
-  L.mat.color.set(st === 'solid' ? new THREE.Color(L.color).multiplyScalar(0.45) : L.color);
-  L.mat.transparent = dim; L.mat.opacity = dim ? (S.gold ? 0.13 : 0.26) : 1; L.mat.depthWrite = !dim; L.mat.needsUpdate = true;
+  L.mat.color.set(st === 'solid' ? new THREE.Color(L.color).multiplyScalar(0.45) : dim ? tone(L.color, MIN_DIM, S.gold ? 0.6 : 0.3) : tone(L.color));
+  L.mat.transparent = false; L.mat.opacity = 1; L.mat.depthWrite = true; L.mat.needsUpdate = true;   // dimmed lines stay opaque: thinner and grayer, never below 3 : 1 (I30)
   if (st === 'solid') { L.fmat.transparent = dim; L.fmat.opacity = dim ? 0.12 : 1; L.fmat.depthWrite = !dim; }
   else { L.fmat.transparent = true; L.fmat.opacity = dim ? 0.05 : (L.faceOpacity || 0.17); L.fmat.depthWrite = false; }
   L.fmat.needsUpdate = true;
@@ -1240,7 +1261,7 @@ const G_LAYER = { 1: 'ico1', 2: 'oct', 3: 'tet', 4: 'cube', 5: 'dod1', 7: 'ico2'
 const G_COL = { 1: COL.icosa, 2: COL.octa, 3: COL.tetra, 4: COL.cube, 5: COL.dodeca, 7: COL.ico2, 9: COL.dod2 };
 const G_NAME = { 1: 'icosahedron', 2: 'octahedron', 3: 'tetrahedron', 4: 'cube', 5: 'dodecahedron', 7: 'step 7 icosahedron', 9: 'step 9 dodecahedron' };
 const G_SHORT = { 1: 'icosahedron', 2: 'octahedron', 3: 'tetrahedron', 4: 'cube', 5: 'dodecahedron', 7: 'icosahedron (7)', 9: 'dodecahedron (9)' };
-const GC = { long: '#e6b84a', short: '#c43c2a', rule: '#a8874f', ring: '#fff1b8', fill: '#e6b84a', dashed: true };   // the short part in red dashes (owner's pick, S17)
+const GC = { get long() { return tone('#e6b84a'); }, get short() { return tone('#c43c2a'); }, get rule() { return tone('#a8874f'); }, get ring() { return tone('#fff1b8', 3); }, get fill() { return tone('#e6b84a'); }, dashed: true };   // the short part in red dashes (owner's pick, S17)
 const goldGroup = new THREE.Group(); world.add(goldGroup);
 const gPts = (a) => (a.points || []).map(([, q]) => q.map(exv));
 const lenT = (x) => { const e = ident(x); return e ? eT(e) : fx(inU(x), 4); };   // a length in the chosen unit, exactly where it is a monomial
@@ -1261,7 +1282,7 @@ const GROUPS = (() => {
 const apply = (M, p) => [0, 1, 2].map((i) => M[i][0] * p[0] + M[i][1] * p[1] + M[i][2] * p[2]);
 function gClear() { goldGroup.traverse((o) => { if (o.element && o.element.remove) o.element.remove(); }); goldGroup.clear(); }
 function gStruts(segs, color, r, opacity = 1) {
-  const m = new THREE.InstancedMesh(CYL, new THREE.MeshStandardMaterial({ color, metalness: 0.4, roughness: 0.3, transparent: opacity < 1, opacity, depthWrite: opacity >= 1 }), Math.max(1, segs.length));
+  const m = new THREE.InstancedMesh(CYL, new THREE.MeshStandardMaterial({ color: tone(color), metalness: 0.4, roughness: 0.3, transparent: opacity < 1, opacity, depthWrite: opacity >= 1 }), Math.max(1, segs.length));
   m.count = segs.length; strutMatrices(m, segs, r); m.renderOrder = 5; goldGroup.add(m); return m;
 }
 function gDashes(B, C, color, r) {   // the short part as dashes: about one dash per 7 strut widths, a gap after each
@@ -1270,7 +1291,7 @@ function gDashes(B, C, color, r) {   // the short part as dashes: about one dash
   gStruts(segs, color, r * 1.05);
 }
 function gBalls(pts, color, r) {
-  const m = new THREE.InstancedMesh(BALL, new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.25, metalness: 0.35, roughness: 0.3 }), Math.max(1, pts.length));
+  const m = new THREE.InstancedMesh(BALL, new THREE.MeshStandardMaterial({ color: tone(color), emissive: tone(color), emissiveIntensity: 0.25, metalness: 0.35, roughness: 0.3 }), Math.max(1, pts.length));
   m.count = pts.length; ballMatrices(m, pts, r); goldGroup.add(m);
 }
 function gRing(p, axis, r) {   // a ring round the cut point, square to the line
@@ -1283,7 +1304,7 @@ const goldNest = (a) => a.nest || 'golden';
 function goldR(a) { const st = a.nest ? null : S.steps.find((x) => x.n === a.step); return st ? st.R : maxVisibleR(); }
 // A point's tag: a step of the golden nest (a number), a layer key, or "a×b" where an edge of layer a crosses one of layer b
 const isX = (t) => typeof t === 'string' && t.includes('×');
-function gCol(t) { if (typeof t === 'number') return G_COL[t]; if (isX(t)) return GC.ring; const L = LAYERS.get(t); return L ? L.color : GC.rule; }
+function gCol(t) { if (typeof t === 'number') return tone(G_COL[t]); if (isX(t)) return GC.ring; const L = LAYERS.get(t); return L ? tone(L.color) : GC.rule; }
 function gNm(a, t, short) {
   if (typeof t === 'number') return (short ? G_SHORT : G_NAME)[t];
   if (isX(t)) return t.split('×').map((k) => gNm(a, k, short)).join(' × ');
@@ -1467,6 +1488,7 @@ $('#spheres').onclick = () => { if (nineSquareFit()) { S.sphN = !S.sphN; $('#sph
 ['sphR', 'sphM', 'sphI'].forEach((id) => $('#' + id).onchange = (e) => { S[id] = e.target.checked; $('#spheres').setAttribute('aria-pressed', String(S.sphR || S.sphM || S.sphI)); renderSpheres(); });
 $('#sphSolid').onchange = (e) => pickSphereSolid(e.target.value);
 $('#cuts').onchange = (e) => { S.cuts = e.target.checked; S.cutsTouched = true; applyVisibility(); };
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { applyVisibility(); if (S.gold) drawGold(); renderTour(); });   // the line colors follow the scheme (tone)
 $('#dimPast').onchange = (e) => { S.dimPast = e.target.checked; applyVisibility(); };
 $('#inner').onchange = (e) => { S.inner = e.target.checked; rebuild(); setHash(); };
 function applyUnitLabels() { $('#unitLine').textContent = UNITS[S.meas].line; $('#stUnit').textContent = UNITS[S.meas].short + ' = 1'; $('#unitSel').value = S.meas; }

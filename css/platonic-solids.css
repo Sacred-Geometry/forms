@@ -39,7 +39,7 @@
 .gold-row .geq{font-size:13px;color:var(--muted);margin-left:auto}
 .gold-row[aria-pressed=true] .geq{color:inherit;opacity:.8}
 button.link{background:none;border:0;min-height:36px;padding:0;color:var(--bronze);text-decoration:underline;font-size:14px}
-.tag.gtag{font-size:12px;background:rgba(255,246,214,.92);border:1px solid #c9a24a}
+.tag.gtag{font-size:12px;background:rgba(255,246,214,.92);border:1px solid #8a6a18}
 #sheet .tabs{flex:1;min-width:0;flex-wrap:nowrap;gap:4px}#sheet .tabs button{flex:1 1 auto;min-width:0;padding:0 6px;white-space:nowrap}
 @media(max-width:420px){#sheet .tabs button{font-size:13px;padding:0 4px}}
 .start{margin-top:4px}
