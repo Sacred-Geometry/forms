@@ -1,25 +1,23 @@
 # Handoff · Forms
 
-Updated 14 Dec 2026, after S9 (Grok audit) and S13 (lighter first view, Terms, tap targets).
+Updated 14 Dec 2026, after S17 (golden aspects in the other nests and fills).
 
 ## State
-- The repo holds the hub (`index.html`, `data/pages.json`) and Platonic Solids at `platonic-solids/`, split onto the shared viewer (`js/viewer3d.js`, `css/viewer3d.css`) and pure geometry (`js/polyhedra.js`). `golden-section/platonic/` redirects here.
-- Unit switch: icosahedron (default), octahedron (and the small tetrahedra), tetrahedron, cube and dodecahedron edges, and the corner sphere radius.
-- Sphere radii are exact (`sphereFactors` in the data, checked in SymPy), shown in the chosen unit beside the measured radius.
-- Nets turn to fit a portrait page, else a landscape page of their own; small nets share a row. Default size: the step 5 dodecahedron's edge about 3 cm.
-- `tools/check-solids.py` runs each section on its own (a wrong claim is a FAIL line); `tools/check-nets.mjs` and `tools/validate.mjs` run in CI too.
-- Spin turns clockwise (seen from above) by default; a picker beside Spin in the dock (and in Look) switches it.
-- The sphere checker only draws round a solid that is drawn (picking another goes to its step). On every fill that holds a centered 3 × 3 grid of edges (cubes 3, 5, 6, 7; star tetrahedra 6, 8, 10, 12, 14) it shows the Nine Square circle and the sphere through it (data `nineSquare.cases`; the checker searches every size).
-- New Golden tab: 16 aspects in five groups (edges carried on, lines through corners, faces in one plane, edge and sphere chains, the other nests). Picking one goes to its step, dims the shells and draws the cut (long gold, short red); the tour card shows its summary. The tetrahedron's face holds 15 corners and 45 golden cuts; its outer triangle is −Φ⁴ times the icosahedron's face. All checked in `tools/check-solids.py`.
-- First view: Unit and Nests open; Fill space, Layers and Sphere checker closed; a "Start here" line under the title. Numbers tab has a Terms block. On touch screens (`pointer:coarse`) the tour's step dots, Replay, hint buttons and title links are at least 44 px (the dots scroll in one row).
+- The hub (`index.html`, `data/pages.json`) and Platonic Solids at `platonic-solids/`, on the shared viewer (`js/viewer3d.js`, `css/viewer3d.css`) and pure geometry (`js/polyhedra.js`).
+- Exact unit switch, sphere checker with exact radii, nets and STL, Nine Square sphere on the cube and star fills: unchanged since S16.
+- Golden tab: 22 rows. Golden-nest groups (edges carried on, lines, planes, edges and spheres, one cycle further in), then "The other nests and fills": five cubes, ten tetrahedra, dodecahedra, icosahedra, duals, golden rectangles. A row opens its nest, option or cycle, dims the shells and draws the cut: long gold, short in red dashes (owner's pick, S17). A closing line names where the search found nothing beyond the golden nest.
+- Search: `tools/find-golden.py <nest>[:<option>]|all` on `tools/nestmodels.py` (exact corners of every nest and fill, keyed like the page's layers). It prints lines with golden cuts (marked shown, nest or new), planes and Φ chains.
+- Checks: `tools/check-solids.py` (about 45 s) also checks each aspect's layers and edge crossings and reruns the search for the `searched` claim. `check-nets.mjs` and `validate.mjs` are unchanged. All three run in CI.
 
-- S9 audit (Grok, PR 4): one fix, the Kepler note (spheres are geometry, planets today's values). Dismissed: inradius text, 1e-9 counts, print-sheet label, aria-live, face tables, vendoring three.js (ledger I21), script split (I22).
+## S17 in short
+Seven new aspects: icosahedra on one diameter; three dodecahedra on one diameter (cycle in); the five cubes' pentagram; a tetrahedron's edge crossed five times; a golden line in the dodecahedra fill and one in the icosahedra fill. None were found in Two paths, the golden rectangles, the cube and tetrahedron dual pairs, or Kepler's nest. The grid fills cannot have any.
 
 ## Known problems
-- The hash restores only nest, step and #make (S14).
-- The share card (`og-image.png`, `card.png`) still carries the "Golden Section" label from before the move; redraw it with a capture of the nest when convenient.
+- The hash restores only nest, step, #make and #golden-<id> (S14).
+- The share card (`og-image.png`, `card.png`) still carries the old "Golden Section" label.
 - The cube stacks run n = 1 to 7 in the data; n = 8 is not claimed.
+- The search lists more than the tab shows: the planes of the fills (no golden cut on their lines), the second ten-tetrahedra line through a cube face center, and the longer cycle-out diameters. Pick these up only if wanted.
+- The tetrahedron in the icosahedron is not in `nestmodels.py` (its apex is not in Q(√5)), so the search has not covered it.
 
 ## Next
-S14 deep links and accessibility, S15 browser smoke test. - Golden tab, more to find: aspects inside the other nests and fills (only links to three of them now), and the golden ruler ticks in 3D (ledger S12).
-Torus: settle the artifact in chat, then port it onto `js/viewer3d.js` here (see `CONTRIBUTING.md`, Adding a page).
+S14 deep links and accessibility, S15 browser smoke test. Golden ruler ticks in 3D (ledger S12). Torus: settle the artifact in chat, then port it onto `js/viewer3d.js`.

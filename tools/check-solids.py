@@ -840,17 +840,42 @@ def _close(gens):
         if not uniq_: return out
         out += uniq_
 GRP['Ih'] = _close(GRP['Th'] + [_rot([0, float(mn(PHI)), 1], 2 * _m.pi / 5)])
+GRP['I'] = [m for m in GRP['Ih'] if _det(m) > 0]
 fl = lambda q: tuple(float(mn(c)) for c in q)
 def keeps(m, step): V = [fl(v) for v in SOLS[step]]; return all(any(_near(_mv(m, v), w) for w in V) for v in V)
 def orbit(P, grp): return len({frozenset(tuple(round(x, 9) + 0.0 for x in _mv(m, fl(q))) for q in P) for m in grp})
-check('the turns of the nest: Th has 24, T 12, Ih 120', len(GRP['Th']) == 24 and len(GRP['T']) == 12 and len(GRP['Ih']) == 120)
+check('the turns of the nest: Th has 24, T 12, Ih 120, I 60', len(GRP['Th']) == 24 and len(GRP['T']) == 12 and len(GRP['Ih']) == 120 and len(GRP['I']) == 60)
+# the other nests and fills, and the golden nest's cycles: corners by layer, exact (tools/nestmodels.py builds them as the page does)
+sys.path.insert(0, HERE)
+import nestmodels as NM
+_MODELS = {}
+def nest_model(a):
+    k = (a.get('nest', 'golden'), a.get('sub') or (NM.MODELS[a['nest']][1] if a.get('nest') else 'cycles'))
+    if k not in _MODELS: _MODELS[k] = {L.key: L for L in NM.model(D, *k)}
+    return _MODELS[k]
+def on_layer(M, tag, q):
+    """q (SymPy) is a corner of layer tag, or, for "a×b", lies strictly inside an edge of a and an edge of b."""
+    x = tuple(NM.Q5.of(c) for c in q)
+    if '×' not in tag: return x in M[tag].pts
+    def inside(L):
+        for A, B in L.edges():
+            u, w = NM.vsub(B, A), NM.vsub(x, A)
+            if any(c != 0 for c in NM.vcross(u, w)): continue
+            t = NM.vdot(w, u) / NM.vdot(u, u)
+            if t.sign() > 0 and (1 - t).sign() > 0: return True
+        return False
+    a_, b_ = tag.split('×')
+    return inside(M[a_]) and inside(M[b_])
 for a in GD['aspects']:
     k = a['kind']
     if k == 'nest':
-        check(f"golden · {a['id']}: opens the nest {a['nest']}", a['nest'] in ('golden-rectangles', 'duals', 'five-cubes') and ex(a['ratio']) == PHI); continue
+        check(f"golden · {a['id']}: opens the nest {a['nest']}, in its group", a['nest'] in ('golden-rectangles', 'duals', 'five-cubes') and ex(a['ratio']) == PHI
+              and next(g for g in GD['groups'] if g['id'] == a['group']).get('nest') == a['nest']); continue
     if k in ('line', 'plane'):
         P = [pt(q) for _, q in a['points']]
-        ok_in = all(in_solid(st, q) for (st, _), q in zip(a['points'], P))
+        layered = a.get('nest') or any(isinstance(st, str) for st, _ in a['points'])
+        M = nest_model(a) if layered else None
+        ok_in = all(on_layer(M, st, q) if layered else in_solid(st, q) for (st, _), q in zip(a['points'], P))
         ok_cut = True
         for c in a['cuts']:
             A_, B_, C_ = P[c['from']], P[c['at']], P[c['to']]
@@ -864,6 +889,10 @@ for a in GD['aspects']:
             ok_shape = all(sp.simplify(dot(nrm, sub(q, P[0]))) == 0 for q in P)
             for o, side in zip(a['outlines'], a['sides']):
                 ok_shape = ok_shape and all(sp.simplify(d(P[o[t]], P[o[(t + 1) % len(o)]]) - ex(side)) == 0 for t in range(len(o)))
+            for r, lk in zip(a['rules'], a.get('ruleLayers', [None] * len(a['rules']))):   # a rule named by a layer is one of its edges
+                if lk:
+                    ends = (tuple(NM.Q5.of(c) for c in P[r[0]]), tuple(NM.Q5.of(c) for c in P[r[-1]]))
+                    ok_shape = ok_shape and any({A, B} == set(ends) for A, B in M[lk].edges())
             for r in a['rules']:
                 ok_shape = ok_shape and all(between(P[r[i]], P[r[i + 1]], P[r[i + 2]]) for i in range(len(r) - 2))
             ctr = tuple(sum(P[i][t] for i in a['outlines'][0]) / len(a['outlines'][0]) for t in range(3))
@@ -883,12 +912,18 @@ for a in GD['aspects']:
                 pw_ = lambda x: int(x.replace('Φ', '').translate(str.maketrans('²³⁴', '234')) or 1)   # "Φ³" → 3
                 ok_shape = ok_shape and len(hits) == a['allCuts'] and sorted(rats) == sorted(pw_(x) for x in a['allRatios'])
         grp = GRP[a['symmetry']]
-        ok_grp = all(keeps(m, st) for m in grp for st in {s_ for s_, _ in a['points']})
+        if layered:   # every turn named keeps the model (layers of one class may swap, as the five cubes do)
+            kept = NM.model_turns(list(M.values()) if a.get('nest') else [M[t] for t in {s_ for s_, _ in a['points']}])   # in the golden nest, the solids named
+            ok_grp = all(any(_near(m, k_) for k_ in kept) for m in grp)
+        else:
+            ok_grp = all(keeps(m, st) for m in grp for st in {s_ for s_, _ in a['points']})
         n_orb = orbit(P, grp)
-        steps_ok = a['step'] >= max({7: 6, 9: 8}.get(s_, s_) for s_, _ in a['points'])   # the corners of 7 and 9 are already drawn as the spike tips of 6 and 8
-        check(f"golden · {a['id']}: {len(P)} corners of the solids named, " + ('in a line, pieces ' + ', '.join(a['pieces']) if k == 'line' else 'in one plane, outlines ' + ', '.join(a['sides']))
+        KEY_STEP = {'dod0': 0, 'ico1': 1, 'oct': 2, 'tet': 3, 'cube': 4, 'dod1': 5, 'ico2': 6, 'dod2': 8}
+        steps_ok = a.get('nest') is not None or a['step'] >= max({7: 6, 9: 8}.get(s_, s_) if isinstance(s_, int) else KEY_STEP[s_] for s_, _ in a['points'])   # the corners of 7 and 9 are already drawn as the spike tips of 6 and 8
+        ok_inner = not any(st == 'dod0' for st, _ in a['points']) or a.get('inner') is True
+        check(f"golden · {a['id']}" + (f" ({a['nest']}{':' + a['sub'] if a.get('sub') else ''})" if a.get('nest') else '') + f": {len(P)} points of the solids named, " + ('in a line, pieces ' + ', '.join(a['pieces']) if k == 'line' else 'in one plane, outlines ' + ', '.join(a['sides']))
               + '; cuts ' + ', '.join(c['ratio'] for c in a['cuts']) + f"; {a['symmetry']} keeps the solids and makes {n_orb} copies (data {a['count']})",
-              ok_in and ok_cut and ok_shape and ok_grp and n_orb == a['count'] and steps_ok)
+              ok_in and ok_cut and ok_shape and ok_grp and n_orb == a['count'] and steps_ok and ok_inner)
     elif k == 'edges':
         vals = [ex(v) for _, v in a['edges']]
         check(f"golden · {a['id']}: edges " + ', '.join(v for _, v in a['edges']) + ', each Φ times the last',
@@ -900,5 +935,27 @@ for a in GD['aspects']:
             rr = d(V[0], (0, 0, 0)) if which == 0 else d(tuple((V[Ee[0][0]][t] + V[Ee[0][1]][t]) / 2 for t in range(3)), (0, 0, 0))
             ok = ok and sp.simplify(rr - ex(r)) == 0; vals.append(ex(r))
         check(f"golden · {a['id']}: radii " + ', '.join(r for _, _, r in a['spheres']) + ', each Φ times the last', ok and all(sp.simplify(vals[i + 1] / vals[i] - PHI) == 0 for i in range(len(vals) - 1)))
+# ---- the Golden tab's groups, and where the search found nothing beyond the golden nest ----
+gnest = {g['id']: g.get('nest', 'golden') for g in GD['groups']}
+check('golden: every aspect sits in a group of its own nest (' + ', '.join(sorted(set(gnest.values()))) + ')',
+      all(a['group'] in gnest and gnest[a['group']] == a.get('nest', 'golden') for a in GD['aspects']))
+import importlib.util as _ilu
+_spec = _ilu.spec_from_file_location('find_golden', os.path.join(HERE, 'find-golden.py')); FG = _ilu.module_from_spec(_spec)
+_argv = sys.argv; sys.argv = [sys.argv[0]]; _spec.loader.exec_module(FG); sys.argv = _argv
+_quiet = lambda *a, **k: None
+_none_new = {}
+for _n, _o in [('two-paths', 'both'), ('golden-rectangles', 'icosa'), ('golden-rectangles', 'dodeca'), ('duals', 'dodeca'), ('duals', 'cube'), ('duals', 'tetra'), ('kepler', 'nest'), ('five-tetrahedra', 'five')]:
+    _r = FG.run(_n, _o, out=_quiet, planes=False)
+    _none_new[f'{_n}:{_o}'] = all('new' not in k['nov'] for k in _r['kinds'])
+check('golden · searched: no golden cut beyond the golden nest\'s own among the corners and edge crossings of ' + ', '.join(_none_new), all(_none_new.values()))
+_grid = {f'{_n}:{_o}': len(FG.run(_n, _o, out=_quiet, planes=False)['kinds']) for _n, _o in [('fill-cubes', '3'), ('fill-cubes', '4'), ('fill-tetra', '2')]}
+check('golden · searched: no golden cut at all on the grids of ' + ', '.join(_grid) + ' (every squared length a whole number)', not any(_grid.values()))
+_new = {}
+for a in GD['aspects']:
+    if a['kind'] == 'line' and a.get('nest'):
+        _r = FG.run(a['nest'], a.get('sub') or NM.MODELS[a['nest']][1], out=_quiet, planes=False)
+        _P = {NM.key(fl(pt(q))) for _, q in a['points']}
+        _new[a['id']] = any(_P == {NM.key(NM.mv(m, p)) for p in k['pts']} for k in _r['kinds'] for m in GRP['Ih'])
+check('golden · tools/find-golden.py finds each line of the other nests, point for point: ' + ', '.join(_new), all(_new.values()))
 # ===== checks end =====
 
