@@ -1,6 +1,6 @@
 // platonic-solids.js · the Platonic Solids page: the golden nest, the other nests, the sphere checker, numbers and nets.
 // The viewer and shell come from viewer3d.js, the pure geometry and exact text from polyhedra.js, the numbers from data/platonic-solids.json.
-import { createViewer, bindShell, toast, loaded, CSS2DObject, THREE } from './viewer3d.js?v=2';
+import { createViewer, bindShell, toast, loaded, CSS2DObject, THREE } from './viewer3d.js?v=3';
 import { PHI, phi, S2, S3, S5, DEG, KAPPA, SUP, pw, fx, add, sub, mul, dot, cross, len, dist, unit, uniq, cyc, sgn, rot, mono, monoV, sym, ident, exactNum,
   SOLID_NAME, SOLID_S0, EX, P3, BASE, solidOf, scaled, spikes, S0, SPHERE_FACTORS, contactSets } from './polyhedra.js?v=1';
 {
@@ -670,7 +670,7 @@ function tetChips() { return '<div class="chips" role="group" aria-label="Tetrah
 let CARD_OPTS = '';
 function bindOpts(root) {
   root.querySelectorAll('[data-sub]').forEach((b) => b.onclick = () => { const [k, v] = b.dataset.sub.split(':'); S.sub[k] = v; setPreset(k, true); });
-  root.querySelectorAll('[data-tet]').forEach((b) => b.onclick = () => { S.tet = b.dataset.tet; rebuild(); });
+  root.querySelectorAll('[data-tet]').forEach((b) => b.onclick = () => { S.tet = b.dataset.tet; rebuild(); setHash(); });
 }
 function syncNestOpts() {
   document.querySelectorAll('#sheet .nestOpts').forEach((el) => el.remove());
@@ -787,12 +787,46 @@ function setPreset(name, keepSub) {
   setHash(name === 'golden' ? '' : name);
 }
 function maxVisibleR() { let r = 0.5; for (const L of LAYERS.values()) if (L.g.visible && !L.overlay) r = Math.max(r, L.R); if (S.preset === 'kepler') r = 1; return r; }
-let hashLock = false;
-function setHash(hsh) { hashLock = true; try { history.replaceState(null, '', hsh ? '#' + hsh : location.pathname + location.search); } catch (e) {} hashLock = false; }
+let hashLock = false, hashRoute = '';
+const SUB_DEFAULT = { ...S.sub }, LOOKS = ['struts', 'glass', 'solid'];
+// The hash is a route (nest, step-n, make, golden-id: the old links) plus optional settings joined by &: unit=<UNITS key>, look=struts|glass|solid, out=0|1|2 (cycles further out), in=1 (cycle further in), tet=one|star|eight, opt=<the picked option of the nest or fill>. Only settings that differ from the defaults are written.
+function hashParams() {
+  const p = [];
+  if (S.meas !== 'icosa') p.push('unit=' + S.meas);
+  if (S.style !== 'struts') p.push('look=' + S.style);
+  if (S.preset === 'golden') { if (S.outer) p.push('out=' + S.outer); if (S.inner) p.push('in=1'); if (S.tet !== 'one') p.push('tet=' + S.tet); }
+  else if (S.sub[S.preset] !== undefined && S.sub[S.preset] !== SUB_DEFAULT[S.preset]) p.push('opt=' + S.sub[S.preset]);
+  return p;
+}
+function setHash(route) {
+  if (route !== undefined) hashRoute = route;
+  const h = [hashRoute, ...hashParams()].filter(Boolean).join('&');
+  hashLock = true; try { history.replaceState(null, '', h ? '#' + h : location.pathname + location.search); } catch (e) {} hashLock = false;
+}
+function refreshView() {
+  if (S.preset === 'golden') rebuild(); else { buildPreset(S.preset); applyVisibility(); renderTour(); renderSphereSelect(); }
+  renderNumbers(); renderGolden(); if ($('#pane-make').innerHTML) renderMake();
+}
+function applyParams(parts) {   // settings from the hash; a value that is not valid is ignored
+  const q = {}; for (const t of parts) { const i = t.indexOf('='); q[t.slice(0, i)] = t.slice(i + 1); }
+  let dirty = false;
+  if (q.unit && UNITS[q.unit] && q.unit !== S.meas) { S.meas = q.unit; S.size = null; applyUnitLabels(); dirty = true; }
+  if (q.look && LOOKS.includes(q.look) && q.look !== S.style) setStyle(q.look);
+  if (q.out !== undefined && ['0', '1', '2'].includes(q.out) && +q.out !== S.outer) { S.outer = +q.out; $('#outer').value = q.out; dirty = true; }
+  if (q.in !== undefined && (q.in === '1') !== S.inner) { S.inner = q.in === '1'; $('#inner').checked = S.inner; dirty = true; }
+  if (q.tet && ['one', 'star', 'eight'].includes(q.tet) && q.tet !== S.tet) { S.tet = q.tet; dirty = true; }
+  return { dirty, opt: q.opt };
+}
 function fromHash() {
-  const h0 = location.hash.slice(1);
-  if (NESTS[h0] && h0 !== 'golden') { setPreset(h0); return; }
+  const parts = location.hash.slice(1).split('&'), h0 = parts.filter((t) => !t.includes('=')).join('');
+  const P = applyParams(parts.filter((t) => t.includes('=')));
+  if (NESTS[h0] && h0 !== 'golden') {
+    setPreset(h0, true);
+    if (P.opt !== undefined && P.opt !== S.sub[h0] && document.querySelector('[data-sub="' + CSS.escape(h0 + ':' + P.opt) + '"]')) { S.sub[h0] = P.opt; setPreset(h0, true); }   // only an option the page offers
+    if (P.dirty) refreshView(); return;
+  }
   if (S.preset !== 'golden') setPreset('golden');
+  if (P.dirty) refreshView();
   const m = /^step-(in-)?(\d+)$/.exec(h0);
   if (m) {
     const n = +m[2];
@@ -1337,7 +1371,7 @@ function selectGold(id, cut = 0, opts = {}) {
   S.view = 'free'; document.querySelectorAll('#views button').forEach((b) => b.setAttribute('aria-pressed', 'false'));
   fitTo(goldR(a), false, goldView(a));
   setHash('golden-' + id);
-  if (opts.row && matchMedia('(max-width: 820px)').matches) { setSheet(false); return; }   // on a phone the sheet covers the model: the tour card carries the cut
+  if (opts.row && matchMedia('(max-width: 820px)').matches) { setSheet(false, { focus: true }); return; }   // on a phone the sheet covers the model: the tour card carries the cut
   if (opts.focus !== false) { const b = document.querySelector('.gold-row[data-g="' + id + '"]'); if (b) b.focus({ preventScroll: true }); }
 }
 function clearGold(hash = true) {
@@ -1426,7 +1460,7 @@ $('#sheetHint button').onclick = () => $('#titleShow').click();
 function setStyle(v) { S.style = v; $('#style').value = v; $('#style2').value = v; for (const L of LAYERS.values()) styleLayer(L); $('#stLook').textContent = { struts: 'struts', glass: 'glass', solid: 'solid' }[v]; invalidate(); }
 
 document.querySelectorAll('#views button').forEach((b) => b.onclick = () => setView(b.dataset.v));
-$('#style').onchange = (e) => setStyle(e.target.value); $('#style2').onchange = (e) => setStyle(e.target.value);
+$('#style').onchange = (e) => { setStyle(e.target.value); setHash(); }; $('#style2').onchange = (e) => { setStyle(e.target.value); setHash(); };
 $('#spinSpeed').onchange = (e) => V.setSpinSpeed(e.target.value);
 $('#sphN').onchange = (e) => { S.sphN = e.target.checked; renderSpheres(); };
 $('#spheres').onclick = () => { if (nineSquareFit()) { S.sphN = !S.sphN; $('#sphN').checked = S.sphN; renderSpheres(); return; } const on = !(S.sphR || S.sphI); S.sphR = S.sphI = on; if (!on) S.sphM = false; $('#sphR').checked = $('#sphI').checked = on; $('#sphM').checked = S.sphM; $('#spheres').setAttribute('aria-pressed', String(on)); renderSpheres(); };
@@ -1434,11 +1468,11 @@ $('#spheres').onclick = () => { if (nineSquareFit()) { S.sphN = !S.sphN; $('#sph
 $('#sphSolid').onchange = (e) => pickSphereSolid(e.target.value);
 $('#cuts').onchange = (e) => { S.cuts = e.target.checked; S.cutsTouched = true; applyVisibility(); };
 $('#dimPast').onchange = (e) => { S.dimPast = e.target.checked; applyVisibility(); };
-$('#inner').onchange = (e) => { S.inner = e.target.checked; rebuild(); };
+$('#inner').onchange = (e) => { S.inner = e.target.checked; rebuild(); setHash(); };
 function applyUnitLabels() { $('#unitLine').textContent = UNITS[S.meas].line; $('#stUnit').textContent = UNITS[S.meas].short + ' = 1'; $('#unitSel').value = S.meas; }
 $('#unitSel').innerHTML = Object.entries(UNITS).map(([k, u]) => '<option value="' + k + '">' + esc(u.label) + '</option>').join('');
-$('#unitSel').onchange = (e) => { S.meas = e.target.value; S.size = null; applyUnitLabels(); if (S.preset === 'golden') rebuild(); else { buildPreset(S.preset); applyVisibility(); renderTour(); renderSphereSelect(); } renderNumbers(); renderGolden(); if ($('#pane-make').innerHTML) renderMake(); };
-$('#outer').onchange = (e) => { S.outer = +e.target.value; rebuild(); };
+$('#unitSel').onchange = (e) => { S.meas = e.target.value; S.size = null; applyUnitLabels(); if (S.preset === 'golden') rebuild(); else { buildPreset(S.preset); applyVisibility(); renderTour(); renderSphereSelect(); } renderNumbers(); renderGolden(); if ($('#pane-make').innerHTML) renderMake(); setHash(); };
+$('#outer').onchange = (e) => { S.outer = +e.target.value; rebuild(); setHash(); };
 controls.addEventListener('start', () => { V.stopTween(); document.querySelectorAll('#views button').forEach((b) => b.setAttribute('aria-pressed', 'false')); });
 addEventListener('hashchange', () => { if (!hashLock) fromHash(); });
 addEventListener('keydown', (e) => {

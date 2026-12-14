@@ -17,6 +17,21 @@ To look for more golden aspects: `python3 tools/find-golden.py duals:dodeca five
 3. Add the script to `DOC` in `tools/validate.mjs`, and a checker for the data's claims under `tools/` with a step in `.github/workflows/validate.yml`.
 4. Add `favicon.svg`, `og-image.png` (2400 × 1260) and `card.png` (800 × 600), and an entry to `data/pages.json` with `"status": "draft"` until the release.
 
+## Links to a view of the Platonic Solids page (the hash)
+
+`#<route>&<setting>&<setting>…`. The route is one of the old forms and still works alone: a nest or fill key (`#kepler`, `#fill-cubes`), `#step-<n>`, `#step-in-<n>`, `#make`, `#golden`, `#golden-<aspect id>`. Settings (each `key=value`, all optional, written only when they differ from the default; a missing or invalid one is ignored, so old links open as before):
+
+| Setting | Values | Meaning |
+|---|---|---|
+| `unit` | a `UNITS` key: `icosa` (default), `octa`, `tetra`, `cube`, `dode`, `sphere` | the length that is 1 |
+| `look` | `struts` (default), `glass`, `solid` | the style |
+| `out` | `0` (default), `1`, `2` | cycles further out (golden nest) |
+| `in` | `1` | start one cycle further in (golden nest) |
+| `tet` | `one` (default), `star`, `eight` | the tetrahedron at step 3 (golden nest) |
+| `opt` | the option chip of the nest or fill in the route, e.g. `fill-cubes&opt=5` | the picked fill or option; ignored unless that chip exists |
+
+Example: `#step-5&unit=octa&look=glass&out=1`. `setHash(route)` writes the hash (route plus the current settings); `fromHash()` reads it. Settings written by the page change as the controls change.
+
 ## `data/pages.json` (the hub)
 
 `pages[]`: `id`, `path` (folder with a trailing slash), `title`, `summary`, `card` (image path), `status` (`live` shows on the hub, `draft` does not), `added`. `sisters[]`: `title`, `url` of the other Sacred Geometry sites.

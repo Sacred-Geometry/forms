@@ -1,6 +1,6 @@
 # Handoff · Forms
 
-Updated 14 Dec 2026, after S17 (golden aspects in the other nests and fills).
+Updated 14 Dec 2026, after S14 (deep links and accessibility pass).
 
 ## State
 - The hub (`index.html`, `data/pages.json`) and Platonic Solids at `platonic-solids/`, on the shared viewer (`js/viewer3d.js`, `css/viewer3d.css`) and pure geometry (`js/polyhedra.js`).
@@ -13,11 +13,14 @@ Updated 14 Dec 2026, after S17 (golden aspects in the other nests and fills).
 Seven new aspects: icosahedra on one diameter; three dodecahedra on one diameter (cycle in); the five cubes' pentagram; a tetrahedron's edge crossed five times; a golden line in the dodecahedra fill and one in the icosahedra fill. None were found in Two paths, the golden rectangles, the cube and tetrahedron dual pairs, or Kepler's nest. The grid fills cannot have any.
 
 ## Known problems
-- The hash restores only nest, step, #make and #golden-<id> (S14).
+- Dimmed layers are very faint by design: stroke opacity 0.26 (0.13 while a golden aspect is drawn) gives about 1.05 to 1.2 to 1 against the page background, light and dark; full-strength gold on the light background is only about 1.4 to 1 (gold #e6b84a). Neither meets 3 to 1 for graphics. Not changed (owner's look); the same facts are in text and labels. Decide whether to raise them.
 - The share card (`og-image.png`, `card.png`) still carries the old "Golden Section" label.
-- The cube stacks run n = 1 to 7 in the data; n = 8 is not claimed.
 - The search lists more than the tab shows: the planes of the fills (no golden cut on their lines), the second ten-tetrahedra line through a cube face center, and the longer cycle-out diameters. Pick these up only if wanted.
 - The tetrahedron in the icosahedron is not in `nestmodels.py` (its apex is not in Q(√5)), so the search has not covered it.
 
+## S14 in short
+- Hash: route plus `&unit=`, `look=`, `out=`, `in=1`, `tet=`, `opt=` (format in CONTRIBUTING.md); `setHash(route)` adds the current settings, `fromHash()` applies them (invalid ones ignored; `opt` only if its chip exists). Old `#step-n`, `#make`, nest and `#golden-<id>` links open as before.
+- Shell (`bindShell`): opening the sheet from its button moves focus to the selected tab; Esc, the close button and a row that closes it on a phone return focus to the Explore button; tabs are one Tab stop with arrow, Home and End keys (roving tabindex); a polite `#srStatus` line announces "Side panel open, <tab> tab", "<tab> tab", "Side panel closed". Tested by keyboard in headless Chromium. Dock order (Free, Pentagon, Triangle, Square, Fit, style, Spin, direction, Spheres, ×) is already logical; `#tour` keeps its `aria-live="polite"`. Passes: sheet hidden with `visibility` when closed (not tabbable), visible focus ring.
+
 ## Next
-S14 deep links and accessibility, S15 browser smoke test. Golden ruler ticks in 3D (ledger S12). Torus: settle the artifact in chat, then port it onto `js/viewer3d.js`.
+S15 browser smoke test. Golden ruler ticks in 3D (ledger S12). Torus: settle the artifact in chat, then port it onto `js/viewer3d.js`.
