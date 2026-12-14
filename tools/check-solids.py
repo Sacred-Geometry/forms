@@ -458,6 +458,39 @@ check('series from the page: f = ' + ', '.join(map(str, SE['odd']['f'])) + ' giv
       + '; doubling ' + ', '.join(map(str, SE['doubling']['f'])) + ' gives ' + ', '.join(map(str, SE['doubling']['cubes'])),
       all([f ** 3 for f in SE[k]['f']] == SE[k]['cubes'] for k in ('odd', 'even', 'doubling')))
 
+# ---- the Nine Square sphere: radius √10/2 small edges in the 3×3×3 cubes and the star tetrahedron of edge 6 ----
+NS = D['nineSquare']
+r2 = sp.nsimplify(NS['radiusSquared'])
+ok_r = sp.simplify(ex(NS['radius']) ** 2 - r2) == 0
+# cubes: edge 1, corners at half-integers -3/2…3/2; points of the grid = corners and edge midpoints
+h = [sp.Rational(k, 2) for k in (-3, -1, 1, 3)]
+corners_ = list(itertools.product(h, repeat=3))
+mids_ = set()
+for c in corners_:
+    for i in range(3):
+        q = list(c); q[i] += 1
+        if q[i] <= sp.Rational(3, 2): mids_.add(tuple(sp.Rational(c[k] + q[k], 2) if k == i else c[k] for k in range(3)))
+on_c = [p for p in corners_ if sum(v * v for v in p) == r2]
+on_m = [p for p in mids_ if sum(v * v for v in p) == r2]
+outer = lambda p: max(abs(v) for v in p) == sp.Rational(3, 2)
+ok_c = len(on_c) == 0 and len(on_m) == NS['cube']['points'] and all(outer(p) for p in on_m)
+# on each face x = 3/2 the sphere leaves the circle of radius √(r² − 9/4) = 1/2: the circle inscribed in the face's center square (side 1)
+ok_face = sp.sqrt(r2 - sp.Rational(9, 4)) == sp.Rational(1, 2)
+eq_c = [p for p in on_m if p[1] == 0]
+check(f'Nine Square sphere in the 3×3×3 cubes: r² = {r2} touches no corner and {len(on_m)} outer edge midpoints, {len(eq_c)} of them on the middle layer (x² + z² = 10/4: the Nine Square circle at half scale); on each face it is the circle inscribed in the center square',
+      ok_r and ok_c and ok_face and len(eq_c) == NS['equatorPoints'])
+# star tetrahedron of edge f = 6: lattice of the honeycomb, centered: integer points with i + j + k ≡ m (mod 2), small edge √2 (so distance² in small edges = |p|²/2)
+fS = NS['star']['f']; mS = fS // 2
+inA_ = lambda p: all(s_ >= -mS for s_ in (p[0] + p[1] + p[2], p[0] - p[1] - p[2], -p[0] + p[1] - p[2], -p[0] - p[1] + p[2]))
+inB_ = lambda p: all(s_ <= mS for s_ in (p[0] + p[1] + p[2], p[0] - p[1] - p[2], -p[0] + p[1] - p[2], -p[0] - p[1] + p[2]))
+lat_ = [p for p in itertools.product(range(-mS, mS + 1), repeat=3) if (sum(p) + mS) % 2 == 0 and (inA_(p) or inB_(p))]
+on_s = [p for p in lat_ if sp.Rational(sum(v * v for v in p), 2) == r2]
+octa_edge = lambda p: sum(abs(v) for v in p) == mS and sorted(abs(v) for v in p)[0] == 0   # on an edge of the octahedron |x|+|y|+|z| = m
+thirds = all(sorted(abs(v) for v in p) == [0, 1, 2] for p in on_s)
+eq_s = [p for p in on_s if p[1] == 0]
+check(f'Nine Square sphere in the star tetrahedron of edge {fS}: {len(on_s)} lattice points at r² = {r2}, all on the edges of the center octahedron (edge {mS}) at their thirds, {len(eq_s)} on its middle square (3×3 grid)',
+      ok_r and len(on_s) == NS['star']['points'] and all(inA_(p) and inB_(p) and octa_edge(p) for p in on_s) and thirds and len(eq_s) == NS['equatorPoints'])
+
 # ---- Kepler's nest: the solids from the outside in, the sphere ratios and the planets ----
 KP = D['kepler']
 ratios_ = [float(mn(ex(D['spheres'][k][0], a=1) / ex(D['spheres'][k][2], a=1))) for k in KP['order']]
