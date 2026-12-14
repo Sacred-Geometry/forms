@@ -1,6 +1,6 @@
 # Handoff · Forms
 
-Updated 14 Dec 2026, after S16 (Golden tab, Nine Square spheres on more fills, star edge 14).
+Updated 14 Dec 2026, after S13 (lighter first view, Terms, tap targets).
 
 ## State
 - The repo holds the hub (`index.html`, `data/pages.json`) and Platonic Solids at `platonic-solids/`, split onto the shared viewer (`js/viewer3d.js`, `css/viewer3d.css`) and pure geometry (`js/polyhedra.js`). `golden-section/platonic/` redirects here.
@@ -15,6 +15,8 @@ Updated 14 Dec 2026, after S16 (Golden tab, Nine Square spheres on more fills, s
 - New Golden tab: 16 aspects in five groups (edges carried on, lines through corners, faces in one plane, edge and sphere chains, the other nests). Picking one goes to its step, dims the shells and draws the cut (long gold, short red); the tour card shows its summary. The tetrahedron's face holds 15 corners and 45 golden cuts; its outer triangle is −Φ⁴ times the icosahedron's face. All checked in `tools/check-solids.py`.
 - Star tetrahedra now run to edge 14.
 - With reduced motion the model starts still. Without WebGL or JavaScript the page shows its still image and a short text (`#noGL`).
+
+- First view: Unit and Nests open; Fill space, Layers and Sphere checker closed; a "Start here" line under the title. Numbers tab has a Terms block. On touch screens (`pointer:coarse`) the tour's step dots, Replay, hint buttons and title links are at least 44 px (the dots scroll in one row).
 
 ## Known problems
 - The share card (`og-image.png`, `card.png`) still carries the "Golden Section" label from before the move; redraw it with a capture of the nest when convenient.
