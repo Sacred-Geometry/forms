@@ -15,7 +15,6 @@ Seven new aspects: icosahedra on one diameter; three dodecahedra on one diameter
 ## Known problems
 - Dimmed layers are very faint by design: stroke opacity 0.26 (0.13 while a golden aspect is drawn) gives about 1.05 to 1.2 to 1 against the page background, light and dark; full-strength gold on the light background is only about 1.4 to 1 (gold #e6b84a). Neither meets 3 to 1 for graphics. Not changed (owner's look); the same facts are in text and labels. Decide whether to raise them.
 - The share card (`og-image.png`, `card.png`) still carries the old "Golden Section" label.
-- The cube stacks run n = 1 to 7 in the data; n = 8 is not claimed.
 - The search lists more than the tab shows: the planes of the fills (no golden cut on their lines), the second ten-tetrahedra line through a cube face center, and the longer cycle-out diameters. Pick these up only if wanted.
 - The tetrahedron in the icosahedron is not in `nestmodels.py` (its apex is not in Q(√5)), so the search has not covered it.
 
