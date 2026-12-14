@@ -10,18 +10,34 @@ $('#loadBar i').style.width = '45%'; $('#loadMsg').textContent = 'Building the n
 
 // ---------- exact data: data/platonic-solids.json (tools/check-solids.py checks every claim in it) ----------
 let DATA = null;
-try { const r = await fetch('../data/platonic-solids.json?v=3'); if (!r.ok) throw new Error('HTTP ' + r.status); DATA = await r.json(); } catch (e) { DATA = null; }
+try { const r = await fetch('../data/platonic-solids.json?v=4'); if (!r.ok) throw new Error('HTTP ' + r.status); DATA = await r.json(); } catch (e) { DATA = null; }
 const dv = (path) => path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), DATA);
 // Fallbacks, used only when the data file does not load. Each is a copy of the field named by its key in data/platonic-solids.json
 // (checked there by tools/check-solids.py): the lists the fill nests need, the cycle factors, the corner and edge counts, Kepler's order and the planets.
 const FB = {
-  'cubeStacks.n': [1, 2, 3, 4, 5, 6, 7], 'starTetrahedra.f': [2, 4, 6, 8, 10, 12], cycle: { length: 'Φ³', area: 'Φ⁶', volume: 'Φ⁹', note: 'Φ³ = 2 + √5' },
+  'cubeStacks.n': [1, 2, 3, 4, 5, 6, 7], 'starTetrahedra.f': [2, 4, 6, 8, 10, 12, 14], cycle: { length: 'Φ³', area: 'Φ⁶', volume: 'Φ⁹', note: 'Φ³ = 2 + √5' },
   'counts.corners.dodecahedron': 20, 'counts.edges.dodecahedron': 30, 'counts.corners.icosahedron': 12, 'counts.edges.icosahedron': 30,
   'kepler.order': ['cube', 'tetrahedron', 'dodecahedron', 'icosahedron', 'octahedron'],
   'kepler.planets': [['Saturn', 9.537], ['Jupiter', 5.203], ['Mars', 1.524], ['Earth', 1.0], ['Venus', 0.723], ['Mercury', 0.387]],
   sphereFactors: SPHERE_FACTORS,
 };
 const dvf = (path) => dv(path) ?? FB[path];
+// Exact text from the data → a number: Φ, φ, κ = √(Φ√5), √n, √( ), powers ² ³ ⁴ ⁵, × · /, + −, brackets and products written side by side (2Φ, Φ√2/2)
+function exv(t) {
+  const s = String(t).replace(/−/g, '-').replace(/\s/g, ''), POW = { '²': 2, '³': 3, '⁴': 4, '⁵': 5, '⁶': 6 }; let i = 0;
+  const fail = () => { throw new Error('exact text: ' + t); };
+  const expr = () => { let v = term(); while (s[i] === '+' || s[i] === '-') { const o = s[i++], w = term(); v = o === '+' ? v + w : v - w; } return v; };
+  const term = () => { let v = factor(); for (;;) { const c = s[i]; if (c === '*' || c === '×' || c === '·') { i++; v *= factor(); } else if (c === '/') { i++; v /= factor(); } else if (c && /[0-9Φφκ√(]/.test(c)) v *= factor(); else return v; } };
+  const factor = () => { if (s[i] === '-') { i++; return -factor(); } let v = atom(); while (POW[s[i]]) v = Math.pow(v, POW[s[i++]]); return v; };
+  const atom = () => {
+    const c = s[i];
+    if (c === '(') { i++; const v = expr(); if (s[i++] !== ')') fail(); return v; }
+    if (c === 'Φ') { i++; return PHI; } if (c === 'φ') { i++; return phi; } if (c === 'κ') { i++; return KAPPA; }
+    if (c === '√') { i++; if (s[i] === '(') { i++; const v = expr(); if (s[i++] !== ')') fail(); return Math.sqrt(v); } const m = /^\d+/.exec(s.slice(i)) || fail(); i += m[0].length; return Math.sqrt(+m[0]); }
+    const m = /^\d+(\.\d+)?/.exec(s.slice(i)) || fail(); i += m[0].length; return +m[0];
+  };
+  const v = expr(); if (i !== s.length) fail(); return v;
+}
 const WORDS = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen', 'Twenty'];
 const faceWord = (name) => { const n = dvf('counts.edges.' + name) - dvf('counts.corners.' + name) + 2; return WORDS[n] || String(n); };   // faces by Euler, F = E − V + 2
 const solidCounts = (k) => {   // corners, edges, faces of one solid: from the data (faces by Euler: F = E − V + 2), else counted on the drawn solid
@@ -89,7 +105,7 @@ function styleLayer(L) {
   const dim = L.state === 'dim';
   L.faces.visible = (st !== 'struts' || !!L.showFaces) && L.tris.length > 0;
   L.mat.color.set(st === 'solid' ? new THREE.Color(L.color).multiplyScalar(0.45) : L.color);
-  L.mat.transparent = dim; L.mat.opacity = dim ? 0.26 : 1; L.mat.depthWrite = !dim; L.mat.needsUpdate = true;
+  L.mat.transparent = dim; L.mat.opacity = dim ? (S.gold ? 0.13 : 0.26) : 1; L.mat.depthWrite = !dim; L.mat.needsUpdate = true;
   if (st === 'solid') { L.fmat.transparent = dim; L.fmat.opacity = dim ? 0.12 : 1; L.fmat.depthWrite = !dim; }
   else { L.fmat.transparent = true; L.fmat.opacity = dim ? 0.05 : (L.faceOpacity || 0.17); L.fmat.depthWrite = false; }
   L.fmat.needsUpdate = true;
@@ -512,49 +528,57 @@ function sharedSpheres(L, on) {
   });
   return lines.join('');
 }
-// The Nine Square sphere: radius √10/2 small edges about the center of the 3×3×3 cubes or of the star tetrahedron of edge 6.
-// Its equator lies on the middle layer, a 3×3 grid of squares: the circle x² + y² = 10 of the Nine Square page (grid side 2 there, 1 here).
-// data/platonic-solids.json (nineSquare) holds the claims; tools/check-solids.py checks them exactly.
+// The Nine Square sphere: on a fill with a 3×3 grid of edges centered on its axis (the cubes 3, 5, 6, 7 and the stars of edge 6, 8, 10, 12, 14),
+// the circle x² + y² = 10 of the Nine Square page lies on the grid and the sphere about the center passes through it.
+// data/platonic-solids.json (nineSquare.cases) holds the claims; tools/check-solids.py searches every size for the grids and checks each case exactly.
 const NINE_URL = 'https://sacred-geometry.github.io/nine-square/';
-function nineSquareFit() {
-  const ns = dv('nineSquare') || { cube: { n: 3 }, star: { f: 6 } };
-  if (S.preset === 'fill-cubes' && +S.sub['fill-cubes'] === ns.cube.n) return 'cube';
-  if (S.preset === 'fill-tetra' && +S.sub['fill-tetra'] === ns.star.f) return 'star';
+function nineSquareFit() {   // the Nine Square case for the fill shown now (data nineSquare.cases), or null
+  const cases = dv('nineSquare.cases') || [{ model: 'cubes', n: 3, grid: 1, layer: '1/2', radius: '√11/2' }, { model: 'star', f: 6, grid: 1, layer: '0', radius: '√10/2' }];
+  if (S.preset === 'fill-cubes') return cases.find((c) => c.model === 'cubes' && c.n === +S.sub['fill-cubes']) || null;
+  if (S.preset === 'fill-tetra') return cases.find((c) => c.model === 'star' && c.f === +S.sub['fill-tetra']) || null;
   return null;
 }
-// The geometry of each case. Cubes: the 3×3 grids made of real edges are the two faces of the middle layer, y = ±1/2; on each the Nine Square circle
-// (radius √10/2) runs through the eight grid corners where the inner lines meet the outer square, and the sphere through both circles has radius √11/2.
-// Star: the middle square of the center octahedron lies in y = 0 and is itself a 3×3 grid of edges, so the sphere is √10/2.
+// The geometry of a case. The grid is 3 × 3 squares of `grid` edges each, centered on the y axis, in the plane y = ±layer (or y = 0).
+// Cubes: the grid's lines run along x and z. Star: along the honeycomb's edges (1, 0, ±1)/√2, so the grid is turned 45° to the axes.
+// The sphere's points are the model's corners at its radius: half-integer or integer points in the cubes, the honeycomb lattice in the star.
 const NINE_C = '#8a3fc6';   // violet: apart from the blue cubes and the red, peach and gold tetrahedra
-function nineGeom(kind) {
-  const perms = (a, b, c) => { const out = []; for (const [i, j, k] of [[0, 1, 2], [1, 0, 2], [2, 0, 1]]) for (const sa of [1, -1]) for (const sb of [1, -1]) for (const sc of (c ? [1, -1] : [1])) { const p = [0, 0, 0]; p[i] = sa * a; p[j] = sb * b; p[k] = sc * c; out.push(p); } return out; };
-  if (kind === 'cube') return { r: Math.sqrt(11) / 2, rText: '√11/2', u: [1, 0, 0], v: [0, 0, 1], layers: [0.5, -0.5], P: perms(1.5, 0.5, 0.5) };
-  const s = 1 / S2;   // the star's lattice: integer points scaled by 1/√2, so the small edge is 1; the middle square is turned 45° to the axes
-  const P = []; for (const [i, j, k] of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) for (const sa of [1, -1]) for (const sb of [1, -1]) { const p = [0, 0, 0]; p[i] = sa * 2; p[j] = sb; P.push(mul(p, s)); }
-  return { r: Math.sqrt(10) / 2, rText: '√10/2', u: [s, 0, s], v: [s, 0, -s], layers: [0], P };
+function nineGeom(c) {
+  const g = c.grid || 1, lay = exv(c.layer || '0'), r = exv(c.radius), layers = lay ? [lay, -lay] : [0], P = [];
+  if (c.model === 'cubes') {
+    const n = c.n, h = n / 2, vals = []; for (let i = 0; i <= n; i++) vals.push(i - h);
+    for (const x of vals) for (const y of vals) for (const z of vals) if (Math.abs(Math.hypot(x, y, z) - r) < 1e-9) P.push([x, y, z]);
+    return { r, g, rText: c.radius, u: [1, 0, 0], v: [0, 0, 1], layers, P };
+  }
+  const m = c.f / 2, s = 1 / S2;   // the star's lattice: integer points with i + j + k ≡ m (mod 2), scaled by 1/√2 so the small edge is 1
+  for (let i = -m; i <= m; i++) for (let j = -m; j <= m; j++) for (let k = -m; k <= m; k++) if (((i + j + k + m) % 2 + 2) % 2 === 0 && Math.abs(Math.hypot(i, j, k) * s - r) < 1e-9) P.push([i * s, j * s, k * s]);
+  return { r, g, rText: c.radius, u: [s, 0, s], v: [s, 0, -s], layers, P };
 }
 function renderNine() {
   sphGroup.clear();
-  const kind = nineSquareFit(), ns = dv('nineSquare'), G = nineGeom(kind), r = G.r, rc = Math.sqrt(10) / 2;
+  const c = nineSquareFit(), G = nineGeom(c), r = G.r, rc = G.g * Math.sqrt(10) / 2;
   if (S.sphN) {
     const miss = Math.max(...G.P.map((p) => Math.abs(len(p) - r)));
-    sphGroup.add(sphereViz(r, NINE_C, G.P, 0.05, 0.07));
+    sphGroup.add(sphereViz(r, NINE_C, G.P, 0.05 * Math.max(1, r / 2), 0.07));
     // each 3×3 grid of edges and the Nine Square circle on it
     for (const y of G.layers) {
-      const pt = (a, b) => add(add(mul(G.u, a), mul(G.v, b)), [0, y, 0]), seg = [];
+      const pt = (a, b) => add(add(mul(G.u, a * G.g), mul(G.v, b * G.g)), [0, y, 0]), seg = [];
       for (const t of [-1.5, -0.5, 0.5, 1.5]) seg.push(...pt(t, -1.5), ...pt(t, 1.5), ...pt(-1.5, t), ...pt(1.5, t));
       const grid = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(seg, 3)), new THREE.LineBasicMaterial({ color: '#1d4f8a', transparent: true, opacity: 0.9, depthTest: false }));
       grid.renderOrder = 6; sphGroup.add(grid);
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(rc, 0.024, 8, 160), new THREE.MeshStandardMaterial({ color: NINE_C, emissive: '#4a1a7a', emissiveIntensity: 0.5, metalness: 0.3, roughness: 0.35 }));
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(rc, 0.024 * Math.max(1, r / 2), 8, 160), new THREE.MeshStandardMaterial({ color: NINE_C, emissive: '#4a1a7a', emissiveIntensity: 0.5, metalness: 0.3, roughness: 0.35 }));
       ring.rotation.x = Math.PI / 2; ring.position.y = y; sphGroup.add(ring);
     }
-    const c = ns ? ns[kind] : null, circ = '<a href="' + NINE_URL + '" target="_blank" rel="noopener">Nine Square</a>\'s circle x² + y² = 10 (grid side 2 there, 1 here, so its radius is √10/2)';
-    $('#sphOut').innerHTML = '<li style="--c:' + NINE_C + '"><b>The Nine Square sphere</b><br>r = ' + G.rText + ' small edges ≈ <span class="num">' + fx(r, 4) + '</span> · largest miss <span class="num">' + missT(miss) + '</span></li>'
-      + (kind === 'cube'
-        ? '<li style="--c:' + NINE_C + '"><b>The circle on each grid</b><br>The middle layer\'s top and bottom faces are each a 3 × 3 grid of edges. On each lies ' + circ + ', through the 8 corners where the inner grid lines reach the outer square. The center of the cubes sits half an edge from each grid, so the sphere through both circles is √(10/4 + 1/4) = √11/2.</li>'
-          + '<li style="--c:' + NINE_C + '"><b>In 3D</b><br>It passes through ' + esc(c ? c.on : 'the 24 corners of the faces\' center squares') + ': on every face it is the circle round the center square. No sphere about the center can be √10/2 and meet corners, because the center is the middle of a cube, not a point of a grid.</li>'
-        : '<li style="--c:' + NINE_C + '"><b>Its equator is the Nine Square circle</b><br>The middle square of the center octahedron is a 3 × 3 grid of edges, and the sphere meets it in ' + circ + ', through the 8 corners where the inner grid lines reach the outer square.</li>'
-          + '<li style="--c:' + NINE_C + '"><b>In 3D</b><br>It passes through ' + esc(c ? c.on : 'the 24 points that cut the center octahedron\'s edges into thirds') + '. That octahedron is where the two tetrahedra cross.</li>');
+    const unitW = c.model === 'cubes' ? 'edges' : 'small edges', size = c.model === 'cubes' ? c.n + '×' + c.n + '×' + c.n + ' cubes' : 'star tetrahedron of edge ' + c.f;
+    const circ = '<a href="' + NINE_URL + '" target="_blank" rel="noopener">Nine Square</a>\'s circle x² + y² = 10 (' + (G.g === 2 ? 'grid side 2, as on that page: each square of the 3 × 3 grid is a block of 2 × 2 ' + unitW + ', so the circle is x² + y² = 10 itself, radius √10' : 'grid side 2 there, 1 here, so its radius is √10/2') + ')';
+    const where = c.model === 'cubes'
+      ? (G.layers.length > 1 ? 'The middle layer\'s top and bottom faces each hold a 3 × 3 grid of edges' + (c.n > 3 ? ', the middle of a ' + c.n + ' × ' + c.n + ' face' : '') + '. On each lies ' + circ + ', through the 8 corners where the inner grid lines reach the outer square. The center sits ' + esc(c.layer) + ' of an edge from each grid, so the sphere through both circles is √(10/4 + 1/4) = ' + esc(G.rText) + '.'
+        : 'The center is a point, and the plane through it is a ' + c.n + ' × ' + c.n + ' grid of edges: a 3 × 3 grid of 2 × 2 blocks. On it lies ' + circ + ', through the 8 corners where the inner grid lines reach the outer square, so the sphere is ' + esc(G.rText) + ' and the circle is its equator.')
+      : (G.layers.length > 1 ? 'The center octahedron\'s middle squares are not 3 × 3 grids at this size, but the grids one layer out from them are: 3 × 3 squares of small edges, ' + esc(c.layer) + ' from the center. On each lies ' + circ + ', so the sphere through the circles is √(10/4 + 1/2) = ' + esc(G.rText) + '.'
+        : 'The middle square of the center octahedron ' + (G.g === 2 ? 'is a 3 × 3 grid of 2 × 2 blocks of small edges' : c.f === 6 ? 'is a 3 × 3 grid of edges' : 'holds a 3 × 3 grid of edges at its middle') + ', through the center. The sphere meets it in ' + circ + ', through the 8 corners where the inner grid lines reach the outer square: its equator.');
+    $('#sphOut').innerHTML = '<li style="--c:' + NINE_C + '"><b>The Nine Square sphere</b><br>r = ' + esc(G.rText) + ' ' + unitW + ' ≈ <span class="num">' + fx(r, 4) + '</span> · largest miss <span class="num">' + missT(miss) + '</span></li>'
+      + '<li style="--c:' + NINE_C + '"><b>The circle on each grid</b><br>' + where + '</li>'
+      + '<li style="--c:' + NINE_C + '"><b>In 3D</b><br>In the ' + esc(size) + ' it passes through ' + esc(c.on || G.P.length + ' corners') + '.' + (c.model === 'cubes' && G.layers.length > 1 ? ' No sphere about the center can be √10/2 and meet corners here, because the center is the middle of a cube, not a point of a grid.' : '') + '</li>'
+      + '<li style="--c:' + NINE_C + '"><b>Other sizes</b><br>' + esc(nineSizes()) + '</li>';
     $('#stSpheres').textContent = 'Nine Square';
   } else {
     $('#sphOut').innerHTML = '<li>Switch on the sphere to see the circle of <a href="' + NINE_URL + '" target="_blank" rel="noopener">Nine Square</a> in this model.</li>';
@@ -562,6 +586,11 @@ function renderNine() {
   }
   $('#spheres').setAttribute('aria-pressed', String(S.sphN));
   invalidate();
+}
+function nineSizes() {   // which sizes carry the circle, from the data
+  const cs = dv('nineSquare.cases') || [], no = dv('nineSquare.none') || { cubes: [], star: [] };
+  const cu = cs.filter((c) => c.model === 'cubes').map((c) => c.n + '×' + c.n + '×' + c.n), st = cs.filter((c) => c.model === 'star').map((c) => c.f);
+  return 'The circle shows on the cubes ' + cu.join(', ') + ' and the star tetrahedra of edge ' + st.join(', ') + '. The cubes ' + no.cubes.map((n) => n + '×' + n + '×' + n).join(', ') + ' and the stars of edge ' + no.star.join(' and ') + ' have no 3 × 3 grid of edges centered on their axis.';
 }
 function renderKepler() {
   const r = keplerRadii();
@@ -577,7 +606,7 @@ function renderKepler() {
 }
 
 // ---------- state ----------
-const S = { preset: 'golden', meas: 'icosa', pSize: 100, pDia: 2, sub: { 'two-paths': 'both', duals: 'dodeca', 'five-tetrahedra': 'five', 'golden-rectangles': 'icosa', 'tet-icosa': 'regular', 'fill-cubes': '3', 'fill-tetra': '2', 'fill-dodeca': 'ring', 'fill-icosa': 'ring' }, tet: 'one', inner: false, outer: 0, style: 'struts', i: -1, steps: [], playing: false, cuts: false, dimPast: true, sphR: false, sphM: false, sphI: false, sphN: true, sphSel: 'auto', view: 'free' };
+const S = { preset: 'golden', meas: 'icosa', pSize: 100, pDia: 2, sub: { 'two-paths': 'both', duals: 'dodeca', 'five-tetrahedra': 'five', 'golden-rectangles': 'icosa', 'tet-icosa': 'regular', 'fill-cubes': '3', 'fill-tetra': '2', 'fill-dodeca': 'ring', 'fill-icosa': 'ring' }, tet: 'one', inner: false, outer: 0, style: 'struts', i: -1, steps: [], playing: false, cuts: false, dimPast: true, sphR: false, sphM: false, sphI: false, sphN: true, sphSel: 'auto', view: 'free', gold: null, goldCut: 0 };
 
 // golden cuts show at step 2 by themselves, or everywhere once switched on under Look
 const cutsOn = () => S.cutsTouched ? S.cuts : (S.preset === 'golden' && S.i >= 0 && S.steps[S.i] && S.steps[S.i].key === 'oct');
@@ -589,7 +618,7 @@ function applyVisibility() {
     const idx = steps.findIndex((s) => s.key === L.key || (L.key === 'tetB' && s.key === 'tet'));
     const inTour = cur < 0 || idx <= cur;
     L.g.visible = inTour && !L.userHidden;
-    L.state = cur >= 0 && idx < cur && S.dimPast ? 'dim' : 'on';
+    L.state = S.gold || (cur >= 0 && idx < cur && S.dimPast) ? 'dim' : 'on';   // a Golden tab highlight dims every shell
   }
   for (const L of LAYERS.values()) styleLayer(L);
   for (const L of LAYERS.values()) if (L.tagObjs) L.tagObjs.forEach((o) => { o.visible = L.g.visible; });
@@ -613,6 +642,7 @@ function stellNote(s) {
 function renderTour() {
   const t = $('#tour');
   if (S.preset !== 'golden') { t.innerHTML = presetCard(S.preset); bindChips(); return; }
+  if (S.gold && goldAspect()) { t.innerHTML = goldCard(goldAspect()); bindGoldCard(t); return; }
   const steps = S.steps, n = steps.length;
   if (S.i < 0) {
     t.innerHTML = '<div class="tk">' + sw('#c9a24a') + '<span>The golden nest · ' + n + ' steps</span></div><h2>Nine shells, one ratio</h2>'
@@ -713,7 +743,8 @@ function presetCard(name) {
     else { const M = icosaMore(); val = M.nOver + ' of ' + M.n + ' more places overlap'; body = 'Mirror each of the ' + ic.F + ' across its other faces and you reach ' + M.n + ' new places where another icosahedron could share a whole face. ' + M.nOver + ' of them overlap one of the ' + touchI + ' already placed, by ' + M.vals.map((v) => fx(v * 100, 1) + '%').join(', ') + ' of an icosahedron (the largest, ' + fx(M.max * 100, 1) + '%); ' + M.nFree + ' overlap none.'; }
     tail = '<p class="fine">Recomputed from the faces drawn.</p>';
   }
-  if (nineSquareFit()) tail += '<p class="note">At this size the middle layer is a 3 × 3 grid, the grid of <a href="' + NINE_URL + '" target="_blank" rel="noopener">Nine Square</a>. ' + (nineSquareFit() === 'cube' ? 'Its circle x² + y² = 10 lies on the two grids of the middle layer, and the sphere through both is √11/2' : 'Its circle x² + y² = 10 is the equator of a sphere of radius √10/2 here') + ' (the Spheres button).</p>';
+  const nc = nineSquareFit();
+  if (nc) tail += '<p class="note">At this size the model holds a 3 × 3 grid of ' + (nc.grid === 2 ? '2 × 2 blocks of ' : '') + 'edges centered on its axis, the grid of <a href="' + NINE_URL + '" target="_blank" rel="noopener">Nine Square</a>. ' + (+exv(nc.layer) ? 'Its circle x² + y² = 10 lies on the grids ' + esc(nc.layer) + ' from the center, and the sphere through them is ' + esc(nc.radius) : 'Its circle x² + y² = 10 is the equator of a sphere of radius ' + esc(nc.radius) + ' here') + ' (the Spheres button).</p>';
   CARD_OPTS = extra;
   return '<div class="tk">' + sw('#c9a24a') + '<span>' + (N.fill ? 'Filling space' : 'Another nest') + '</span></div><h2>' + esc(N.name) + '</h2><p class="val">' + esc(val) + '</p>' + extra + '<p>' + esc(body) + '</p>' + tail + '<div class="nav"><button id="toGolden">‹ The golden nest</button></div>';
 }
@@ -725,7 +756,8 @@ function bindChips() {
 
 // ---------- navigation ----------
 let playT = 0;
-function go(i, instant) {
+function go(i, instant, keepGold) {
+  if (!keepGold && S.gold) clearGold(false);   // a tour step clears the Golden tab's highlight
   S.i = Math.max(-1, Math.min(S.steps.length - 1, i));
   applyVisibility(); renderTour(); fitTo(S.i >= 0 ? S.steps[S.i].R : maxVisibleR(), instant);
   setHash(S.i >= 0 ? stepHash(S.steps[S.i], S.i) : '');
@@ -739,10 +771,11 @@ function togglePlay() {
 function rebuild() {
   const key = S.steps[S.i] && S.steps[S.i].key;
   buildNest(); const j = S.steps.findIndex((s) => s.key === key);
-  S.i = j >= 0 ? j : Math.min(S.i, S.steps.length - 1); applyVisibility(); renderTour(); renderSphereSelect(); renderNumbers();
+  S.i = j >= 0 ? j : Math.min(S.i, S.steps.length - 1); applyVisibility(); renderTour(); renderSphereSelect(); renderNumbers(); drawGold(); renderGolden();
   fitTo(S.i >= 0 ? S.steps[S.i].R : maxVisibleR());
 }
 function setPreset(name, keepSub) {
+  if (S.gold) clearGold(false);
   S.preset = name; S.playing = false; clearInterval(playT);
   if (name === 'golden') { buildNest(); S.i = -1; } else buildPreset(name);
   sphGroup.clear();
@@ -766,6 +799,7 @@ function fromHash() {
     if (n > 9 + 4 * S.outer) { S.outer = n > 13 ? 2 : 1; $('#outer').value = String(S.outer); buildNest(); }
     const j = S.steps.findIndex((s) => s.n === n); if (j >= 0) go(j, true);
   } else if (h0 === 'make') { setSheet(true); setTab('make'); }
+  else if (h0 === 'golden' || h0.startsWith('golden-')) { setSheet(true); setTab('golden'); const id = h0.slice(7); if (GOLD.aspects.some((a) => a.id === id && a.kind !== 'nest')) selectGold(id, 0, { force: true, focus: false }); }
 }
 
 // ---------- camera (the tween, fit and panel offsets are in viewer3d.js) ----------
@@ -859,6 +893,7 @@ function renderNumbers() {
     + '<p class="box"><span class="ok">✓ Recomputed here</span> from the coordinates drawn: every edge within <span class="num">' + worst.toExponential(0) + '</span>; the spike tips land on the next solid\'s corners: ' + (tipOk ? '<span class="ok">yes</span>' : 'no') + '; spikes of ' + eT(P3(0)) + ' on the icosahedron ' + eT(EX.icosa) + ' reach the dodecahedron\'s corners: ' + (sc ? '<span class="ok">yes</span>' : 'no') + '. tools/check-solids.py checks the same claims in exact arithmetic (SymPy).</p>'
     + '<h3>The cycle</h3><p>Steps 5 to 9 take the dodecahedron ' + esc(eT(EX.dode)) + ' to the dodecahedron ' + esc(eT(P3(3))) + ', and the first icosahedron ' + esc(eT(EX.icosa)) + ' to the icosahedron ' + esc(eT(P3(2))) + '. Each round multiplies every length by ' + esc(cyc.length) + ' (' + esc(cyc.note) + ' ≈ ' + fx(PHI ** 3, 3) + '), every area by ' + esc(cyc.area) + ' and every volume by ' + esc(cyc.volume) + '.</p>'
     + '<div class="box"><b>Φ and φ.</b> Phi is the 21st letter of the Greek alphabet. Here capital Φ = (1 + √5)/2 ≈ 1.618 is the golden ratio, and small φ = 1/Φ = Φ − 1 ≈ 0.618. Powers step by adding: Φ² = Φ + 1, Φ³ = 2Φ + 1.</div>'
+    + '<h2>Terms</h2><ul class="plain terms">' + ['Stellated dodecahedron: a dodecahedron with a pyramid ("spike") raised on each face, so its faces run out to meet at new corners.', 'Midsphere: the sphere that touches every edge of a solid at its midpoint.', 'Vector equilibrium: the cuboctahedron, whose center-to-corner distance equals its edge, so twelve equal vectors balance.', 'Nine Square sphere: the sphere that contains the Nine Square circle of a fill holding a centered 3 × 3 grid of edges (see the Sphere checker).'].map((x) => { const i = x.indexOf(':'); return '<li><b>' + esc(x.slice(0, i)) + '</b>' + esc(x.slice(i)) + '</li>'; }).join('') + '</ul>'
     + '<h2>Spheres</h2><p class="fine">The sphere through a solid\'s corners, the one touching its edges at their midpoints, and the one touching its faces at their centers. Radii for the edge shown, in the same unit.</p>'
     + '<div class="scroll"><table><thead><tr><th>Solid</th><th class="num">Corners</th><th class="num">Edges</th><th class="num">Faces</th></tr></thead><tbody>' + sph.map(([n, s]) => { const f = sphereFacts(s); return '<tr><td>' + esc(n) + '</td>' + f.map((x) => '<td class="num">' + fx(inU(x.r), 4) + '</td>').join('') + '</tr>'; }).join('') + '</tbody></table></div>'
     + '<p class="fine">' + Object.values(SPH).map((v) => v.name + ': ' + v.t.map((t, i) => /√\(/.test(t) ? t + ' = a' + sym(v.fac[i]).replace(/^1(?=\/)/, '') : t).join(', ')).map(esc).join(' · ') + '</p>'
@@ -1162,10 +1197,202 @@ function renderPrint() {
   updatePrintStats();
 }
 
+// ---------- golden aspects: the Golden tab (data golden; tools/check-solids.py checks every point, cut, length and count) ----------
+// A row lights its aspect on the tour step that shows all its corners: the picked cut's long part gold, its short part red, a ring on the
+// cut point, its other copies under the nest's turns as thin lines; a plane's outlines and lines; one edge of each solid; or the spheres.
+const GOLD = dv('golden') || { groups: [], aspects: [] };
+const G_LAYER = { 1: 'ico1', 2: 'oct', 3: 'tet', 4: 'cube', 5: 'dod1', 7: 'ico2', 9: 'dod2' };
+const G_COL = { 1: COL.icosa, 2: COL.octa, 3: COL.tetra, 4: COL.cube, 5: COL.dodeca, 7: COL.ico2, 9: COL.dod2 };
+const G_NAME = { 1: 'icosahedron', 2: 'octahedron', 3: 'tetrahedron', 4: 'cube', 5: 'dodecahedron', 7: 'step 7 icosahedron', 9: 'step 9 dodecahedron' };
+const G_SHORT = { 1: 'icosahedron', 2: 'octahedron', 3: 'tetrahedron', 4: 'cube', 5: 'dodecahedron', 7: 'icosahedron (7)', 9: 'dodecahedron (9)' };
+const GC = { long: '#e6b84a', short: '#c43c2a', rule: '#a8874f', ring: '#fff1b8', fill: '#e6b84a' };
+const goldGroup = new THREE.Group(); world.add(goldGroup);
+const gPts = (a) => (a.points || []).map(([, q]) => q.map(exv));
+const lenT = (x) => { const e = ident(x); return e ? eT(e) : fx(inU(x), 4); };   // a length in the chosen unit, exactly where it is a monomial
+const powT = (r) => { for (let n = 1; n <= 6; n++) if (Math.abs(r / Math.pow(PHI, n) - 1) < 1e-9) return pw(n); return fx(r, 4); };
+const dec12 = (v) => v.toFixed(12);
+// the turns of the nest: Th = the cyclic turns of the axes × all sign changes (24), T = its turns (12), Ih = Th and a fifth of a turn about an icosahedron corner (120)
+const GROUPS = (() => {
+  const mm = (A, B) => A.map((r) => [0, 1, 2].map((j) => r[0] * B[0][j] + r[1] * B[1][j] + r[2] * B[2][j])), same = (A, B) => A.every((r, i) => r.every((x, j) => Math.abs(x - B[i][j]) < 1e-9));
+  const cy = [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 1, 0], [0, 0, 1], [1, 0, 0]]], Th = [];
+  for (const c of cy) for (const a of [1, -1]) for (const b of [1, -1]) for (const d of [1, -1]) Th.push(mm(c, [[a, 0, 0], [0, b, 0], [0, 0, d]]));
+  const det = (M) => M[0][0] * (M[1][1] * M[2][2] - M[1][2] * M[2][1]) - M[0][1] * (M[1][0] * M[2][2] - M[1][2] * M[2][0]) + M[0][2] * (M[1][0] * M[2][1] - M[1][1] * M[2][0]);
+  const k = unit([0, PHI, 1]), c5 = Math.cos(2 * Math.PI / 5), s5 = Math.sin(2 * Math.PI / 5);
+  const R5 = [0, 1, 2].map((i) => [0, 1, 2].map((j) => (i === j ? c5 : 0) + (1 - c5) * k[i] * k[j] + s5 * [[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]][i][j]));
+  let Ih = [...Th], grew = true;
+  while (grew) { grew = false; for (const A of [...Ih]) for (const B of [R5, ...Th.slice(0, 3)]) { const C = mm(A, B); if (!Ih.some((D) => same(C, D))) { Ih.push(C); grew = true; } } }
+  return { Th, T: Th.filter((M) => det(M) > 0), Ih };
+})();
+const apply = (M, p) => [0, 1, 2].map((i) => M[i][0] * p[0] + M[i][1] * p[1] + M[i][2] * p[2]);
+function gClear() { goldGroup.traverse((o) => { if (o.element && o.element.remove) o.element.remove(); }); goldGroup.clear(); }
+function gStruts(segs, color, r, opacity = 1) {
+  const m = new THREE.InstancedMesh(CYL, new THREE.MeshStandardMaterial({ color, metalness: 0.4, roughness: 0.3, transparent: opacity < 1, opacity, depthWrite: opacity >= 1 }), Math.max(1, segs.length));
+  m.count = segs.length; strutMatrices(m, segs, r); m.renderOrder = 5; goldGroup.add(m); return m;
+}
+function gBalls(pts, color, r) {
+  const m = new THREE.InstancedMesh(BALL, new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.25, metalness: 0.35, roughness: 0.3 }), Math.max(1, pts.length));
+  m.count = pts.length; ballMatrices(m, pts, r); goldGroup.add(m);
+}
+function gRing(p, axis, r) {   // a ring round the cut point, square to the line
+  const t = new THREE.Mesh(new THREE.TorusGeometry(r * 3.6, r * 0.55, 10, 48), new THREE.MeshStandardMaterial({ color: GC.ring, emissive: '#b08a2a', emissiveIntensity: 0.6, metalness: 0.3, roughness: 0.3 }));
+  t.position.set(...p); t.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...unit(axis))); goldGroup.add(t);
+}
+function gTag(text, pos) { const d = document.createElement('div'); d.className = 'tag gtag'; d.textContent = text; const o = new CSS2DObject(d); o.position.set(...pos); goldGroup.add(o); }
+const goldAspect = () => GOLD.aspects.find((a) => a.id === S.gold) || null;
+function goldR(a) { const st = S.steps.find((x) => x.n === a.step); return st ? st.R : maxVisibleR(); }
+function drawGold() {
+  gClear();
+  const a = goldAspect(); if (!a || S.preset !== 'golden' || a.kind === 'nest') { invalidate(); return; }
+  const R = goldR(a), r = 0.015 * R + 0.015, P = gPts(a);
+  if (a.kind === 'line' || a.kind === 'plane') {
+    if (a.kind === 'line') {   // the other copies of the line, thin
+      const ends = [P[0], P[P.length - 1]], seen = [], segs = [];
+      for (const M of GROUPS[a.symmetry] || []) {
+        const q = ends.map((p) => apply(M, p));
+        if (dist(q[0], ends[0]) + dist(q[1], ends[1]) < 1e-9 || dist(q[0], ends[1]) + dist(q[1], ends[0]) < 1e-9) continue;
+        if (seen.some((o) => dist(o[0], q[0]) + dist(o[1], q[1]) < 1e-9 || dist(o[0], q[1]) + dist(o[1], q[0]) < 1e-9)) continue;
+        seen.push(q); segs.push(q);
+      }
+      if (segs.length) gStruts(segs, GC.rule, r * 0.32, 0.55);
+      gStruts([[P[0], P[P.length - 1]]], GC.rule, r * 0.5);
+    } else {
+      gStruts((a.rules || []).map((l) => [P[l[0]], P[l[l.length - 1]]]), GC.rule, r * 0.4, 0.8);
+      for (const o of a.outlines || []) gStruts(o.map((j, t) => [P[j], P[o[(t + 1) % o.length]]]), G_COL[a.points[o[0]][0]], r * 0.7);
+      const big = (a.outlines || []).slice(-1)[0];
+      if (big) {   // the plane, faintly
+        const pos = []; for (let t = 1; t < big.length - 1; t++) pos.push(...P[big[0]], ...P[big[t]], ...P[big[t + 1]]);
+        const m = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)), new THREE.MeshBasicMaterial({ color: GC.fill, transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false }));
+        m.renderOrder = 4; goldGroup.add(m);
+      }
+    }
+    const c = a.cuts[Math.min(S.goldCut, a.cuts.length - 1)], A = P[c.from], B = P[c.at], C = P[c.to];
+    gStruts([[A, B]], GC.long, r); gStruts([[B, C]], GC.short, r);
+    gRing(B, sub(C, A), r);
+    a.points.forEach(([st], j) => gBalls([P[j]], G_COL[st], r * (j === c.at ? 1.9 : 1.6)));
+    gTag(lenT(dist(A, B)), mul(add(A, B), 0.5)); gTag(lenT(dist(B, C)), mul(add(B, C), 0.5));
+  } else if (a.kind === 'edges') {
+    const d = unit(VIEW_DIRS.free);
+    for (const [st] of a.edges) {
+      const L = LAYERS.get(G_LAYER[st]); if (!L || !L.solid) continue;
+      const s = L.solid, e = s.E.reduce((b, [i, j]) => { const m = mul(add(s.V[i], s.V[j]), 0.5), sc = dot(unit(m), d); return sc > b.sc ? { sc, seg: [s.V[i], s.V[j]] } : b; }, { sc: -2 });
+      gStruts([e.seg], G_COL[st], L.rad * 2.1); gBalls(e.seg, G_COL[st], L.rad * 2.6);
+      gTag(lenT(dist(...e.seg)), mul(add(...e.seg), 0.5));
+    }
+  } else if (a.kind === 'spheres') {
+    for (const [st, which] of a.spheres) {
+      const L = LAYERS.get(G_LAYER[st]); if (!L || !L.solid) continue;
+      const f = sphereFacts(L.solid)[which];
+      goldGroup.add(sphereViz(f.r, G_COL[st], f.P, L.R * 0.025, 0.05));
+      gTag(lenT(f.r), [0, f.r, 0]);
+    }
+  }
+  invalidate();
+}
+function goldView(a) {
+  if (a.view === 'pent' || a.view === 'tri' || a.view === 'sq') return VIEW_DIRS[a.view];
+  if (Array.isArray(a.view)) return a.view;
+  if (a.kind === 'line') {   // look square at the line, from the side the free view is on
+    const P = gPts(a), u = unit(sub(P[P.length - 1], P[0])), m = mul(add(P[0], P[P.length - 1]), 0.5);
+    let n = cross(u, len(m) > 1e-6 ? m : [0, 1, 0]); if (len(n) < 1e-6) n = cross(u, [1, 0, 0]);
+    n = unit(n); if (dot(n, VIEW_DIRS.free) < 0) n = mul(n, -1);
+    return add(n, mul(unit(m), 0.35));
+  }
+  return VIEW_DIRS.free;
+}
+function selectGold(id, cut = 0, opts = {}) {
+  const a = GOLD.aspects.find((x) => x.id === id);
+  if (a && id === S.gold && cut !== S.goldCut && !opts.force) { S.goldCut = cut; drawGold(); renderGolden(); renderTour(); return; }   // another cut of the same aspect: keep the view
+  if (!a || (id === S.gold && cut === S.goldCut && !opts.force)) { clearGold(); return; }
+  if (a.kind === 'nest') { S.gold = null; if (a.sub) S.sub[a.nest] = a.sub; setPreset(a.nest, true); setHash(a.nest); toast(a.title + ': ' + a.where); renderGolden(); return; }
+  if (S.preset !== 'golden') setPreset('golden');
+  S.gold = id; S.goldCut = cut;
+  const j = S.steps.findIndex((x) => x.n === a.step);
+  go(j, false, true);
+  drawGold(); renderGolden();
+  setSpin(false);   // hold still so the lit part stays square to the view (Spin turns it again)
+  S.view = 'free'; document.querySelectorAll('#views button').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+  fitTo(goldR(a), false, goldView(a));
+  setHash('golden-' + id);
+  if (opts.row && matchMedia('(max-width: 820px)').matches) { setSheet(false); return; }   // on a phone the sheet covers the model: the tour card carries the cut
+  if (opts.focus !== false) { const b = document.querySelector('.gold-row[data-g="' + id + '"]'); if (b) b.focus({ preventScroll: true }); }
+}
+function clearGold(hash = true) {
+  const had = !!S.gold; S.gold = null; S.goldCut = 0; gClear(); invalidate();
+  if (had) { applyVisibility(); renderGolden(); if (hash) setHash('golden'); }
+}
+function goldRowEq(a) {
+  if (a.kind === 'line') { const P = gPts(a); return P.slice(1).map((p, i) => lenT(dist(P[i], p))).join(' · '); }
+  if (a.kind === 'plane') { const P = gPts(a); return 'sides ' + a.outlines.map((o) => lenT(dist(P[o[0]], P[o[1]]))).join(', '); }
+  if (a.kind === 'edges') return a.edges.map(([, v]) => lenT(exv(v))).join(' · ');
+  if (a.kind === 'spheres') return 'r = ' + a.spheres.map(([, , v]) => lenT(exv(v))).join(' · ');
+  return '÷ = ' + a.ratio;
+}
+function goldDetail(a) {
+  const P = gPts(a), dl = (rows) => '<dl class="gfacts">' + rows.filter(Boolean).map(([t, d]) => '<dt>' + t + '</dt><dd>' + d + '</dd>').join('') + '</dl>';
+  const name = (j) => '<span class="gsw" style="background:' + G_COL[a.points[j][0]] + '"></span>' + esc(G_NAME[a.points[j][0]]);
+  let h = '<h3 id="gold-title">' + esc(a.title) + '</h3>';
+  if (a.kind === 'line' || a.kind === 'plane') {
+    const k = Math.min(S.goldCut, a.cuts.length - 1), c = a.cuts[k], lo = dist(P[c.from], P[c.at]), sh = dist(P[c.at], P[c.to]), target = exv(c.ratio);
+    if (a.cuts.length > 1) h += '<div class="chips gcuts" role="group" aria-label="Cuts">' + a.cuts.map((q, i) => '<button data-gcut="' + i + '" aria-pressed="' + (i === k) + '">' + [q.from, q.at, q.to].map((j) => esc(G_SHORT[a.points[j][0]])).join(' · ') + ' <b>' + esc(q.ratio) + '</b></button>').join('') + '</div>';
+    h += '<p class="gstate num">long ÷ short = ' + esc(c.ratio) + '</p>'
+      + dl([['Where', esc(a.where)],
+        ['Cut', 'The ' + name(c.at) + ' corner cuts the line from the ' + name(c.from) + ' corner to the ' + name(c.to) + ' corner.'],
+        ['Long', '<span class="gk" style="background:' + GC.long + '"></span><span class="num">' + esc(lenT(lo)) + ' ≈ ' + fx(inU(lo), 4) + '</span>'],
+        ['Short', '<span class="gk" style="background:' + GC.short + '"></span><span class="num">' + esc(lenT(sh)) + ' ≈ ' + fx(inU(sh), 4) + '</span>'],
+        a.kind === 'plane' ? ['Outlines', a.outlines.map((o) => '<span class="gsw" style="background:' + G_COL[a.points[o[0]][0]] + '"></span>' + o.length + ' sides of ' + esc(lenT(dist(P[o[0]], P[o[1]])))).join('<br>')] : null,
+        ['Exactly', esc(a.work)],
+        ['Computed', '<span class="num">long ÷ short = ' + dec12(lo / sh) + '<br>' + esc(c.ratio) + ' = ' + dec12(target) + '</span><br><span class="muted">gap ' + (Math.abs(lo / sh - target) < 1e-15 ? '0' : Math.abs(lo / sh - target).toExponential(1)) + ', computer rounding</span>'],
+        a.countText ? ['Copies', esc(a.countText.charAt(0).toUpperCase() + a.countText.slice(1)) + (a.kind === 'line' ? '; the thin lines are the others.' : '.')] : null]);
+  } else if (a.kind === 'edges' || a.kind === 'spheres') {
+    const list = a.kind === 'edges' ? a.edges.map(([st, v]) => [st, exv(v), 'edge']) : a.spheres.map(([st, w, v]) => [st, exv(v), w === 0 ? 'through the corners' : 'touching the edges']);
+    h += '<p class="gstate num">each ÷ the one before = Φ</p>' + dl([['Where', esc(a.where)]])
+      + '<div class="scroll"><table><thead><tr><th>Solid</th><th class="num">' + (a.kind === 'edges' ? 'Edge' : 'Radius') + '</th><th class="num">÷ before</th></tr></thead><tbody>'
+      + list.map(([st, v, what], i) => '<tr><td><span class="gsw" style="background:' + G_COL[st] + '"></span>' + esc(G_NAME[st]) + (a.kind === 'spheres' ? ', ' + what : '') + '</td><td class="num">' + esc(lenT(v)) + ' ≈ ' + fx(inU(v), 4) + '</td><td class="num">' + (i ? powT(v / list[i - 1][1]) : '') + '</td></tr>').join('') + '</tbody></table></div>'
+      + dl([['Exactly', esc(a.work)]]);
+  }
+  if (a.note) h += '<p class="gnote">' + esc(a.note) + '</p>';
+  return h;
+}
+function goldCard(a) {   // the tour card while a Golden row is lit: the cut in short, its chips, the way back to the tour and to the working
+  const P = gPts(a), g = GOLD.groups.find((x) => x.id === a.group), st = S.steps[S.i];
+  let val = '', body = '', chips = '';
+  if (a.kind === 'line' || a.kind === 'plane') {
+    const k = Math.min(S.goldCut, a.cuts.length - 1), c = a.cuts[k], lo = dist(P[c.from], P[c.at]), sh = dist(P[c.at], P[c.to]);
+    val = 'long ÷ short = ' + esc(c.ratio);
+    if (a.cuts.length > 1) chips = '<div class="chips gcuts" role="group" aria-label="Cuts">' + a.cuts.map((q, i) => '<button data-gcut="' + i + '" aria-pressed="' + (i === k) + '">' + (i + 1) + ' · ' + esc(q.ratio) + '</button>').join('') + '</div>';
+    body = '<p><span class="gk" style="background:' + GC.long + '"></span>' + esc(lenT(lo)) + ' ÷ <span class="gk" style="background:' + GC.short + '"></span>' + esc(lenT(sh)) + ' ≈ ' + fx(lo / sh, 6) + '. ' + esc(G_SHORT[a.points[c.from][0]]) + ' → ' + esc(G_SHORT[a.points[c.at][0]]) + ' → ' + esc(G_SHORT[a.points[c.to][0]]) + '.</p>';
+  } else {
+    val = 'each Φ times the last';
+    body = '<p>' + esc(goldRowEq(a)) + '</p>';
+  }
+  return '<div class="tk">' + sw(GC.long) + '<span>Golden · ' + esc(g ? g.title : '') + (st ? ' · step ' + st.n : '') + '</span></div><h2>' + esc(a.title) + '</h2><p class="val">' + val + '</p>' + chips + body
+    + '<p class="note">' + esc(a.where) + '</p>'
+    + '<div class="nav"><button id="goldBack">‹ The tour</button><button id="goldWork">The working ›</button></div>' + dotsHtml();
+}
+function bindGoldCard(t) {
+  t.querySelectorAll('[data-gcut]').forEach((b) => b.onclick = () => selectGold(S.gold, +b.dataset.gcut, { focus: false }));
+  $('#goldBack').onclick = () => go(S.i); $('#goldWork').onclick = () => { setSheet(true); setTab('golden'); };
+  bindDots();
+}
+function renderGolden() {
+  const box = $('#pane-golden'); if (!box) return;
+  const a = goldAspect(), had = box.contains(document.activeElement) ? document.activeElement.dataset.g || (document.activeElement.dataset.gcut !== undefined ? 'cut' : '') : '';
+  const rows = (g) => GOLD.aspects.filter((x) => x.group === g.id).map((x) => '<li><button type="button" class="gold-row" data-g="' + x.id + '" aria-pressed="' + (x.id === S.gold) + '"><span class="gname">' + esc(x.title) + '</span><span class="geq num">' + esc(goldRowEq(x)) + '</span></button></li>').join('');
+  box.innerHTML = '<p class="fine">Golden cuts and ratios found in the golden nest so far, each checked in SymPy (tools/check-solids.py). Lengths are in ' + esc(UNITS[S.meas].what) + '.</p>'
+    + '<div id="gold-detail" class="gold-detail" aria-live="polite">' + (a ? goldDetail(a) : '<p class="fine">Pick a row. Its corners and lines light up on the model at the step that shows them: the long part gold, the short part red, with a ring on the cut point. The exact lengths and the ratio are worked out here.</p>') + '</div>'
+    + (a ? '<button type="button" class="link" id="gold-clear">Clear the highlight</button>' : '')
+    + GOLD.groups.map((g) => '<h3 class="gold-group">' + esc(g.title) + '</h3>' + (g.intro ? '<p class="fine">' + esc(g.intro) + '</p>' : '') + '<ul class="gold-list">' + rows(g) + '</ul>').join('')
+    + '<p class="foot">By Giacomo Aureo</p>';
+  box.querySelectorAll('.gold-row').forEach((b) => b.onclick = () => selectGold(b.dataset.g, 0, { row: true }));
+  box.querySelectorAll('[data-gcut]').forEach((b) => b.onclick = () => selectGold(S.gold, +b.dataset.gcut, { focus: false }));
+  const cl = $('#gold-clear'); if (cl) cl.onclick = () => clearGold();
+  if (had === 'cut') { const b = box.querySelector('[data-gcut][aria-pressed="true"]'); if (b) b.focus({ preventScroll: true }); }
+}
+
 // ---------- shell ----------
 window.addEventListener('beforeprint', buildNetSheet);   // Ctrl+P prints the nets sheet
 const fitR = () => (S.preset === 'golden' && S.i >= 0 ? S.steps[S.i].R : maxVisibleR()) * (pinsShown() ? PIN_ROOM : 1);
-const { setSheet, setTab } = bindShell(V, { tabs: ['explore', 'numbers', 'make'], fitR, onTab: (t) => { if (t === 'make' && !$('#pane-make').innerHTML) renderMake(); updatePrintStats(); } });
+const { setSheet, setTab } = bindShell(V, { tabs: ['explore', 'golden', 'numbers', 'make'], fitR, onTab: (t) => { if (t === 'make' && !$('#pane-make').innerHTML) renderMake(); if (t === 'golden') renderGolden(); updatePrintStats(); } });
 new MutationObserver(syncHints).observe($('#sheet'), { attributes: true, attributeFilter: ['class'] });
 new MutationObserver(syncHints).observe($('#left'), { attributes: true, attributeFilter: ['hidden'] });
 $('#sheetHint button').onclick = () => $('#titleShow').click();
@@ -1183,7 +1410,7 @@ $('#dimPast').onchange = (e) => { S.dimPast = e.target.checked; applyVisibility(
 $('#inner').onchange = (e) => { S.inner = e.target.checked; rebuild(); };
 function applyUnitLabels() { $('#unitLine').textContent = UNITS[S.meas].line; $('#stUnit').textContent = UNITS[S.meas].short + ' = 1'; $('#unitSel').value = S.meas; }
 $('#unitSel').innerHTML = Object.entries(UNITS).map(([k, u]) => '<option value="' + k + '">' + esc(u.label) + '</option>').join('');
-$('#unitSel').onchange = (e) => { S.meas = e.target.value; S.size = null; applyUnitLabels(); if (S.preset === 'golden') rebuild(); else { buildPreset(S.preset); applyVisibility(); renderTour(); renderSphereSelect(); } renderNumbers(); if ($('#pane-make').innerHTML) renderMake(); };
+$('#unitSel').onchange = (e) => { S.meas = e.target.value; S.size = null; applyUnitLabels(); if (S.preset === 'golden') rebuild(); else { buildPreset(S.preset); applyVisibility(); renderTour(); renderSphereSelect(); } renderNumbers(); renderGolden(); if ($('#pane-make').innerHTML) renderMake(); };
 $('#outer').onchange = (e) => { S.outer = +e.target.value; rebuild(); };
 controls.addEventListener('start', () => { V.stopTween(); document.querySelectorAll('#views button').forEach((b) => b.setAttribute('aria-pressed', 'false')); });
 addEventListener('hashchange', () => { if (!hashLock) fromHash(); });
@@ -1207,12 +1434,12 @@ V.onLabels(() => {   // each pinned label's leader runs from its point up to jus
 V.onLabels(() => { if (labelObjs.length) { const k = innerHeight / 2 / Math.tan(camera.fov * DEG / 2), dd = camera.position.distanceTo(controls.target); labelObjs.forEach((o) => { o.visible = o.userData.rad / dd * k > 72; }); } });
 
 // ---------- start ----------
-applyUnitLabels(); renderNests(); buildNest(); applyVisibility(); renderTour(); renderSphereSelect(); renderNumbers(); setStyle('struts');
+applyUnitLabels(); renderNests(); buildNest(); applyVisibility(); renderTour(); renderSphereSelect(); renderNumbers(); renderGolden(); setStyle('struts');
 $('#stNest').textContent = NESTS.golden.name;
 camera.position.set(...mul(unit(VIEW_DIRS.free), distFor(S.steps[S.steps.length - 1].R)));
 if (location.hash) fromHash(); else buildIn();
 V.start();
 if (!DATA) $('#dataNote').hidden = false;
 loaded('__psReady');
-window.__ps = { printMesh, printPlan, stlBinary, snapshot, S, LAYERS, eT, eV, sym, overlapVol, dodecaFill, tetraFacts, cubeFacts, tetIcosaFacts, go, setPreset, setStyle, setView, BASE, S0, spikes, stellCycle, sphereFacts, render: () => { applyOffset(); renderer.render(scene, camera); labelR.render(scene, camera); }, controls, camera };
+window.__ps = { selectGold, clearGold, GOLD, GROUPS, exv, nineSquareFit, nineGeom, printMesh, printPlan, stlBinary, snapshot, S, LAYERS, eT, eV, sym, overlapVol, dodecaFill, tetraFacts, cubeFacts, tetIcosaFacts, go, setPreset, setStyle, setView, BASE, S0, spikes, stellCycle, sphereFacts, render: () => { applyOffset(); renderer.render(scene, camera); labelR.render(scene, camera); }, controls, camera };
 }
