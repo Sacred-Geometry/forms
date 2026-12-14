@@ -10,7 +10,7 @@ $('#loadBar i').style.width = '45%'; $('#loadMsg').textContent = 'Building the n
 
 // ---------- exact data: data/platonic-solids.json (tools/check-solids.py checks every claim in it) ----------
 let DATA = null;
-try { const r = await fetch('../data/platonic-solids.json?v=2'); if (!r.ok) throw new Error('HTTP ' + r.status); DATA = await r.json(); } catch (e) { DATA = null; }
+try { const r = await fetch('../data/platonic-solids.json?v=3'); if (!r.ok) throw new Error('HTTP ' + r.status); DATA = await r.json(); } catch (e) { DATA = null; }
 const dv = (path) => path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), DATA);
 // Fallbacks, used only when the data file does not load. Each is a copy of the field named by its key in data/platonic-solids.json
 // (checked there by tools/check-solids.py): the lists the fill nests need, the cycle factors, the corner and edge counts, Kepler's order and the planets.
@@ -522,30 +522,39 @@ function nineSquareFit() {
   if (S.preset === 'fill-tetra' && +S.sub['fill-tetra'] === ns.star.f) return 'star';
   return null;
 }
+// The geometry of each case. Cubes: the 3×3 grids made of real edges are the two faces of the middle layer, y = ±1/2; on each the Nine Square circle
+// (radius √10/2) runs through the eight grid corners where the inner lines meet the outer square, and the sphere through both circles has radius √11/2.
+// Star: the middle square of the center octahedron lies in y = 0 and is itself a 3×3 grid of edges, so the sphere is √10/2.
+const NINE_C = '#8a3fc6';   // violet: apart from the blue cubes and the red, peach and gold tetrahedra
 function nineGeom(kind) {
-  // u, v: the two directions of the middle layer's grid (world y is up, so the layer is the plane y = 0)
-  const perms = (a, b) => { const out = []; for (const [i, j, k] of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) for (const sa of [1, -1]) for (const sb of [1, -1]) { const p = [0, 0, 0]; p[i] = sa * a; p[j] = sb * b; p[k] = 0; out.push(p); } return out; };
-  if (kind === 'cube') return { u: [1, 0, 0], v: [0, 0, 1], P: perms(1.5, 0.5) };
+  const perms = (a, b, c) => { const out = []; for (const [i, j, k] of [[0, 1, 2], [1, 0, 2], [2, 0, 1]]) for (const sa of [1, -1]) for (const sb of [1, -1]) for (const sc of (c ? [1, -1] : [1])) { const p = [0, 0, 0]; p[i] = sa * a; p[j] = sb * b; p[k] = sc * c; out.push(p); } return out; };
+  if (kind === 'cube') return { r: Math.sqrt(11) / 2, rText: '√11/2', u: [1, 0, 0], v: [0, 0, 1], layers: [0.5, -0.5], P: perms(1.5, 0.5, 0.5) };
   const s = 1 / S2;   // the star's lattice: integer points scaled by 1/√2, so the small edge is 1; the middle square is turned 45° to the axes
-  return { u: [s, 0, s], v: [s, 0, -s], P: perms(2, 1).map((p) => mul(p, s)) };
+  const P = []; for (const [i, j, k] of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) for (const sa of [1, -1]) for (const sb of [1, -1]) { const p = [0, 0, 0]; p[i] = sa * 2; p[j] = sb; P.push(mul(p, s)); }
+  return { r: Math.sqrt(10) / 2, rText: '√10/2', u: [s, 0, s], v: [s, 0, -s], layers: [0], P };
 }
 function renderNine() {
   sphGroup.clear();
-  const kind = nineSquareFit(), ns = dv('nineSquare'), r = Math.sqrt(10) / 2, G = nineGeom(kind);
+  const kind = nineSquareFit(), ns = dv('nineSquare'), G = nineGeom(kind), r = G.r, rc = Math.sqrt(10) / 2;
   if (S.sphN) {
     const miss = Math.max(...G.P.map((p) => Math.abs(len(p) - r)));
-    sphGroup.add(sphereViz(r, SPHC[0], G.P, 0.045, 0.06));
-    // the middle layer: the 3×3 grid in the plane y = 0 and the circle on it
-    const pt = (a, b) => add(mul(G.u, a), mul(G.v, b)), seg = [];
-    for (const t of [-1.5, -0.5, 0.5, 1.5]) seg.push(...pt(t, -1.5), ...pt(t, 1.5), ...pt(-1.5, t), ...pt(1.5, t));
-    const grid = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(seg, 3)), new THREE.LineBasicMaterial({ color: '#1d4f8a', transparent: true, opacity: 0.9, depthTest: false }));
-    grid.renderOrder = 6; sphGroup.add(grid);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.022, 8, 160), new THREE.MeshStandardMaterial({ color: '#d4a64a', emissive: '#7a5a1a', emissiveIntensity: 0.5, metalness: 0.4, roughness: 0.3 }));
-    ring.rotation.x = Math.PI / 2; sphGroup.add(ring);
-    const on = ns ? (kind === 'cube' ? ns.cube.on : ns.star.on) : '';
-    $('#sphOut').innerHTML = '<li style="--c:' + SPHC[0] + '"><b>The Nine Square sphere</b><br>r = √10/2 small edges ≈ <span class="num">' + fx(r, 4) + '</span> · largest miss <span class="num">' + missT(miss) + '</span></li>'
-      + '<li style="--c:#d4a64a"><b>Its equator is the Nine Square circle</b><br>The middle layer is a 3 × 3 grid of squares, and the sphere meets it in the circle x² + y² = 10 of <a href="' + NINE_URL + '" target="_blank" rel="noopener">Nine Square</a> (grid side 2 there, 1 here, so r = √10/2). It passes through the ' + (ns ? ns.equatorPoints : 8) + ' points where the inner grid lines reach the outer square.</li>'
-      + '<li style="--c:' + SPHC[0] + '"><b>In 3D</b><br>It passes through ' + esc(on || '24 points of the model') + '.' + (kind === 'cube' ? ' So on every face it draws the circle inscribed in the center square, and it misses every corner.' : ' That octahedron is where the two tetrahedra cross; its middle square is the grid above.') + '</li>';
+    sphGroup.add(sphereViz(r, NINE_C, G.P, 0.05, 0.07));
+    // each 3×3 grid of edges and the Nine Square circle on it
+    for (const y of G.layers) {
+      const pt = (a, b) => add(add(mul(G.u, a), mul(G.v, b)), [0, y, 0]), seg = [];
+      for (const t of [-1.5, -0.5, 0.5, 1.5]) seg.push(...pt(t, -1.5), ...pt(t, 1.5), ...pt(-1.5, t), ...pt(1.5, t));
+      const grid = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(seg, 3)), new THREE.LineBasicMaterial({ color: '#1d4f8a', transparent: true, opacity: 0.9, depthTest: false }));
+      grid.renderOrder = 6; sphGroup.add(grid);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(rc, 0.024, 8, 160), new THREE.MeshStandardMaterial({ color: NINE_C, emissive: '#4a1a7a', emissiveIntensity: 0.5, metalness: 0.3, roughness: 0.35 }));
+      ring.rotation.x = Math.PI / 2; ring.position.y = y; sphGroup.add(ring);
+    }
+    const c = ns ? ns[kind] : null, circ = '<a href="' + NINE_URL + '" target="_blank" rel="noopener">Nine Square</a>\'s circle x² + y² = 10 (grid side 2 there, 1 here, so its radius is √10/2)';
+    $('#sphOut').innerHTML = '<li style="--c:' + NINE_C + '"><b>The Nine Square sphere</b><br>r = ' + G.rText + ' small edges ≈ <span class="num">' + fx(r, 4) + '</span> · largest miss <span class="num">' + missT(miss) + '</span></li>'
+      + (kind === 'cube'
+        ? '<li style="--c:' + NINE_C + '"><b>The circle on each grid</b><br>The middle layer\'s top and bottom faces are each a 3 × 3 grid of edges. On each lies ' + circ + ', through the 8 corners where the inner grid lines reach the outer square. The center of the cubes sits half an edge from each grid, so the sphere through both circles is √(10/4 + 1/4) = √11/2.</li>'
+          + '<li style="--c:' + NINE_C + '"><b>In 3D</b><br>It passes through ' + esc(c ? c.on : 'the 24 corners of the faces\' center squares') + ': on every face it is the circle round the center square. No sphere about the center can be √10/2 and meet corners, because the center is the middle of a cube, not a point of a grid.</li>'
+        : '<li style="--c:' + NINE_C + '"><b>Its equator is the Nine Square circle</b><br>The middle square of the center octahedron is a 3 × 3 grid of edges, and the sphere meets it in ' + circ + ', through the 8 corners where the inner grid lines reach the outer square.</li>'
+          + '<li style="--c:' + NINE_C + '"><b>In 3D</b><br>It passes through ' + esc(c ? c.on : 'the 24 points that cut the center octahedron\'s edges into thirds') + '. That octahedron is where the two tetrahedra cross.</li>');
     $('#stSpheres').textContent = 'Nine Square';
   } else {
     $('#sphOut').innerHTML = '<li>Switch on the sphere to see the circle of <a href="' + NINE_URL + '" target="_blank" rel="noopener">Nine Square</a> in this model.</li>';
@@ -704,7 +713,7 @@ function presetCard(name) {
     else { const M = icosaMore(); val = M.nOver + ' of ' + M.n + ' more places overlap'; body = 'Mirror each of the ' + ic.F + ' across its other faces and you reach ' + M.n + ' new places where another icosahedron could share a whole face. ' + M.nOver + ' of them overlap one of the ' + touchI + ' already placed, by ' + M.vals.map((v) => fx(v * 100, 1) + '%').join(', ') + ' of an icosahedron (the largest, ' + fx(M.max * 100, 1) + '%); ' + M.nFree + ' overlap none.'; }
     tail = '<p class="fine">Recomputed from the faces drawn.</p>';
   }
-  if (nineSquareFit()) tail += '<p class="note">At this size the middle layer is a 3 × 3 grid, the grid of <a href="' + NINE_URL + '" target="_blank" rel="noopener">Nine Square</a>. Its circle x² + y² = 10 becomes a sphere of radius √10/2 here (the Spheres button).</p>';
+  if (nineSquareFit()) tail += '<p class="note">At this size the middle layer is a 3 × 3 grid, the grid of <a href="' + NINE_URL + '" target="_blank" rel="noopener">Nine Square</a>. ' + (nineSquareFit() === 'cube' ? 'Its circle x² + y² = 10 lies on the two grids of the middle layer, and the sphere through both is √11/2' : 'Its circle x² + y² = 10 is the equator of a sphere of radius √10/2 here') + ' (the Spheres button).</p>';
   CARD_OPTS = extra;
   return '<div class="tk">' + sw('#c9a24a') + '<span>' + (N.fill ? 'Filling space' : 'Another nest') + '</span></div><h2>' + esc(N.name) + '</h2><p class="val">' + esc(val) + '</p>' + extra + '<p>' + esc(body) + '</p>' + tail + '<div class="nav"><button id="toGolden">‹ The golden nest</button></div>';
 }

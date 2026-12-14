@@ -255,12 +255,11 @@
   }
  },
  "nineSquare": {
-  "note": "the sphere of radius √10/2 small edges about the center of the 3×3×3 cubes and of the star tetrahedron of edge 6: its equator is the circle x² + y² = 10 of the Nine Square page drawn on a 3×3 grid of side 2 (here side 1)",
-  "radius": "√10/2",
-  "radiusSquared": "5/2",
-  "cube": { "n": 3, "points": 24, "on": "the midpoints of the 24 outer edges round each face's center square" },
-  "star": { "f": 6, "points": 24, "on": "the 24 points that cut the 12 edges of the center octahedron (edge 3) into thirds" },
-  "equatorPoints": 8
+  "note": "the circle x² + y² = 10 of the Nine Square page on a 3×3 grid of edges (grid side 2 there, 1 here: radius √10/2 small edges). In the 3×3×3 cubes the grids are the two faces of the middle layer, half an edge from the center, so the sphere through both circles has radius √11/2; in the star tetrahedron of edge 6 the grid is the center octahedron's middle square, through the center, so the sphere is √10/2",
+  "circle": "√10/2",
+  "cube": { "n": 3, "radius": "√11/2", "radiusSquared": "11/4", "layer": "1/2", "points": 24, "on": "the 24 corners of the center squares of the six faces" },
+  "star": { "f": 6, "radius": "√10/2", "radiusSquared": "5/2", "layer": "0", "points": 24, "on": "the 24 points that cut the 12 edges of the center octahedron (edge 3) into thirds" },
+  "circlePoints": 8
  },
  "dodecahedra": {
   "note": "dodecahedra round a dodecahedron: the twelve mirrored across its faces, then the positions found by mirroring each across its other faces (floating point to 1e-9)",

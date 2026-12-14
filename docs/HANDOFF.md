@@ -11,7 +11,7 @@ Updated 14 Dec 2026, after S4 and the owner's review round (spin, labels, settin
 - Spin turns clockwise (seen from above) by default; a picker beside Spin in the dock (and in Look) switches it.
 - Labels at the middle of a model (center space, center point, the icosahedra's overlap) are callouts above the model.
 - A nest's options show in both panels, and each panel says where the other's settings are.
-- The sphere checker only draws round a solid that is drawn (picking another goes to its step). On the 3×3×3 cubes and the edge-6 star tetrahedron it shows the Nine Square sphere, r = √10/2 (data `nineSquare`, checked in SymPy).
+- The sphere checker only draws round a solid that is drawn (picking another goes to its step). On the 3×3×3 cubes and the edge-6 star tetrahedron it shows the Nine Square circle (√10/2, through the corners of a 3 × 3 grid of edges) and the sphere through it: √11/2 in the cubes, whose grids sit half an edge off center, √10/2 in the star (data `nineSquare`, checked in SymPy).
 - With reduced motion the model starts still. Without WebGL or JavaScript the page shows its still image and a short text (`#noGL`).
 
 ## Known problems
