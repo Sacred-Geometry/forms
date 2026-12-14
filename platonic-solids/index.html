@@ -19,7 +19,7 @@
 <meta name="twitter:image" content="https://sacred-geometry.github.io/forms/platonic-solids/og-image.png?v=1">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../css/viewer3d.css?v=2">
-<link rel="stylesheet" href="../css/platonic-solids.css?v=2">
+<link rel="stylesheet" href="../css/platonic-solids.css?v=3">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" crossorigin>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js" crossorigin>
@@ -48,10 +48,11 @@
 
 <button id="titleShow" class="glass pill" hidden>Title and tour</button>
 <button id="sheetBtn" class="glass" aria-expanded="false" aria-controls="sheet">Explore &amp; numbers</button>
-<aside id="sheet" class="off" aria-label="Explore, numbers and making">
+<aside id="sheet" class="off" aria-label="Explore, golden aspects, numbers and making">
   <div class="shHead">
     <div class="tabs" role="tablist">
       <button role="tab" id="tab-explore" aria-selected="true" aria-controls="pane-explore">Explore</button>
+      <button role="tab" id="tab-golden" aria-selected="false" aria-controls="pane-golden">Golden</button>
       <button role="tab" id="tab-numbers" aria-selected="false" aria-controls="pane-numbers">Numbers</button>
       <button role="tab" id="tab-make" aria-selected="false" aria-controls="pane-make">Make it</button>
     </div>
@@ -97,6 +98,7 @@
     <p class="foot">By Giacomo Aureo</p>
   </section>
 
+  <section id="pane-golden" role="tabpanel" aria-labelledby="tab-golden" hidden></section>
   <section id="pane-numbers" role="tabpanel" aria-labelledby="tab-numbers" hidden></section>
   <section id="pane-make" role="tabpanel" aria-labelledby="tab-make" hidden></section>
 </aside>
@@ -126,6 +128,6 @@
 setTimeout(function(){ if(!window.__psReady){ var m=document.getElementById('loadMsg'); if(m) m.textContent='Still loading. The viewer needs WebGL and access to cdn.jsdelivr.net.'; } }, 15000);
 setTimeout(function(){ if(!window.__psReady){ var n=document.getElementById('noGL'); if(n) n.hidden=false; } }, 30000);
 </script>
-<script type="module" src="../js/platonic-solids.js?v=4"></script>
+<script type="module" src="../js/platonic-solids.js?v=5"></script>
 </body>
 </html>

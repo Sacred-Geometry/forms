@@ -4,6 +4,7 @@ Public steps from the owner's Stage 2 ledger. One step is one session and one PR
 
 ## Platonic Solids (`ps`)
 - [x] S4 Port Platonic Solids and build the shared 3D viewer: the page moves to `platonic-solids/` here, split into `js/viewer3d.js`, `css/viewer3d.css`, `js/polyhedra.js`, `js/platonic-solids.js`, `css/platonic-solids.css` and `data/platonic-solids.json`; unit switch gains cube, tetrahedron and octahedron edges; exact spheres; nets fit a page; checker sections; no-WebGL fallback.
+- [x] S16 Golden tab: golden cuts, lines, planes and size chains found in the nest, each drawn and checked in SymPy; the Nine Square sphere on every cube and star fill that holds the grid; star tetrahedron edge 14.
 - [~] S9 Ongoing: outside audit calls (NVIDIA · OpenRouter free).
 - [ ] S8 Release the next 3D pages (each on its own, D3).
 
