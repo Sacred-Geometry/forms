@@ -1,0 +1,68 @@
+# AGENTS.md · forms
+
+Canonical notes for any coding agent. Claude Code reads them through CLAUDE.md. Keep this file short; `/end-session` updates it only when something durable changes. The day-to-day state lives in `docs/HANDOFF.md`.
+
+## Project
+
+**Forms**: the Sacred Geometry pages that use a 3D viewer. By Giacomo Aureo.
+Live: https://sacred-geometry.github.io/forms/ (GitHub Pages, `main`, root). First page: `platonic-solids/`.
+
+The 2D pages live in [Golden Section](https://github.com/Sacred-Geometry/golden-section), [Golden Angle](https://github.com/Sacred-Geometry/golden-angle) and [Nine Square](https://github.com/Sacred-Geometry/nine-square). Platonic Solids started there (`golden-section/platonic/`, now a redirect to this repo). Planned next: Torus, Human Body, Cosmic Planes.
+
+## Files
+
+- `index.html` + `js/hub.js` + `data/pages.json`: the hub. A page shows on it only with `"status": "live"`.
+- `css/viewer3d.css`, `js/viewer3d.js`: the shared viewer and shell, built once here (step S4) and reused by every page. Same element ids and class names as the labyrinth pages: `#view`, `#labels`, `#left` (`#title`, `#tour`), `#sheet` (tabs `#tab-<k>` / panes `#pane-<k>`, `#sheetBtn`, `#sheetClose`), `#dock` (`#views`, `#spin`, `#dockMin`, `#dockShow`), `#titleMin`, `#titleShow`, `#toast`, `#loader`, `#noGL`.
+  - `createViewer({ fov, camPos, spinSpeed })` returns `{ THREE, renderer, scene, camera, controls, labelR, world, reduced, CYL, BALL, strutMatrices, ballMatrices, invalidate, panels, applyOffset, distFor, fitTo, stopTween, setSpin, render, onFrame, onLabels, start }`. It renders on demand: call `invalidate()` after a change; `onFrame(fn)` hooks return true while they animate; `fitTo(R, instant, dir)` fits a radius in the part of the screen the panels leave clear.
+  - `bindShell(V, { tabs, onTab, fitR })` wires the title, dock, sheet, tabs and Esc; returns `{ setSheet, setTab }`. Also `toast(msg)`, `loaded(flag)`, `hasWebGL()`, `showFallback(why)`.
+  - With reduced motion the model starts still (Spin turns it on). No WebGL: `#noGL` shows the page's still image and a short text; the page's `<noscript>` shows it too.
+- `js/polyhedra.js`: pure geometry, no DOM (Node imports it). Vectors, `solidOf`, `spikes`, `scaled`, `BASE`, `S0`, `EX`, and exact text: a length is a monomial vector `[p, q, r, s, k]` = Φ^p · √2^q · √3^r · √5^s · κ^k, κ = √(Φ√5) = √(2 + Φ), k ∈ {0, 1}. `monoV(e)` its value, `sym(e)` its text, `mono.add/sub`, `ident(x)` finds the vector of a float length. `SPHERE_FACTORS`: each solid's three spheres as vectors of its edge.
+- A page is `<page>/index.html` (the shell; `EDIT` the title, description, canonical, Open Graph and the `#noGL` text), `<page>/favicon.svg`, `og-image.png` (2400 × 1260), `card.png` (800 × 600), `css/<page>.css` (only its own rules), `js/<page>.js`, `data/<page>.json`. Add the script to `DOC` in `tools/validate.mjs` (where its `fetch()` resolves).
+
+## Platonic Solids (`platonic-solids/`)
+
+- `js/platonic-solids.js`: the golden nest (`buildNest`, `stellCycle`), the other nests and fills (`buildPreset`, `NESTS`), the sphere checker (`sphereFacts`, `renderSpheres`), Numbers, Make it (nets `nets`, `netPairs`, `netTabs`, `netParts`, `fitNet`, `netList`, print sheet `buildNetSheet`, STL `stlBinary`), hash routes. `window.__ps` exposes the state and builders for tests.
+- Unit switch (`UNITS`, `#unitSel`): icosahedron edge (default), octahedron edge (also the eight small tetrahedra), tetrahedron edge, cube edge, dodecahedron edge, corner sphere radius. Every length is an exact monomial of the dodecahedron's edge, so `eT(e)` writes it in the chosen unit and `eV(e)` gives its value.
+- Spheres are exact: the radius is the solid's edge (`ident(s.edge)`) times its factor from `data/platonic-solids.json` (`sphereFactors`), written with `eT`; the drawing's measured radius is shown beside it as a check.
+- Nets: `fitNet()` turns each net to fit a portrait page (190 × 259 mm, safe on A4 and Letter), else a landscape page of its own (`page: wide` in the print CSS). The default size puts the step 5 dodecahedron's edge at about 3 cm.
+- Checks: `tools/check-solids.py` (SymPy, about 20 s; every claim in the data; each `# ----` section runs on its own, so an error is a FAIL line, not a traceback), `tools/check-nets.mjs` (the page's net code, run in Node), `tools/validate.mjs`. All three run in `.github/workflows/validate.yml`.
+- The page credits the printed model "Nested Platonic Solids" by wwebber (Thingiverse 693660, 2015) and links it; no STL of it in the repo. The page's own STL download is the model as shown.
+
+## House style (owner's conventions)
+
+- Author: **Giacomo Aureo**, in the footer only ("By Giacomo Aureo").
+- Capital **Φ = 1.618…**, small **φ = 0.618…** (= 1/Φ). In code, `PHI` is Φ. The Φ and φ box opens by saying that phi is the 21st letter of the Greek alphabet.
+- American spelling. System fonts only; no third-party font, script or tracking requests (three.js from jsDelivr is the one library).
+- Links that leave the page open in a new tab (`target="_blank" rel="noopener"`).
+- No absolute claims. Outside sources are reported as the source's claim. "Recomputed" or "checked to 1e-12" for floating point; "checked in SymPy" only for a script in this repo.
+- Drawing direction: circles, arcs and spirals go clockwise.
+
+## Ground rules
+
+- No build step. Static files served from the root of `main`. three.js only from jsDelivr, pinned to `three@0.170.0`, through each page's import map (`tools/validate.mjs` checks the pin).
+- Content and exact values live in `data/*.json`; the page computes decimals from them. Document every data format in `CONTRIBUTING.md`.
+- Fast on a 375 px phone: instanced meshes, render only on change, pixel ratio at most 2.5. Every control works from the keyboard; dark mode reads well.
+- Raise `?v=` on a shared file (`css/viewer3d.css`, `js/viewer3d.js`, `js/polyhedra.js`) in every page that loads it when it changes.
+- A page in progress stays off `main` until its release step (it is built on a branch and its PR stays open as a draft).
+- No study-model STLs or other print files in this repo.
+
+## Session loop
+
+The owner plans work in a private ledger (the Stage 2 ledger, one project key per page: `ps` Platonic Solids, `to` Torus, `hb` Human Body, `cp` Cosmic Planes). Its link is at the top of every brief. One step is one session and one pull request into `main`.
+
+- **Start:** the owner pastes `Ledger: <link>`, `/start-session S<n>` and a brief (`.claude/commands/start-session.md`).
+- **End:** `/end-session` rewrites `docs/HANDOFF.md` and prints a `ledger-sync` JSON block with the page's project key.
+- **Private steps:** the brief only points to the ledger. Read the item there with the claude-artifacts tools (`db_get` on `<key>-items/S<n>`). If you can't reach it, stop and ask. Nothing from a private step, and nothing personal, goes into this repo, a commit message, a branch name or a PR.
+- Step list: `docs/BUILD-PLAN.md` (public steps only). Current state: `docs/HANDOFF.md`.
+
+## Outside audits
+
+Outside audits and readings from NVIDIA and the OpenRouter free tier are set up for this environment (`tools/audit.mjs`; send only a data file, use a non-reasoning model such as `poolside/laguna-xs-2.1`). Run them at milestones and before a release, not every session. Check each note against the code, fix what holds up, report real problems as new issues in `ledger-sync`, and list dismissed notes with a one-line reason. Send no private ledger content.
+
+## Model and effort
+
+The owner sets these before pasting the brief. Opus 5.5 · high: a new 3D page's geometry or the shared viewer. Sonnet 5.5 · medium: most features and ports. Haiku 5.5 · low: docs and small text changes.
+
+## Uploads
+
+Changes to two or more files from chat arrive as a zip. `.github/workflows/unpack-zip.yml` unpacks any `*.zip` pushed to the root of `main` into the repo, then deletes it.

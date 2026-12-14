@@ -1,0 +1,15 @@
+/* platonic-solids.css · rules only the Platonic Solids page uses: pinned labels, the nest lists, the nets and the print sheet */
+.tag.pin{background:none;box-shadow:none;padding:0;width:0;height:0;overflow:visible;position:relative}
+.tag.pin::before{content:"";position:absolute;left:-0.75px;top:-34px;width:1.5px;height:34px;background:#1d1a16;opacity:.75}
+.tag.pin span{position:absolute;left:-6px;bottom:34px;white-space:nowrap;font:600 12px/1.2 var(--sans);background:rgba(252,249,242,.92);color:#1d1a16;padding:3px 8px;border-radius:999px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.nests{display:grid;gap:6px}
+.nests button{text-align:left;min-height:52px;padding:8px 12px;line-height:1.3;display:grid;gap:2px}
+.nests button small{font:400 13px var(--sans);color:inherit;opacity:.75}
+.net{border:1px solid var(--line);border-radius:12px;padding:10px;margin:0 0 12px;background:light-dark(#fff,#1c1d28)}
+.net svg{display:block;width:100%;height:auto}
+.net .nh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 6px}.net .nh span{display:block}
+.net .nh button{min-height:36px;font-size:13px;padding:0 10px}.net .nbtn{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.print-sheet{display:none}
+@media print{@page{margin:10mm}html,body{height:auto;overflow:visible;background:#fff!important;color:#000}body>*:not(#print-sheet){display:none!important}.print-sheet{display:block;font:11pt/1.4 var(--sans);color:#000}.print-sheet h1{font-size:20pt;margin:0 0 2mm}.print-sheet h2{font-size:13pt;margin:0 0 1mm}.print-sheet .ps-sub,.print-sheet .ps-meta{margin:0 0 3mm;color:#444;font-size:10pt}.print-sheet .ps-net{break-inside:avoid;margin:0 0 6mm}.print-sheet svg{display:block;max-width:none}.print-sheet .ps-scale{margin:2mm 0}.print-sheet .ps-foot{margin-top:5mm;font-size:9pt;color:#444;border-top:.3mm solid #bbb;padding-top:2mm}}
+@page wide{size:landscape}
+@media print{.print-sheet .ps-nets{display:flex;flex-wrap:wrap;gap:4mm 6mm;align-items:flex-start}.print-sheet .ps-net{margin:0}.print-sheet .ps-wide{page:wide;display:block}.print-sheet .ps-wide .ps-net{margin:0 0 4mm}}
