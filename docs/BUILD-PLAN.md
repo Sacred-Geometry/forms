@@ -8,6 +8,7 @@ Public steps from the owner's Stage 2 ledger. One step is one session and one PR
 - [x] S16 Golden tab: golden cuts, lines, planes and size chains found in the nest, each drawn and checked in SymPy; the Nine Square sphere on every cube and star fill that holds the grid; star tetrahedron edge 14.
 - [x] S14 Shareable links for unit, look, stellation depth and the picked fill (`#route&unit=…&look=…&out=…&in=1&tet=…&opt=…`, old links unchanged); accessibility pass on the side panel (focus in and out, announced tab changes, arrow-key tabs, Esc), shared viewer ?v= raised.
 - [x] S17 Golden aspects in the other nests and fills: `tools/find-golden.py` (search) on `tools/nestmodels.py`; seven new aspects (five cubes, ten tetrahedra, dodecahedra and icosahedra fills, diameters of the nest and its cycle in), each opened in its nest and checked in SymPy; the short part of a cut in red dashes.
+- [x] S18 Contrast (I30): line colors darkened (light) or lightened (dark) to at least 4 : 1, dimmed layers thinner and grayer at 3.6 : 1 or more, instead of faint alpha.
 - [x] S13 Lighter first view (Layers, Sphere checker and Fill space start closed; a "Start here" line), a Terms block in Numbers, tap targets of at least 44 px on touch screens (tour step buttons, title links, Replay, hint buttons).
 - [~] S9 Ongoing: outside audit calls (NVIDIA · OpenRouter free).
 - [ ] S8 Release the next 3D pages (each on its own, D3).
