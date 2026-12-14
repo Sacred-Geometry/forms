@@ -18,8 +18,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://sacred-geometry.github.io/forms/platonic-solids/og-image.png?v=1">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../css/viewer3d.css?v=2">
-<link rel="stylesheet" href="../css/platonic-solids.css?v=3">
+<link rel="stylesheet" href="../css/viewer3d.css?v=3">
+<link rel="stylesheet" href="../css/platonic-solids.css?v=4">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" crossorigin>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js" crossorigin>
@@ -41,6 +41,7 @@
     <p class="kick"><a href="../" style="color:inherit">Forms</a> · 3D series of the <a href="https://sacred-geometry.github.io/golden-section/" style="color:inherit" target="_blank" rel="noopener">Golden Section</a> pages</p>
     <h1>Platonic Solids</h1>
     <p class="sub">Five solids nested by the golden ratio · <b id="unitLine">icosahedron edge = 1</b></p>
+    <p class="sub start"><b>Start here:</b> drag to turn, scroll to zoom, use the tour below, or open Explore for more.</p>
     <p class="sub" id="dataNote" hidden style="color:#e0553f">The numbers file (data/platonic-solids.json) could not be loaded, so counts and series in the text come from the drawn solids or are left out, and the dihedral angles are measured from the faces.</p>
   </header>
   <section id="tour" class="glass" aria-live="polite" aria-label="Tour"></section>
@@ -69,18 +70,18 @@
       <p class="fine">The golden nest is the tour. The others are classic ways the same solids fit together.</p>
       <div class="nests" id="nests"></div>
     </div></details>
-    <details class="sec" open id="sec-fill"><summary>Fill space <span id="stFill"></span></summary><div class="secBody">
+    <details class="sec" id="sec-fill"><summary>Fill space <span id="stFill"></span></summary><div class="secBody">
       <p class="fine">How cubes, tetrahedra, dodecahedra and icosahedra pack around one another, and where they stop.</p>
       <div class="nests" id="fills"></div>
     </div></details>
-    <details class="sec" open id="sec-layers"><summary>Layers <span id="stLayers"></span></summary><div class="secBody">
+    <details class="sec" id="sec-layers"><summary>Layers <span id="stLayers"></span></summary><div class="secBody">
       <div id="layers"></div>
       <div id="cycleBox">
         <label class="tog"><input type="checkbox" id="inner"> Start one cycle further in</label>
         <div class="field"><span>Cycles further out</span><select id="outer"><option value="0">None: stop at step 9</option><option value="1">One more (to Φ⁶)</option><option value="2">Two more (to Φ⁹)</option></select></div>
       </div>
     </div></details>
-    <details class="sec" open id="sec-spheres"><summary>Sphere checker <span id="stSpheres"></span></summary><div class="secBody">
+    <details class="sec" id="sec-spheres"><summary>Sphere checker <span id="stSpheres"></span></summary><div class="secBody">
       <div class="field" id="sphSolidRow"><span>Solid</span><select id="sphSolid"></select></div>
       <label class="tog" id="sphNRow" hidden><input type="checkbox" id="sphN"> The Nine Square sphere and circles</label>
       <label class="tog sphTri"><input type="checkbox" id="sphR"> Outside: through the corners</label>
@@ -128,6 +129,6 @@
 setTimeout(function(){ if(!window.__psReady){ var m=document.getElementById('loadMsg'); if(m) m.textContent='Still loading. The viewer needs WebGL and access to cdn.jsdelivr.net.'; } }, 15000);
 setTimeout(function(){ if(!window.__psReady){ var n=document.getElementById('noGL'); if(n) n.hidden=false; } }, 30000);
 </script>
-<script type="module" src="../js/platonic-solids.js?v=5"></script>
+<script type="module" src="../js/platonic-solids.js?v=6"></script>
 </body>
 </html>
