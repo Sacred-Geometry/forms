@@ -814,27 +814,35 @@ def between(a, b, c):   # b strictly between a and c on one line
     return collinear(a, b, c) and mn(dot(sub(b, a), sub(c, b))) > 0
 # the turns of the nest, in floating point: Th (24) = the cyclic turns of the axes × all sign changes; T (12) its turns;
 # Ih (120) = Th and a fifth of a turn about an icosahedron corner, closed under products
-import numpy as _np
+import math as _m
+# small 3×3 helpers (no numpy in CI): a matrix is a tuple of rows, a vector a tuple
+def _mm(a, b): return tuple(tuple(sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)) for i in range(3))
+def _mv(a, v): return tuple(sum(a[i][k] * v[k] for k in range(3)) for i in range(3))
+def _near(a, b, tol=1e-9): return all(abs(x - y) <= tol for x, y in zip(_flat(a), _flat(b)))
+def _flat(a): return [x for r in a for x in r] if isinstance(a[0], tuple) else list(a)
+def _det(a): return a[0][0] * (a[1][1] * a[2][2] - a[1][2] * a[2][1]) - a[0][1] * (a[1][0] * a[2][2] - a[1][2] * a[2][0]) + a[0][2] * (a[1][0] * a[2][1] - a[1][1] * a[2][0])
+_I = ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))
 def _rot(ax, t):
-    ax = _np.array(ax, float); ax /= _np.linalg.norm(ax); K = _np.array([[0, -ax[2], ax[1]], [ax[2], 0, -ax[0]], [-ax[1], ax[0], 0]])
-    return _np.eye(3) + _np.sin(t) * K + (1 - _np.cos(t)) * K @ K
-_cyc = [_np.eye(3), _np.array([[0, 0, 1], [1, 0, 0], [0, 1, 0]], float), _np.array([[0, 1, 0], [0, 0, 1], [1, 0, 0]], float)]
-_sg = [_np.diag(s_) for s_ in itertools.product((1, -1), repeat=3)]
-GRP = {'Th': [c @ g for c in _cyc for g in _sg]}
-GRP['T'] = [m for m in GRP['Th'] if _np.linalg.det(m) > 0]
+    n = _m.sqrt(sum(x * x for x in ax)); x, y, z = (c / n for c in ax); c, s_, C = _m.cos(t), _m.sin(t), 1 - _m.cos(t)
+    return ((c + x * x * C, x * y * C - z * s_, x * z * C + y * s_), (y * x * C + z * s_, c + y * y * C, y * z * C - x * s_), (z * x * C - y * s_, z * y * C + x * s_, c + z * z * C))
+_cyc = [_I, ((0.0, 0.0, 1.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)), ((0.0, 1.0, 0.0), (0.0, 0.0, 1.0), (1.0, 0.0, 0.0))]
+_sg = [tuple(tuple(float(s_[i]) if i == j else 0.0 for j in range(3)) for i in range(3)) for s_ in itertools.product((1, -1), repeat=3)]
+GRP = {'Th': [_mm(c, g) for c in _cyc for g in _sg]}
+GRP['T'] = [m for m in GRP['Th'] if _det(m) > 0]
 def _close(gens):
-    out = [_np.eye(3)]
+    out = [_I]
     while True:
-        new = [a @ b for a in out for b in gens if not any(_np.allclose(a @ b, c, atol=1e-9) for c in out)]
         uniq_ = []
-        for m in new:
-            if not any(_np.allclose(m, c, atol=1e-9) for c in uniq_): uniq_.append(m)
+        for a_ in out:
+            for b_ in gens:
+                m = _mm(a_, b_)
+                if not any(_near(m, c) for c in out) and not any(_near(m, c) for c in uniq_): uniq_.append(m)
         if not uniq_: return out
         out += uniq_
-GRP['Ih'] = _close(GRP['Th'] + [_rot([0, float(mn(PHI)), 1], 2 * _np.pi / 5)])
-fl = lambda q: _np.array([float(mn(c)) for c in q])
-def keeps(m, step): V = [fl(v) for v in SOLS[step]]; return all(any(_np.allclose(m @ v, w, atol=1e-9) for w in V) for v in V)
-def orbit(P, grp): return len({frozenset(tuple(_np.round(m @ fl(q), 9) + 0.0) for q in P) for m in grp})
+GRP['Ih'] = _close(GRP['Th'] + [_rot([0, float(mn(PHI)), 1], 2 * _m.pi / 5)])
+fl = lambda q: tuple(float(mn(c)) for c in q)
+def keeps(m, step): V = [fl(v) for v in SOLS[step]]; return all(any(_near(_mv(m, v), w) for w in V) for v in V)
+def orbit(P, grp): return len({frozenset(tuple(round(x, 9) + 0.0 for x in _mv(m, fl(q))) for q in P) for m in grp})
 check('the turns of the nest: Th has 24, T 12, Ih 120', len(GRP['Th']) == 24 and len(GRP['T']) == 12 and len(GRP['Ih']) == 120)
 for a in GD['aspects']:
     k = a['kind']
@@ -865,9 +873,10 @@ for a in GD['aspects']:
             if 'allCuts' in a:   # every golden cut among the plane's points, ratios Φ…Φ⁴ (numeric search, each hit then exact)
                 V = [fl(q) for q in P]; hits = set(); rats = set()
                 for i, j, l in itertools.permutations(range(len(P)), 3):
-                    u_ = V[l] - V[i]; t_ = (V[j] - V[i]) @ u_ / (u_ @ u_)
-                    if _np.linalg.norm(V[j] - V[i] - t_ * u_) > 1e-9 or not 1e-9 < t_ < 1 - 1e-9: continue
-                    lo, sh = _np.linalg.norm(V[j] - V[i]), _np.linalg.norm(V[l] - V[j])
+                    u_ = [V[l][t] - V[i][t] for t in range(3)]; w_ = [V[j][t] - V[i][t] for t in range(3)]
+                    t_ = sum(x * y for x, y in zip(w_, u_)) / sum(x * x for x in u_)
+                    if _m.dist(w_, [t_ * x for x in u_]) > 1e-9 or not 1e-9 < t_ < 1 - 1e-9: continue
+                    lo, sh = _m.dist(V[j], V[i]), _m.dist(V[l], V[j])
                     for n_ in range(1, 5):
                         if lo > sh and abs(lo / sh - float(mn(PHI ** n_))) < 1e-9 and sp.simplify(d(P[i], P[j]) / d(P[j], P[l]) - PHI ** n_) == 0:
                             hits.add((i, j, l)); rats.add(n_)
