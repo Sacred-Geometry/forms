@@ -3,8 +3,9 @@
 
 What it reads (all as exact text, parsed by ex(): Φ, φ, √, ², ³, fractions):
   steps, coordinates, counts, spheres, sphereFactors, sharedSpheres, cycle, shortcutSpike  the golden nest (dodecahedron edge = 1)
-  dihedral, tetrahedronInIcosahedron, cubeStacks, starTetrahedra, dodecahedra  the later claims
+  dihedral, tetrahedronInIcosahedron, cubeStacks, starTetrahedra, nineSquare, dodecahedra  the later claims
   duals, fiveCubes, fiveTetrahedra, goldenRectangles                           the extra nests
+  golden                                                                       the Golden tab: lines, planes, edges and spheres of the nest
 
 It builds the solids from the exact corner generators in the data and checks every claim against those corners:
 edge lengths, where each solid touches the next (golden cuts, midpoints, shared corners), the three spheres of each solid,
@@ -458,34 +459,70 @@ check('series from the page: f = ' + ', '.join(map(str, SE['odd']['f'])) + ' giv
       + '; doubling ' + ', '.join(map(str, SE['doubling']['f'])) + ' gives ' + ', '.join(map(str, SE['doubling']['cubes'])),
       all([f ** 3 for f in SE[k]['f']] == SE[k]['cubes'] for k in ('odd', 'even', 'doubling')))
 
-# ---- the Nine Square circle and sphere: the circle of radius √10/2 on a 3×3 grid of edges, in the 3×3×3 cubes and the star tetrahedron of edge 6 ----
+# ---- the Nine Square circle and sphere: a 3×3 grid of edges centered on the model's axis, in every cube stack and star tetrahedron ----
+# Each model is searched for square grids of real edges in the planes across one axis (y = c), centered on that axis: 4 × 4 grid points
+# g·(±3/2, ±1/2) along the plane's two edge directions, every one a corner of the model and every grid segment a drawn edge.
+# The case shown is the grid nearest the center (then the smallest g). On it the Nine Square circle has radius² = 10g²/4 (g edges a square)
+# and meets 8 of the model's corners, where the inner grid lines reach the outer square; the sphere through it has radius² = 10g²/4 + c².
 NS = D['nineSquare']
-rc2 = sp.nsimplify('5/2')
-ok_rc = sp.simplify(ex(NS['circle']) ** 2 - rc2) == 0
-# cubes: edge 1, corners at half-integers -3/2…3/2; the grids of edges are the planes y = ±1/2 (the faces of the middle layer)
-NC = NS['cube']; r2c = sp.nsimplify(NC['radiusSquared']); hc = sp.nsimplify(NC['layer'])
-ok_c = sp.simplify(ex(NC['radius']) ** 2 - r2c) == 0 and r2c == rc2 + hc ** 2
-h = [sp.Rational(k, 2) for k in (-3, -1, 1, 3)]
-corners_ = list(itertools.product(h, repeat=3))
-on_c = [p for p in corners_ if sum(v * v for v in p) == r2c]
-center_sq = lambda p: sorted(abs(v) for v in p) == [sp.Rational(1, 2), sp.Rational(1, 2), sp.Rational(3, 2)]   # a corner of a face's center square
-on_grid = [p for p in corners_ if p[1] == hc and p[0] ** 2 + p[2] ** 2 == rc2]
-boundary = all(max(abs(p[0]), abs(p[2])) == sp.Rational(3, 2) and min(abs(p[0]), abs(p[2])) == sp.Rational(1, 2) for p in on_grid)
-ok_face = sp.sqrt(r2c - sp.Rational(9, 4)) == sp.sqrt(2) / 2   # on each face: the circle round the center square (side 1)
-check(f'Nine Square in the 3×3×3 cubes: on the grid y = {hc} the circle x² + z² = {rc2} meets {len(on_grid)} corners, all where the inner lines reach the outer square; the sphere through both grids\' circles, r² = {r2c}, meets {len(on_c)} corners, all corners of the faces\' center squares (its circle on each face has radius √2/2)',
-      ok_rc and ok_c and len(on_grid) == NS['circlePoints'] and boundary and len(on_c) == NC['points'] and all(center_sq(p) for p in on_c) and ok_face)
-# star tetrahedron of edge f = 6: lattice of the honeycomb, centered: integer points with i + j + k ≡ m (mod 2), small edge √2 (so distance² in small edges = |p|²/2)
-NT = NS['star']; fS = NT['f']; mS = fS // 2; r2s = sp.nsimplify(NT['radiusSquared'])
-ok_s = sp.simplify(ex(NT['radius']) ** 2 - r2s) == 0 and r2s == rc2 and sp.nsimplify(NT['layer']) == 0
-inA_ = lambda p: all(s_ >= -mS for s_ in (p[0] + p[1] + p[2], p[0] - p[1] - p[2], -p[0] + p[1] - p[2], -p[0] - p[1] + p[2]))
-inB_ = lambda p: all(s_ <= mS for s_ in (p[0] + p[1] + p[2], p[0] - p[1] - p[2], -p[0] + p[1] - p[2], -p[0] - p[1] + p[2]))
-lat_ = [p for p in itertools.product(range(-mS, mS + 1), repeat=3) if (sum(p) + mS) % 2 == 0 and (inA_(p) or inB_(p))]
-on_s = [p for p in lat_ if sp.Rational(sum(v * v for v in p), 2) == r2s]
-octa_edge = lambda p: sum(abs(v) for v in p) == mS and sorted(abs(v) for v in p)[0] == 0   # on an edge of the octahedron |x|+|y|+|z| = m
-thirds = all(sorted(abs(v) for v in p) == [0, 1, 2] for p in on_s)
-eq_s = [p for p in on_s if p[1] == 0]
-check(f'Nine Square in the star tetrahedron of edge {fS}: the sphere r² = {r2s} meets {len(on_s)} lattice points, all on the edges of the center octahedron (edge {mS}) at their thirds, {len(eq_s)} on its middle square (a 3×3 grid of edges through the center)',
-      ok_rc and ok_s and len(on_s) == NT['points'] and all(inA_(p) and inB_(p) and octa_edge(p) for p in on_s) and thirds and len(eq_s) == NS['circlePoints'])
+ok_rc = sp.simplify(ex(NS['circle']) ** 2 - sp.Rational(5, 2)) == 0
+def cube_model(n):
+    h = sp.Rational(n, 2)
+    pts = set(itertools.product([sp.Rational(2 * i - n, 2) for i in range(n + 1)], repeat=3))
+    def seg(p, q):   # a cube edge: neighbors one apart along an axis, both corners in the model
+        return p in pts and q in pts and sum(abs(a - b) for a, b in zip(p, q)) == 1
+    return pts, seg, [(1, 0, 0), (0, 0, 1)], sp.Integer(1), [sp.Rational(2 * i - n, 2) for i in range(n + 1)]
+def star_model(f):
+    m = f // 2
+    inA = lambda p: all(s_ >= -m for s_ in (p[0] + p[1] + p[2], p[0] - p[1] - p[2], -p[0] + p[1] - p[2], -p[0] - p[1] + p[2]))
+    inB = lambda p: all(s_ <= m for s_ in (p[0] + p[1] + p[2], p[0] - p[1] - p[2], -p[0] + p[1] - p[2], -p[0] - p[1] + p[2]))
+    pts = set(p for p in itertools.product(range(-m, m + 1), repeat=3) if (sum(p) + m) % 2 == 0 and (inA(p) or inB(p)))
+    def seg(p, q):   # a honeycomb edge (√2 apart in lattice units = 1 small edge) with both ends in the same tetrahedron
+        return p in pts and q in pts and sum((a - b) ** 2 for a, b in zip(p, q)) == 2 and ((inA(p) and inA(q)) or (inB(p) and inB(q)))
+    return pts, seg, [(1, 0, 1), (1, 0, -1)], sp.sqrt(2), list(range(-m, m + 1))   # lattice units: a small edge is √2, so scale by 1/√2
+def grid_cases(model):
+    pts, seg, (u, v), unit_, planes = model
+    out = []
+    for g in (1, 2, 3):
+        for c in planes:
+            ts = [sp.Rational(k * g, 2) for k in (-3, -1, 1, 3)]
+            P = {(s, t): tuple(s * u[i] + t * v[i] + (c if i == 1 else 0) for i in range(3)) for s in ts for t in ts}
+            if not all(tuple(sp.nsimplify(x) for x in q) in pts for q in P.values()): continue
+            ok = True
+            for s in ts:   # every small segment of the four lines each way
+                for k in range(3):
+                    for a_, b_ in ((P[(s, ts[k])], P[(s, ts[k + 1])]), (P[(ts[k], s)], P[(ts[k + 1], s)])):
+                        steps = g
+                        for j in range(steps):
+                            p0 = tuple(a_[i] + (b_[i] - a_[i]) * sp.Rational(j, steps) for i in range(3)); p1 = tuple(a_[i] + (b_[i] - a_[i]) * sp.Rational(j + 1, steps) for i in range(3))
+                            ok = ok and seg(p0, p1)
+            if ok: out.append((abs(c) / unit_, g, c))
+    return sorted(out, key=lambda x: (x[0], x[1]))
+sizes = {'cubes': D['cubeStacks']['n'], 'star': D['starTetrahedra']['f']}
+found = {}
+for kind, L in sizes.items():
+    for n in L:
+        cs = grid_cases(cube_model(n) if kind == 'cubes' else star_model(n))
+        found[(kind, n)] = cs[0] if cs else None
+claimed = {(c['model'], c.get('n', c.get('f'))): c for c in NS['cases']}
+check('Nine Square grids: of the cube stacks ' + ', '.join(map(str, sizes['cubes'])) + ' and the star tetrahedra ' + ', '.join(map(str, sizes['star']))
+      + ', these have a 3×3 grid of edges centered on the axis: cubes ' + ', '.join(str(k[1]) for k in claimed if k[0] == 'cubes') + '; stars ' + ', '.join(str(k[1]) for k in claimed if k[0] == 'star')
+      + ' (none in cubes ' + ', '.join(map(str, NS['none']['cubes'])) + ', stars ' + ', '.join(map(str, NS['none']['star'])) + ')',
+      ok_rc and set(k for k, v in found.items() if v) == set(claimed) and set(k for k, v in found.items() if not v) == {('cubes', n) for n in NS['none']['cubes']} | {('star', f) for f in NS['none']['star']})
+for key, c in claimed.items():
+    kind, n = key
+    model = cube_model(n) if kind == 'cubes' else star_model(n)
+    pts, seg, (u, v), unit_, planes = model
+    lay, g, cpl = found[key]
+    r2 = sp.nsimplify(c['radiusSquared']); circ2 = sp.Rational(10 * g * g, 4)
+    on_s = [p for p in pts if sum(x * x for x in p) / unit_ ** 2 == r2]
+    on_c = [p for p in pts if p[1] == cpl and sum(x * x for x in p) / unit_ ** 2 == r2]
+    ok = (c['grid'] == g and sp.simplify(ex(c['layer']) - lay) == 0 and sp.simplify(ex(c['radius']) ** 2 - r2) == 0 and r2 == circ2 + lay ** 2
+          and len(on_s) == c['points'] and len(on_c) == NS['circlePoints'])
+    if kind == 'star' and n in (6, 12):   # at the thirds of the center octahedron's edges
+        m = n // 2
+        ok = ok and all(sum(abs(x) for x in p) == m and sorted(abs(x) for x in p)[0] == 0 and sorted(abs(x) for x in p)[1] * 3 == m for p in on_s)
+    check(f'Nine Square in the {kind} {n}: grid {g} edge(s) a square, {lay} from the center; its circle r² = {circ2} meets {len(on_c)} corners; the sphere r² = {r2} ({c["radius"]}) meets {len(on_s)} corners of the model', ok)
 
 # ---- Kepler's nest: the solids from the outside in, the sphere ratios and the planets ----
 KP = D['kepler']
@@ -760,5 +797,108 @@ for q, nrm in zip(rects, normals):
            and all(abs(mn(c)) < 1e-25 for c in cross(sub(dode[i], dode[j]), u_long))]
     ok_long = ok_long and len(par) == 2
 check(f"the long sides are the dodecahedron's edge ({GR['long']}): in each rectangle's plane lie two edges of the dodecahedron, parallel to its long sides", ok_long)
+
+# ---- golden aspects of the nest (the Golden tab): points, pieces, cuts, outlines, counts ----
+GD = D['golden']
+KAP = sp.sqrt(PHI * S5)
+exk = lambda t: ex(str(t).replace('κ', '√(Φ√5)'))
+ico2x = [tuple(sp.expand(c * PHI ** 3) for c in v) for v in icosa]
+dod3x = [tuple(sp.expand(c * PHI ** 3) for c in v) for v in dode]
+check('the icosahedron Φ² and dodecahedron Φ³ of steps 7 and 9 are the first ones × Φ³ (corners as above)', same_points(ico2x, tips12) and same_points(dod3x, tips20))
+SOLS = {1: icosa, 2: octa, 3: tetA, 4: cube, 5: dode, 7: ico2x, 9: dod3x}
+EDGE_OF = {1: E['icosahedron'], 2: E['octahedron'], 3: E['tetrahedron'], 4: E['cube'], 5: E['dodecahedron'], 7: ICO2, 9: DODE3}
+def pt(q): return tuple(ex(t) for t in q)
+def in_solid(step, q): return any(all(sp.simplify(a - b) == 0 for a, b in zip(q, v)) for v in SOLS[step])
+def collinear(a, b, c): return all(sp.simplify(x) == 0 for x in cross(sub(b, a), sub(c, a)))
+def between(a, b, c):   # b strictly between a and c on one line
+    return collinear(a, b, c) and mn(dot(sub(b, a), sub(c, b))) > 0
+# the turns of the nest, in floating point: Th (24) = the cyclic turns of the axes × all sign changes; T (12) its turns;
+# Ih (120) = Th and a fifth of a turn about an icosahedron corner, closed under products
+import math as _m
+# small 3×3 helpers (no numpy in CI): a matrix is a tuple of rows, a vector a tuple
+def _mm(a, b): return tuple(tuple(sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)) for i in range(3))
+def _mv(a, v): return tuple(sum(a[i][k] * v[k] for k in range(3)) for i in range(3))
+def _near(a, b, tol=1e-9): return all(abs(x - y) <= tol for x, y in zip(_flat(a), _flat(b)))
+def _flat(a): return [x for r in a for x in r] if isinstance(a[0], tuple) else list(a)
+def _det(a): return a[0][0] * (a[1][1] * a[2][2] - a[1][2] * a[2][1]) - a[0][1] * (a[1][0] * a[2][2] - a[1][2] * a[2][0]) + a[0][2] * (a[1][0] * a[2][1] - a[1][1] * a[2][0])
+_I = ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))
+def _rot(ax, t):
+    n = _m.sqrt(sum(x * x for x in ax)); x, y, z = (c / n for c in ax); c, s_, C = _m.cos(t), _m.sin(t), 1 - _m.cos(t)
+    return ((c + x * x * C, x * y * C - z * s_, x * z * C + y * s_), (y * x * C + z * s_, c + y * y * C, y * z * C - x * s_), (z * x * C - y * s_, z * y * C + x * s_, c + z * z * C))
+_cyc = [_I, ((0.0, 0.0, 1.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)), ((0.0, 1.0, 0.0), (0.0, 0.0, 1.0), (1.0, 0.0, 0.0))]
+_sg = [tuple(tuple(float(s_[i]) if i == j else 0.0 for j in range(3)) for i in range(3)) for s_ in itertools.product((1, -1), repeat=3)]
+GRP = {'Th': [_mm(c, g) for c in _cyc for g in _sg]}
+GRP['T'] = [m for m in GRP['Th'] if _det(m) > 0]
+def _close(gens):
+    out = [_I]
+    while True:
+        uniq_ = []
+        for a_ in out:
+            for b_ in gens:
+                m = _mm(a_, b_)
+                if not any(_near(m, c) for c in out) and not any(_near(m, c) for c in uniq_): uniq_.append(m)
+        if not uniq_: return out
+        out += uniq_
+GRP['Ih'] = _close(GRP['Th'] + [_rot([0, float(mn(PHI)), 1], 2 * _m.pi / 5)])
+fl = lambda q: tuple(float(mn(c)) for c in q)
+def keeps(m, step): V = [fl(v) for v in SOLS[step]]; return all(any(_near(_mv(m, v), w) for w in V) for v in V)
+def orbit(P, grp): return len({frozenset(tuple(round(x, 9) + 0.0 for x in _mv(m, fl(q))) for q in P) for m in grp})
+check('the turns of the nest: Th has 24, T 12, Ih 120', len(GRP['Th']) == 24 and len(GRP['T']) == 12 and len(GRP['Ih']) == 120)
+for a in GD['aspects']:
+    k = a['kind']
+    if k == 'nest':
+        check(f"golden · {a['id']}: opens the nest {a['nest']}", a['nest'] in ('golden-rectangles', 'duals', 'five-cubes') and ex(a['ratio']) == PHI); continue
+    if k in ('line', 'plane'):
+        P = [pt(q) for _, q in a['points']]
+        ok_in = all(in_solid(st, q) for (st, _), q in zip(a['points'], P))
+        ok_cut = True
+        for c in a['cuts']:
+            A_, B_, C_ = P[c['from']], P[c['at']], P[c['to']]
+            ok_cut = ok_cut and between(A_, B_, C_) and sp.simplify(d(A_, B_) / d(B_, C_) - ex(c['ratio'])) == 0
+        ok_shape = True
+        if k == 'line':
+            ok_shape = all(between(P[i], P[i + 1], P[i + 2]) for i in range(len(P) - 2)) and len(a['pieces']) == len(P) - 1 \
+                and all(sp.simplify(d(P[i], P[i + 1]) - exk(t)) == 0 for i, t in enumerate(a['pieces']))
+        else:
+            nrm = cross(sub(P[1], P[0]), sub(P[2], P[0]))
+            ok_shape = all(sp.simplify(dot(nrm, sub(q, P[0]))) == 0 for q in P)
+            for o, side in zip(a['outlines'], a['sides']):
+                ok_shape = ok_shape and all(sp.simplify(d(P[o[t]], P[o[(t + 1) % len(o)]]) - ex(side)) == 0 for t in range(len(o)))
+            for r in a['rules']:
+                ok_shape = ok_shape and all(between(P[r[i]], P[r[i + 1]], P[r[i + 2]]) for i in range(len(r) - 2))
+            ctr = tuple(sum(P[i][t] for i in a['outlines'][0]) / len(a['outlines'][0]) for t in range(3))
+            for i0, i1, kk in a.get('similar', []):
+                img = [tuple(ctr[t] + ex(kk) * (P[j][t] - ctr[t]) for t in range(3)) for j in a['outlines'][i0]]
+                ok_shape = ok_shape and same_points(img, [P[j] for j in a['outlines'][i1]])
+            if 'allCuts' in a:   # every golden cut among the plane's points, ratios Φ…Φ⁴ (numeric search, each hit then exact)
+                V = [fl(q) for q in P]; hits = set(); rats = set()
+                for i, j, l in itertools.permutations(range(len(P)), 3):
+                    u_ = [V[l][t] - V[i][t] for t in range(3)]; w_ = [V[j][t] - V[i][t] for t in range(3)]
+                    t_ = sum(x * y for x, y in zip(w_, u_)) / sum(x * x for x in u_)
+                    if _m.dist(w_, [t_ * x for x in u_]) > 1e-9 or not 1e-9 < t_ < 1 - 1e-9: continue
+                    lo, sh = _m.dist(V[j], V[i]), _m.dist(V[l], V[j])
+                    for n_ in range(1, 5):
+                        if lo > sh and abs(lo / sh - float(mn(PHI ** n_))) < 1e-9 and sp.simplify(d(P[i], P[j]) / d(P[j], P[l]) - PHI ** n_) == 0:
+                            hits.add((i, j, l)); rats.add(n_)
+                pw_ = lambda x: int(x.replace('Φ', '').translate(str.maketrans('²³⁴', '234')) or 1)   # "Φ³" → 3
+                ok_shape = ok_shape and len(hits) == a['allCuts'] and sorted(rats) == sorted(pw_(x) for x in a['allRatios'])
+        grp = GRP[a['symmetry']]
+        ok_grp = all(keeps(m, st) for m in grp for st in {s_ for s_, _ in a['points']})
+        n_orb = orbit(P, grp)
+        steps_ok = a['step'] >= max({7: 6, 9: 8}.get(s_, s_) for s_, _ in a['points'])   # the corners of 7 and 9 are already drawn as the spike tips of 6 and 8
+        check(f"golden · {a['id']}: {len(P)} corners of the solids named, " + ('in a line, pieces ' + ', '.join(a['pieces']) if k == 'line' else 'in one plane, outlines ' + ', '.join(a['sides']))
+              + '; cuts ' + ', '.join(c['ratio'] for c in a['cuts']) + f"; {a['symmetry']} keeps the solids and makes {n_orb} copies (data {a['count']})",
+              ok_in and ok_cut and ok_shape and ok_grp and n_orb == a['count'] and steps_ok)
+    elif k == 'edges':
+        vals = [ex(v) for _, v in a['edges']]
+        check(f"golden · {a['id']}: edges " + ', '.join(v for _, v in a['edges']) + ', each Φ times the last',
+              all(sp.simplify(EDGE_OF[st] - ex(v)) == 0 for st, v in a['edges']) and all(sp.simplify(vals[i + 1] / vals[i] - PHI) == 0 for i in range(len(vals) - 1)))
+    elif k == 'spheres':
+        ok = True; vals = []
+        for st, which, r in a['spheres']:
+            V = SOLS[st]; Ee = edges(V, EDGE_OF[st])
+            rr = d(V[0], (0, 0, 0)) if which == 0 else d(tuple((V[Ee[0][0]][t] + V[Ee[0][1]][t]) / 2 for t in range(3)), (0, 0, 0))
+            ok = ok and sp.simplify(rr - ex(r)) == 0; vals.append(ex(r))
+        check(f"golden · {a['id']}: radii " + ', '.join(r for _, _, r in a['spheres']) + ', each Φ times the last', ok and all(sp.simplify(vals[i + 1] / vals[i] - PHI) == 0 for i in range(len(vals) - 1)))
 # ===== checks end =====
 
