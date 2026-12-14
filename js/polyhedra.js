@@ -39,7 +39,7 @@ export function sym(e) {
   const n = num.join('') || '1';
   return den.length === 0 ? n : den.length === 1 ? n + '/' + den[0] : n + '/(' + den.join('') + ')';
 }
-// The monomial of a length, found by search (each length has one: Φ, √2, √3, √5 and κ are multiplicatively independent).
+// The monomial of a length, found by search (each length has one: κ² = Φ√5, so κ is not independent; its exponent is kept to 0 or 1, which normalizes each monomial).
 // Used only where a length was scaled in floating point; null if the length is not such a monomial.
 const IDENT = new Map();
 export function ident(x) {

@@ -347,8 +347,10 @@ gap = D['dihedral']['threeDodecahedraGap']
 check(f'dodecahedron: three round an edge leave 360° − 3·116.565° = {gap}°; four would need more than 360°, so 3 do not close up flat',
       abs(float(360 - 3 * deg(dih['dodecahedron'])) - gap) < 1e-3 and 4 * deg(dih['dodecahedron']) > 360)
 c120 = D['dihedral']['cell120']
-check(f"120-cell: three dodecahedra at an edge need {c120['needed']}° in the 4D polytope {{5,3,3}}; flat they have 116.565° ({c120['short']}° short)",
-      abs(float(c120['needed'] - deg(dih['dodecahedron'])) - c120['short']) < 5e-4)
+# the spherical dodecahedra of the radial projection of {5,3,3} onto S^3 have dihedral 2π/3 (three round an edge);
+# the Euclidean 4D polytope's own hyperdihedral angle is a different number (144°) and is not tested here
+check(f"120-cell projected on S^3: three spherical dodecahedra at an edge have dihedral {c120['sphericalDihedral']}° (360°/3); flat they have 116.565° ({c120['sphericalAngleDifference']}° short)",
+      abs(float(c120['sphericalDihedral'] - deg(dih['dodecahedron'])) - c120['sphericalAngleDifference']) < 5e-4 and c120['sphericalDihedral'] == 360 / 3)
 
 # ---------- the tetrahedron in the icosahedron ----------
 TI = D['tetrahedronInIcosahedron']

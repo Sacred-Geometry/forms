@@ -2,6 +2,11 @@
 
 Updated 14 Dec 2026, after S18 (contrast, I30). PR [forms#11](https://github.com/Sacred-Geometry/forms/pull/11) is a draft into `main`, not merged.
 
+## S9: GPT audit (14 Dec 2026)
+- Fixed: the 120-cell paragraph (spherical S³ dihedral 120°, flat 116.565°, 10.305° gap, not the 144° of the 4D polytope); data fields `cell120.sphericalDihedral` / `sphericalAngleDifference` and its check; the κ comment in `js/polyhedra.js`; fill cards say overlaps are floating-point estimates (1e-9); sphere checker names (circumsphere, midsphere, insphere). Page script `?v=10`.
+- Dismissed: smoke test in CI (owner's rule: not in CI, slower and less steady); data fetch warning (no failure found); dimmed-layer contrast (done in S18, 3.6 : 1); Φ/φ key (box exists); self-hosting three.js (pinned, not needed now).
+- New issues: static SVG fallback without WebGL; one-line guide to the nine tour steps; a deployed-site check.
+
 ## State
 - The hub and Platonic Solids (`platonic-solids/`) on the shared viewer (`js/viewer3d.js`, `css/viewer3d.css`) and pure geometry (`js/polyhedra.js`). Unit switch, sphere checker, nets and STL, Nine Square spheres, Golden tab (22 rows, long piece gold, short piece red dashes) unchanged.
 - Checks: `tools/check-solids.py` (about 45 s), `check-nets.mjs`, `validate.mjs` in CI; `tools/smoke.mjs` by hand.
