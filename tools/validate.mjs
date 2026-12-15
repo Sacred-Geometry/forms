@@ -41,5 +41,19 @@ for (const f of files.filter((f) => /\.(html|js|mjs|css)$/.test(f) && !rel(f).st
   ok(!/fonts\.(googleapis|gstatic)\.com/.test(t), rel(f) + ': no third-party fonts');
 }
 
+
+// the Nine Square golden ruler (data nineSquare.ruler, S12): the numbers recomputed from the exact text to 1e-12 (tools/check-solids.py checks them in SymPy)
+{
+  const PHI = (1 + Math.sqrt(5)) / 2, phi = PHI - 1;
+  const val = (s) => { const e = String(s).replace(/−/g, '-').replace(/\s/g, '').replace(/Φ/g, '(' + PHI + ')').replace(/φ/g, '(' + phi + ')').replace(/√(\d+)/g, (_, n) => 'Math.sqrt(' + n + ')').replace(/²/g, '**2').replace(/(\d|\))(?=Math|\()/g, '$1*'); if (!/^[-+*/().\dMathsqrt e]+$/.test(e)) throw new Error('exact text: ' + s); return Function('return ' + e)(); };
+  const D = JSON.parse(fs.readFileSync(path.join(root, 'data/platonic-solids.json'), 'utf8')).nineSquare, R = D.ruler, near = (a, b) => Math.abs(a - b) < 1e-12;
+  ok(R && R.marks.length === 3 && R.steps.length === 3 && R.cuts.length >= 1, 'nineSquare.ruler: marks, steps and cuts are missing');
+  if (R) {
+    ok(R.steps.every((s) => near((val(s.to) - val(s.from)) / 2, val(s.squares))), 'nineSquare.ruler: a step is not half the difference of its marks');
+    ok(R.cuts.every((k) => near(val(k.long) / val(k.short), PHI) && near((val(k.at) - val(k.from)) / 2 + (val(k.to) - val(k.at)) / 2, val(k.long) + val(k.short))), 'nineSquare.ruler: a cut is not Φ : 1 or its pieces do not add up');
+    ok(['phi2', 'phi', 'one'].every((s) => R.colors[s] && R.colors[s].length === 2), 'nineSquare.ruler: colors need a light and a dark value for phi2, phi and one');
+    for (const c of D.cases) ok(c.grids && c.grids[0] && near(val(c.grids[0].layer), val(c.layer)) && c.grids.every((x) => near(10 * x.grid * x.grid / 4 + val(x.layer) ** 2, val(x.radiusSquared))), 'nineSquare.cases ' + (c.model + ' ' + (c.n || c.f)) + ': grids must start with the shown grid and each radiusSquared = 10g²/4 + layer²');
+  }
+}
 if (problems.length) { console.log(problems.map((p) => 'FAIL ' + p).join('\n') + '\n' + problems.length + ' problem(s)'); process.exit(1); }
 console.log('ok: ' + pages.length + ' page(s), ' + files.length + ' files checked');

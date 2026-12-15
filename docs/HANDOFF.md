@@ -1,6 +1,15 @@
 # Handoff · Forms
 
-Updated 14 Dec 2026, after S18 (contrast, I30). PR [forms#11](https://github.com/Sacred-Geometry/forms/pull/11) is a draft into `main`, not merged.
+Updated 15 Dec 2026, after S12 (golden ruler in 3D).
+
+## S12: the golden ruler in 3D (15 Dec 2026)
+- **Placement.** Kept in Forms (not a new 3D view on the Nine Square page): the 3 × 3 grids, the circle, the sphere checker, the exact data and the SymPy checks already live here; a 3D view there would add three.js, a copy of the shared viewer and the model code, and a second place to keep in step. The Nine Square page keeps its 2D sheet and is linked from the readout.
+- **What it draws** (Sphere checker, on the cubes 3, 5, 6, 7 and star tetrahedra 6 to 14; switch "The golden ruler", on by default; chips for center lines, diagonals, inner grid lines): on each grid the marks ±1, ±√5, ±3 (g/2 edges times 1, √5, 3; ±½, ±√5/2, ±3/2 on a grid of 1-edge squares), bars colored by step (φ² teal, φ gold, 1 blue), the √5 marks as larger gold dots, labels on one center line, and the Φ : 1 cuts. The diagonal's √5 mark is where it meets the circle. Readout: steps and cuts in edges, the sphere sentence, and "More 3 × 3 grids in this model".
+- **Data** `nineSquare.ruler` (marks, steps, colors, lines, cuts, sphere sentence) and `cases[].grids` (every 3 × 3 grid of edges on the axis, e.g. cube 6: layers 0, 1, 2, 3 with r² 10, 11, 14, 19). Format in CONTRIBUTING.md.
+- **Checks.** `tools/check-solids.py` rebuilds every position from the lattice and checks, for all nine cases, the steps, each cut on every line (Φ : 1), the √5 diagonal mark on the circle and off the corners, that the only marks on the sphere are the diagonal √5 marks and the inner-line 3 marks, that the sphere's corners have no three in a line and no two chords in the ratio Φ (squared chords are rational, Φ² is not), and each `grids` list (about 40 new checks; all pass). `tools/validate.mjs` recomputes the ruler numbers to 1e-12. `smoke` passes. Page script `?v=13`, css `?v=7`.
+- **Says on the page:** the √11/2 sphere of the cubes (and any sphere through the grids' corners) carries no golden cut of its own; the cuts lie in the grids' planes.
+- **Not drawn:** the ruler on the other grids of a model (outer faces of the 3×3×3 cube, layers 1 to 3 of the 6×6×6); the readout lists them. The owner's "cube 6 × 6 (√38)": the 6×6×6 cube has grids at layers 0 to 3 with spheres √10, √11, √14, √19; √38 appears only as a chord length (√38 between two corners of the √10 sphere). Asked in the ledger.
+- **Outside audit (milestone).** NVIDIA nemotron-3-ultra: the answer stopped inside its reasoning at the token limit, with no verdict; its one early worry (circle radius √10/2 against x² + y² = 10) is the note's grid-side-1 versus grid-side-2 scaling, so dismissed. OpenRouter free: gemma 31B and 26B were rate-limited (429) and nemotron-lightning ran out of tokens in its reasoning, so no note to act on. `tools/audit.mjs` gets a 401 from node here (curl with no Authorization header works); poolside and llama models named in older notes are gone. New issue below.
 
 ## Cuboctahedron struts and alone (15 Dec 2026)
 - **Struts to the center** (layer `ctrStruts`, hash `cstruts=1`, state `S.cstruts`): twelve struts from the center to the vector equilibrium's corners, each as long as an edge (each corner is 1 from the center). Also a switch in the Layers list.
@@ -37,4 +46,4 @@ Updated 14 Dec 2026, after S18 (contrast, I30). PR [forms#11](https://github.com
 - The search lists more than the Golden tab shows; the tetrahedron in the icosahedron is not in `nestmodels.py`.
 
 ## Next
-Golden ruler ticks in 3D (ledger S12). Torus: settle the artifact in chat, then port it onto `js/viewer3d.js`.
+Torus: settle the artifact in chat, then port it onto `js/viewer3d.js`. The golden ruler on a picked grid (outer face, other layers) if wanted.

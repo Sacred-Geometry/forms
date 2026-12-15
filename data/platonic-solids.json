@@ -256,21 +256,42 @@
   }
  },
  "nineSquare": {
-  "note": "the circle x² + y² = 10 of the Nine Square page on a 3×3 grid of edges, centered on the model's axis. \"grid\" is the side of one square of the grid in edges (in the star tetrahedra, small-tetrahedron edges): 1, so the circle's radius is √10/2, or 2, so the circle is x² + y² = 10 itself, grid side 2 as on the Nine Square page. \"layer\" is how far the grid's plane is from the center (0: through it); the sphere through the circles has radius² = 10·grid²/4 + layer². Each model size has at most one case, the grid nearest the center; \"none\" lists the sizes with no such grid. tools/check-solids.py searches every size for these grids.",
+  "note": "the circle x² + y² = 10 of the Nine Square page on a 3×3 grid of edges, centered on the model's axis. \"grid\" is the side of one square of the grid in edges (in the star tetrahedra, small-tetrahedron edges): 1, so the circle's radius is √10/2, or 2, so the circle is x² + y² = 10 itself, grid side 2 as on the Nine Square page. \"layer\" is how far the grid's plane is from the center (0: through it); the sphere through the circles has radius² = 10·grid²/4 + layer². Each model size has at most one case, the grid nearest the center, and \"grids\" lists every 3 × 3 grid of edges centered on the axis in that model (layer = distance of its plane from the center, radiusSquared = the sphere through its circle); \"none\" lists the sizes with no such grid. tools/check-solids.py searches every size for these grids.",
   "circle": "√10/2",
   "circlePoints": 8,
   "cases": [
-   { "model": "cubes", "n": 3, "grid": 1, "layer": "1/2", "radius": "√11/2", "radiusSquared": "11/4", "points": 24, "on": "the 24 corners of the center squares of the six faces" },
-   { "model": "cubes", "n": 5, "grid": 1, "layer": "1/2", "radius": "√11/2", "radiusSquared": "11/4", "points": 24, "on": "the 24 corners of the center squares of the faces of the middle 3×3×3 block" },
-   { "model": "cubes", "n": 6, "grid": 2, "layer": "0", "radius": "√10", "radiusSquared": "10", "points": 24, "on": "the 24 points (±1, ±3, 0) and their turns: on each outer face the four midpoints of the sides of its center 2 × 2 block" },
-   { "model": "cubes", "n": 7, "grid": 1, "layer": "1/2", "radius": "√11/2", "radiusSquared": "11/4", "points": 24, "on": "the 24 corners of the center squares of the faces of the middle 3×3×3 block" },
-   { "model": "star", "f": 6, "grid": 1, "layer": "0", "radius": "√10/2", "radiusSquared": "5/2", "points": 24, "on": "the 24 points that cut the 12 edges of the center octahedron (edge 3) into thirds" },
-   { "model": "star", "f": 8, "grid": 1, "layer": "√2/2", "radius": "√3", "radiusSquared": "3", "points": 24, "on": "the 24 lattice points where the circles meet the six 3 × 3 grids one layer out from the middle squares of the center octahedron (edge 4), 8 on each grid and each point on two grids" },
-   { "model": "star", "f": 10, "grid": 1, "layer": "0", "radius": "√10/2", "radiusSquared": "5/2", "points": 24, "on": "the 24 lattice points, 8 on each of the three middle squares of the center octahedron (edge 5), where the circle meets the 3 × 3 grid at the middle of that square" },
-   { "model": "star", "f": 12, "grid": 2, "layer": "0", "radius": "√10", "radiusSquared": "10", "points": 24, "on": "the 24 points that cut the 12 edges of the center octahedron (edge 6) into thirds" },
-   { "model": "star", "f": 14, "grid": 1, "layer": "0", "radius": "√10/2", "radiusSquared": "5/2", "points": 24, "on": "the 24 lattice points, 8 on each of the three middle squares of the center octahedron (edge 7), where the circle meets the 3 × 3 grid at the middle of that square" }
+   { "model": "cubes", "n": 3, "grid": 1, "layer": "1/2", "radius": "√11/2", "radiusSquared": "11/4", "points": 24, "on": "the 24 corners of the center squares of the six faces", "grids": [{ "grid": 1, "layer": "1/2", "radiusSquared": "11/4" }, { "grid": 1, "layer": "3/2", "radiusSquared": "19/4" }] },
+   { "model": "cubes", "n": 5, "grid": 1, "layer": "1/2", "radius": "√11/2", "radiusSquared": "11/4", "points": 24, "on": "the 24 corners of the center squares of the faces of the middle 3×3×3 block", "grids": [{ "grid": 1, "layer": "1/2", "radiusSquared": "11/4" }, { "grid": 1, "layer": "3/2", "radiusSquared": "19/4" }, { "grid": 1, "layer": "5/2", "radiusSquared": "35/4" }] },
+   { "model": "cubes", "n": 6, "grid": 2, "layer": "0", "radius": "√10", "radiusSquared": "10", "points": 24, "on": "the 24 points (±1, ±3, 0) and their turns: on each outer face the four midpoints of the sides of its center 2 × 2 block", "grids": [{ "grid": 2, "layer": "0", "radiusSquared": "10" }, { "grid": 2, "layer": "1", "radiusSquared": "11" }, { "grid": 2, "layer": "2", "radiusSquared": "14" }, { "grid": 2, "layer": "3", "radiusSquared": "19" }] },
+   { "model": "cubes", "n": 7, "grid": 1, "layer": "1/2", "radius": "√11/2", "radiusSquared": "11/4", "points": 24, "on": "the 24 corners of the center squares of the faces of the middle 3×3×3 block", "grids": [{ "grid": 1, "layer": "1/2", "radiusSquared": "11/4" }, { "grid": 1, "layer": "3/2", "radiusSquared": "19/4" }, { "grid": 1, "layer": "5/2", "radiusSquared": "35/4" }, { "grid": 1, "layer": "7/2", "radiusSquared": "59/4" }] },
+   { "model": "star", "f": 6, "grid": 1, "layer": "0", "radius": "√10/2", "radiusSquared": "5/2", "points": 24, "on": "the 24 points that cut the 12 edges of the center octahedron (edge 3) into thirds", "grids": [{ "grid": 1, "layer": "0", "radiusSquared": "5/2" }] },
+   { "model": "star", "f": 8, "grid": 1, "layer": "√2/2", "radius": "√3", "radiusSquared": "3", "points": 24, "on": "the 24 lattice points where the circles meet the six 3 × 3 grids one layer out from the middle squares of the center octahedron (edge 4), 8 on each grid and each point on two grids", "grids": [{ "grid": 1, "layer": "√2/2", "radiusSquared": "3" }] },
+   { "model": "star", "f": 10, "grid": 1, "layer": "0", "radius": "√10/2", "radiusSquared": "5/2", "points": 24, "on": "the 24 lattice points, 8 on each of the three middle squares of the center octahedron (edge 5), where the circle meets the 3 × 3 grid at the middle of that square", "grids": [{ "grid": 1, "layer": "0", "radiusSquared": "5/2" }, { "grid": 1, "layer": "√2", "radiusSquared": "9/2" }] },
+   { "model": "star", "f": 12, "grid": 2, "layer": "0", "radius": "√10", "radiusSquared": "10", "points": 24, "on": "the 24 points that cut the 12 edges of the center octahedron (edge 6) into thirds", "grids": [{ "grid": 2, "layer": "0", "radiusSquared": "10" }, { "grid": 1, "layer": "√2/2", "radiusSquared": "3" }, { "grid": 1, "layer": "3√2/2", "radiusSquared": "7" }] },
+   { "model": "star", "f": 14, "grid": 1, "layer": "0", "radius": "√10/2", "radiusSquared": "5/2", "points": 24, "on": "the 24 lattice points, 8 on each of the three middle squares of the center octahedron (edge 7), where the circle meets the 3 × 3 grid at the middle of that square", "grids": [{ "grid": 1, "layer": "0", "radiusSquared": "5/2" }, { "grid": 2, "layer": "√2/2", "radiusSquared": "21/2" }, { "grid": 1, "layer": "√2", "radiusSquared": "9/2" }, { "grid": 1, "layer": "2√2", "radiusSquared": "21/2" }] }
   ],
-  "none": { "cubes": [1, 2, 4], "star": [2, 4] }
+  "none": { "cubes": [1, 2, 4], "star": [2, 4] },
+  "ruler": {
+   "note": "the golden ruler of the Nine Square page on each grid. On that page the grid side is 2 and the ruler marks are ±1, ±√5, ±3. On a grid of g edges a square every mark is multiplied by g/2 (±g/2, ±√5 g/2, ±3g/2 edges from the grid's center), and every length in \"grid squares\" below is multiplied by g edges. Steps of the ruler, in grid squares: φ² from √5 to 3, φ from 1 to √5, 1 from −1 to 1, then φ and φ² on the other side (the right-hand half is listed; the left is its mirror image). Colors are the Nine Square page's: φ² teal, φ gold, 1 blue. The same marks run on the grid's two center lines (scale 1), its two diagonals (scale √2: the marks sit √2 times as far out, and the √5 mark on a diagonal is where it meets the Nine Square circle) and its four inner grid lines (scale 1: ±1 from the center, the marks counted from the line's crossing with the center line).",
+   "marks": ["1", "√5", "3"],
+   "steps": [
+    { "step": "one", "label": "1", "from": "−1", "to": "1", "squares": "1" },
+    { "step": "phi", "label": "φ", "from": "1", "to": "√5", "squares": "φ" },
+    { "step": "phi2", "label": "φ²", "from": "√5", "to": "3", "squares": "φ²" }
+   ],
+   "colors": { "phi2": ["#1b7a7a", "#4fc1bd"], "phi": ["#a8741a", "#e0b35a"], "one": ["#2f6db3", "#86b6ec"] },
+   "lines": [
+    { "id": "axes", "scale": "1", "label": "the two center lines" },
+    { "id": "diagonals", "scale": "√2", "label": "the two diagonals" },
+    { "id": "inner", "scale": "1", "label": "the four inner grid lines" }
+   ],
+   "cuts": [
+    { "id": "√5 cuts 1…3", "from": "1", "at": "√5", "to": "3", "long": "φ", "short": "φ²", "work": "(√5 − 1) ÷ (3 − √5) = (√5 − 1)(3 + √5) ÷ 4 = (1 + √5) ÷ 2 = Φ" },
+    { "id": "1 cuts −1…√5", "from": "−1", "at": "1", "to": "√5", "long": "1", "short": "φ", "work": "2 ÷ (√5 − 1) = (√5 + 1) ÷ 2 = Φ" },
+    { "id": "1 cuts −√5…3", "from": "−√5", "at": "1", "to": "3", "long": "Φ", "short": "1", "work": "(1 + √5) ÷ 2 = Φ" }
+   ],
+   "sphere": "A sphere through the corners of the grids carries no golden cut itself: a line meets a sphere twice, so no three of its corners are collinear, and no two chords between its corners are in the ratio Φ (checked for the sphere of every case). The golden cuts lie in the grids' planes, where the sphere meets them in the circle. Of the ruler's marks only two kinds touch the sphere: the √5 marks on the diagonals (on the circle, not corners of the model) and the 3 marks on the inner grid lines (corners of the model)."
+  }
  },
  "dodecahedra": {
   "note": "dodecahedra round a dodecahedron: the twelve mirrored across its faces, then the positions found by mirroring each across its other faces (floating point to 1e-9)",
