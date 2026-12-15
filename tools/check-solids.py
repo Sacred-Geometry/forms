@@ -526,6 +526,74 @@ for key, c in claimed.items():
         ok = ok and all(sum(abs(x) for x in p) == m and sorted(abs(x) for x in p)[0] == 0 and sorted(abs(x) for x in p)[1] * 3 == m for p in on_s)
     check(f'Nine Square in the {kind} {n}: grid {g} edge(s) a square, {lay} from the center; its circle r² = {circ2} meets {len(on_c)} corners; the sphere r² = {r2} ({c["radius"]}) meets {len(on_s)} corners of the model', ok)
 
+# ---- the golden ruler of the Nine Square page on each grid (data nineSquare.ruler, S12) ----
+# On a grid of g edges a square the ruler's marks ±1, ±√5, ±3 sit m·g/2 edges from the grid's center on the grid's two center lines (scale 1), its two
+# diagonals (scale √2: the point (m, ±m)) and its four inner grid lines (scale 1: the point (±1, m) or (m, ±1)). The positions are built here from the model's
+# lattice, apart from the page's code, and every length is measured in edges. Each case's `grids` list is searched again.
+def ruler_section():   # in a function so its names stay out of the later sections
+    RU = NS['ruler']
+    RM = [ex(m) for m in ['-3', '-√5', '-1', '1', '√5', '3']]
+    RSTEP = {'one': ex('1'), 'phi': ex('φ'), 'phi2': ex('φ²')}
+    cuts_ok = all(sp.simplify(ex(k['long']) / ex(k['short']) - PHI) == 0 and ex(k['long']) > ex(k['short']) for k in RU['cuts'])
+    # the cuts as lengths in grid squares: half the difference of the marks (a grid square is 2 on the Nine Square page's coordinates)
+    cuts_ok = cuts_ok and all(sp.simplify(sorted([(ex(k['at']) - ex(k['from'])) / 2, (ex(k['to']) - ex(k['at'])) / 2], reverse=True)[0] - ex(k['long'])) == 0
+                              and sp.simplify(sorted([(ex(k['at']) - ex(k['from'])) / 2, (ex(k['to']) - ex(k['at'])) / 2])[0] - ex(k['short'])) == 0 for k in RU['cuts'])
+    check('Golden ruler: every cut in the data has long ÷ short = Φ, the pieces the marks\' differences in grid squares', cuts_ok)
+    steps_ok = all(sp.simplify((ex(s['to']) - ex(s['from'])) / 2 - ex(s['squares'])) == 0 and sp.simplify(ex(s['squares']) - RSTEP[s['step']]) == 0 for s in RU['steps'])
+    check('Golden ruler: steps one (−1…1), φ (1…√5), φ² (√5…3) are 1, φ, φ² grid squares (half the difference of the marks)', steps_ok)
+    LINES = {'axes': (sp.Integer(1), lambda L: [(L, 0), (0, L)]), 'diagonals': (sp.sqrt(2), lambda L: [(L, L), (L, -L)]),
+             'inner': (sp.Integer(1), lambda L: [(1, L), (-1, L), (L, 1), (L, -1)])}
+    sphere_touch = {}
+    for key, c in claimed.items():
+        kind, n = key
+        pts, seg, (u, v), unit_, planes = cube_model(n) if kind == 'cubes' else star_model(n)
+        lay, g, cpl = found[key]
+        r2 = sp.nsimplify(c['radiusSquared'])
+        def at(a, b):   # the point (a, b) of the Nine Square page on this grid, in lattice units
+            return tuple(sp.simplify((a * sp.Rational(g, 2)) * u[i] + (b * sp.Rational(g, 2)) * v[i] + (cpl if i == 1 else 0)) for i in range(3))
+        edges = lambda P, Q: sp.simplify(sp.sqrt(sum((P[i] - Q[i]) ** 2 for i in range(3))) / unit_)   # a distance in edges
+        ok_len = True; touch = set()
+        for lk, (scale, fl) in LINES.items():
+            for idx in range(len(fl(0))):
+                line = [at(*fl(L)[idx]) for L in RM]
+                for (la, lb), (pa, pb) in zip(zip(RM, RM[1:]), zip(line, line[1:])):   # consecutive marks: the steps, 1, φ, φ², φ, φ²... (in grid squares times g · scale)
+                    sq = sp.simplify((lb - la) / 2)
+                    ok_len = ok_len and sp.simplify(edges(pa, pb) - g * scale * sq) == 0
+                for L, P in zip(RM, line):
+                    if sp.simplify(sum(x * x for x in P) / unit_ ** 2 - r2) == 0: touch.add((lk, str(abs(L)), P in pts))
+        for k in RU['cuts']:   # the cut's pieces in edges, on every line
+            for lk, (scale, fl) in LINES.items():
+                for idx in range(len(fl(0))):
+                    P0, P1, P2 = [at(*fl(ex(m))[idx]) for m in (k['from'], k['at'], k['to'])]
+                    ok_len = ok_len and sp.simplify(edges(P0, P1) - g * scale * ex(k['long' if ex(k['at']) - ex(k['from']) > ex(k['to']) - ex(k['at']) else 'short'])) == 0
+                    ok_len = ok_len and sp.simplify(edges(P1, P2) - g * scale * ex(k['short' if ex(k['at']) - ex(k['from']) > ex(k['to']) - ex(k['at']) else 'long'])) == 0
+                    ok_len = ok_len and sp.simplify(max(edges(P0, P1), edges(P1, P2)) / min(edges(P0, P1), edges(P1, P2)) - PHI) == 0
+        sphere_touch[key] = touch
+        # √5 on a diagonal is on the circle (radius² 10g²/4 from the grid's center) and the sphere, and is not a corner of the model; the 3 mark on an inner line is a corner
+        d5 = at(S5, S5); d5c = sp.simplify((sum((d5[i] - (cpl if i == 1 else 0)) ** 2 for i in range(3))) / unit_ ** 2 - sp.Rational(10 * g * g, 4)) == 0
+        ok_len = ok_len and d5c and d5 not in pts and at(1, 3) in pts and at(3, 1) in pts
+        check(f'Golden ruler in the {kind} {n}: marks along the 8 lines of the grid (g = {g}) are g·scale·(1, φ, φ², φ, φ²) edges apart, each cut is Φ : 1 on every line, the diagonal √5 mark is on the circle and not a corner', ok_len)
+        check(f'Golden ruler in the {kind} {n}: the marks on the sphere are only the √5 marks of the diagonals (not corners) and the 3 marks of the inner lines (corners)',
+              touch == {('diagonals', 'sqrt(5)', False), ('inner', '3', True)})
+        # the sphere's own corners carry no golden cut: no three collinear, and every squared chord is rational, so no ratio of two chords is Φ (Φ² is irrational)
+        on_s = [tuple(sp.nsimplify(x) for x in p) for p in pts if sum(x * x for x in p) / unit_ ** 2 == r2]
+        no3 = True
+        for A_, B_, C_ in itertools.combinations(on_s, 3):
+            w1 = [B_[i] - A_[i] for i in range(3)]; w2 = [C_[i] - A_[i] for i in range(3)]
+            if all(sp.simplify(x) == 0 for x in (w1[1] * w2[2] - w1[2] * w2[1], w1[2] * w2[0] - w1[0] * w2[2], w1[0] * w2[1] - w1[1] * w2[0])): no3 = False
+        d2s = sorted({sp.nsimplify(sum((P[i] - Q[i]) ** 2 for i in range(3)) / unit_ ** 2) for P, Q in itertools.combinations(on_s, 2)})
+        rat = all(x.is_rational for x in d2s) and all(not sp.simplify(a_ / b_ - PHI ** 2).is_zero for a_ in d2s for b_ in d2s)
+        check(f'Golden ruler in the {kind} {n}: the {len(on_s)} corners of the sphere have no three in a line and none of their {len(d2s)} chord lengths are in the ratio Φ (squares rational, Φ² is not)', no3 and rat)
+        # the grids list
+        allg = []
+        for l_, g_, c_ in grid_cases(cube_model(n) if kind == 'cubes' else star_model(n)):
+            e_ = (sp.simplify(l_), g_)
+            if e_ not in [x[:2] for x in allg]: allg.append(e_ + (sp.simplify(sp.Rational(10 * g_ * g_, 4) + l_ ** 2),))
+        claim_g = [(sp.simplify(ex(x['layer'])), x['grid'], sp.nsimplify(x['radiusSquared'])) for x in c['grids']]
+        check(f'Golden ruler in the {kind} {n}: its grids list ({len(claim_g)}) is every 3 × 3 grid of edges on the axis, with r² = 10g²/4 + layer², the nearest first',
+              sorted(claim_g, key=lambda x: (x[0], x[1])) == sorted(allg, key=lambda x: (x[0], x[1])) and claim_g[0][0] == lay and claim_g[0][1] == g and all(sp.simplify(10 * g_ ** 2 / sp.Integer(4) + l_ ** 2 - r_) == 0 for l_, g_, r_ in claim_g))
+ruler_section()
+
 # ---- Kepler's nest: the solids from the outside in, the sphere ratios and the planets ----
 KP = D['kepler']
 ratios_ = [float(mn(ex(D['spheres'][k][0], a=1) / ex(D['spheres'][k][2], a=1))) for k in KP['order']]

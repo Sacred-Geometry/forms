@@ -545,7 +545,7 @@ function focusLayer() {
 }
 function renderSpheres() {
   sphGroup.clear();
-  if (nineSquareFit()) { $('#sphN').checked = S.sphN; renderNine(); return; }
+  if (nineSquareFit()) { $('#sphN').checked = S.sphN; $('#sphRuler').checked = S.sphRuler; document.querySelectorAll('[data-rl]').forEach((el) => { el.checked = S.rulerLines[el.dataset.rl]; el.disabled = !S.sphN || !S.sphRuler; }); renderNine(); return; }
   $('#spheres').setAttribute('aria-pressed', String(!NESTS[S.preset].fill && (S.sphR || S.sphM || S.sphI)));
   if (NESTS[S.preset].fill) { $('#sphOut').innerHTML = '<li>The sphere checker is for the nests. The fill models are about angles and counts.</li>'; $('#stSpheres').textContent = 'nests only'; invalidate(); return; }
   const out = [], L = focusLayer();
@@ -604,6 +604,58 @@ function nineGeom(c) {
   for (let i = -m; i <= m; i++) for (let j = -m; j <= m; j++) for (let k = -m; k <= m; k++) if (((i + j + k + m) % 2 + 2) % 2 === 0 && Math.abs(Math.hypot(i, j, k) * s - r) < 1e-9) P.push([i * s, j * s, k * s]);
   return { r, g, rText: c.radius, u: [s, 0, s], v: [s, 0, -s], layers, P };
 }
+// The golden ruler of the Nine Square page on a grid (data nineSquare.ruler). On that page the grid side is 2 and the ruler marks are ±1, ±√5, ±3;
+// on a grid of g edges a mark m sits m·g/2 edges from the grid's center. The same marks run on the two center lines, the two diagonals
+// (√2 times as far out) and the four inner grid lines, in the plane of the grid. Steps: φ² teal (√5 to 3), φ gold (1 to √5), 1 blue (−1 to 1).
+// Pure: returns the points and bars in model units; tools/check-solids.py checks the same positions against the model's lattice.
+const RULER_MARKS = [-3, -Math.sqrt(5), -1, 1, Math.sqrt(5), 3], RULER_STEPS = ['phi2', 'phi', 'one', 'phi', 'phi2'];
+function rulerGeom(G, y) {
+  const g = G.g / 2, at = (a, b) => add(add(mul(G.u, a * g), mul(G.v, b * g)), [0, y, 0]), bars = [], marks = [], seen = new Map();
+  const lines = [['axes', (L) => [L, 0]], ['axes', (L) => [0, L]], ['diagonals', (L) => [L, L]], ['diagonals', (L) => [L, -L]],
+    ['inner', (L) => [1, L]], ['inner', (L) => [-1, L]], ['inner', (L) => [L, 1]], ['inner', (L) => [L, -1]]];
+  for (const [kind, f] of lines) {
+    if (!S.rulerLines[kind]) continue;
+    for (let i = 0; i < 5; i++) bars.push({ kind, step: RULER_STEPS[i], a: at(...f(RULER_MARKS[i])), b: at(...f(RULER_MARKS[i + 1])) });
+    for (const m of RULER_MARKS) {
+      const q = f(m), key = q.map((x) => x.toFixed(6)).join(','); if (seen.has(key)) continue;
+      const mk = { p: at(...q), five: Math.abs(Math.abs(m) - Math.sqrt(5)) < 1e-12 }; seen.set(key, mk); marks.push(mk);
+    }
+  }
+  return { bars, marks, at };
+}
+function drawRuler(G, c) {   // the ruler on every grid of the case, in the sphere group
+  const R = dv('nineSquare.ruler'); if (!R) return;
+  const k = 0.02 * Math.max(1, G.r / 2), col = (s) => tone(R.colors[s][darkMode() ? 1 : 0]), ink = tone(darkMode() ? '#e4ebf7' : '#1f2f4d');
+  const flat = (color) => new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true });
+  G.layers.forEach((y, li) => {
+    const { bars, marks, at } = rulerGeom(G, y), W = { axes: 1.5, diagonals: 1.1, inner: 0.8 };
+    for (const s of ['phi2', 'phi', 'one']) for (const kind of ['inner', 'diagonals', 'axes']) {   // axes last, so they sit on top
+      const sel = bars.filter((b) => b.step === s && b.kind === kind); if (!sel.length) continue;
+      const m = new THREE.InstancedMesh(CYL, flat(col(s)), sel.length); strutMatrices(m, sel.map((b) => [b.a, b.b]), k * W[kind]); m.renderOrder = 7; sphGroup.add(m);
+    }
+    const small = marks.filter((x) => !x.five), five = marks.filter((x) => x.five);
+    const d1 = new THREE.InstancedMesh(BALL, flat(ink), small.length); ballMatrices(d1, small.map((x) => x.p), k * 1.7); d1.renderOrder = 8; sphGroup.add(d1);
+    const d2 = new THREE.InstancedMesh(BALL, flat(col('phi')), five.length); ballMatrices(d2, five.map((x) => x.p), k * 2.6); d2.renderOrder = 9; sphGroup.add(d2);
+    if (li === 0) for (const m of R.marks) {   // the marks along one center line, in edges from the center
+      const d = document.createElement('div'); d.className = 'tag gtag'; d.textContent = rulerMark(m, G.g); d.style.transform = 'translateY(' + (m === '√5' ? 15 : -15) + 'px)';   // staggered so the three never overlap
+      const o = new CSS2DObject(d); o.position.set(...at(exv(m), 0)); o.position.y += 0.07 * Math.max(1, G.r / 2); sphGroup.add(o);
+    }
+  });
+}
+const rulerMark = (m, g) => g === 2 ? m : (/^[−-]?1$/.test(m) ? m.replace('1', '1/2') : m + '/2');   // a ruler mark of the Nine Square page, in edges from the grid's center
+function rulerReadout(G, c) {
+  const R = dv('nineSquare.ruler'); if (!R) return '';
+  const g = G.g, unitW = c.model === 'cubes' ? 'edges' : 'small edges', sw = (s) => '<span class="rsw" style="background:' + tone(R.colors[s][darkMode() ? 1 : 0]) + '"></span>';
+  const cuts = R.cuts.map((k) => {
+    const L = exv(k.long) * g, Sh = exv(k.short) * g, whole = exv(k.to) - exv(k.from);
+    return '<br>' + esc(rulerMark(k.at, g)) + ' cuts ' + esc(rulerMark(k.from, g)) + ' … ' + esc(rulerMark(k.to, g)) + ': ' + esc(k.long) + ' ÷ ' + esc(k.short) + ' = <span class="num">' + fx(L, 4) + '</span> ÷ <span class="num">' + fx(Sh, 4) + '</span> ' + unitW + ' = <span class="num">' + fx(L / Sh, 6) + '</span> = Φ <span class="muted">(' + esc(k.work) + '; whole line ' + fx(whole * g / 2, 4) + ' ' + unitW + ')</span>';
+  }).join('');
+  const more = (c.grids || []).filter((x) => !(x.grid === g && Math.abs(exv(x.layer) - exv(c.layer || '0')) < 1e-9));
+  return '<li style="--c:' + NINE_C + '"><b>The golden ruler on each grid</b><br>Marks ' + R.marks.map((m) => '±' + esc(rulerMark(m, g))).join(', ') + ' ' + unitW + ' from the grid\'s center, on its two center lines, two diagonals and four inner grid lines (the diagonal\'s marks are √2 times as far out, so its √5 mark is where the diagonal meets the circle). Steps: ' + sw('phi2') + ' φ² = <span class="num">' + fx(g * phi * phi, 4) + '</span> ' + sw('phi') + ' φ = <span class="num">' + fx(g * phi, 4) + '</span> ' + sw('one') + ' 1 = <span class="num">' + fx(g, 4) + '</span> ' + unitW + ' (a grid square is ' + g + ' ' + (g === 1 ? esc(unitW.replace(/s$/, '')) : unitW) + '; the diagonal\'s steps are √2 times these). The ruler is symmetric about the center, so only the right-hand half is listed; the left is its mirror image.</li>'
+    + '<li style="--c:' + NINE_C + '"><b>The golden cuts on it</b>' + cuts + '<br><span class="muted">Each cut holds on every line of the ruler; on a diagonal both pieces are √2 times as long.</span></li>'
+    + '<li style="--c:' + NINE_C + '"><b>The sphere</b><br>' + esc(R.sphere) + (c.model === 'cubes' && c.radius === '√11/2' ? ' So the √11/2 sphere of the cubes carries no golden cut of its own.' : '') + '</li>'
+    + (more.length ? '<li style="--c:' + NINE_C + '"><b>More 3 × 3 grids in this model</b><br>' + more.map((x) => (x.grid === 2 ? '2 × 2 blocks' : 'edges') + ', ' + esc(x.layer) + ' from the center, sphere r² = ' + esc(x.radiusSquared)).join('; ') + '. The same ruler fits each (the page draws the grid nearest the center).</li>' : '');
+}
 function renderNine() {
   sphGroup.clear();
   const c = nineSquareFit(), G = nineGeom(c), r = G.r, rc = G.g * Math.sqrt(10) / 2;
@@ -619,6 +671,7 @@ function renderNine() {
       const ring = new THREE.Mesh(new THREE.TorusGeometry(rc, 0.024 * Math.max(1, r / 2), 8, 160), new THREE.MeshStandardMaterial({ color: NINE_C, emissive: '#4a1a7a', emissiveIntensity: 0.5, metalness: 0.3, roughness: 0.35 }));
       ring.rotation.x = Math.PI / 2; ring.position.y = y; sphGroup.add(ring);
     }
+    if (S.sphRuler) drawRuler(G, c);
     const unitW = c.model === 'cubes' ? 'edges' : 'small edges', size = c.model === 'cubes' ? c.n + '×' + c.n + '×' + c.n + ' cubes' : 'star tetrahedron of edge ' + c.f;
     const circ = '<a href="' + NINE_URL + '" target="_blank" rel="noopener">Nine Square</a>\'s circle x² + y² = 10 (' + (G.g === 2 ? 'grid side 2, as on that page: each square of the 3 × 3 grid is a block of 2 × 2 ' + unitW + ', so the circle is x² + y² = 10 itself, radius √10' : 'grid side 2 there, 1 here, so its radius is √10/2') + ')';
     const where = c.model === 'cubes'
@@ -629,6 +682,7 @@ function renderNine() {
     $('#sphOut').innerHTML = '<li style="--c:' + NINE_C + '"><b>The Nine Square sphere</b><br>r = ' + esc(G.rText) + ' ' + unitW + ' ≈ <span class="num">' + fx(r, 4) + '</span> · largest miss <span class="num">' + missT(miss) + '</span></li>'
       + '<li style="--c:' + NINE_C + '"><b>The circle on each grid</b><br>' + where + '</li>'
       + '<li style="--c:' + NINE_C + '"><b>In 3D</b><br>In the ' + esc(size) + ' it passes through ' + esc(c.on || G.P.length + ' corners') + '.' + (c.model === 'cubes' && G.layers.length > 1 ? ' No sphere about the center can be √10/2 and meet corners here, because the center is the middle of a cube, not a point of a grid.' : '') + '</li>'
+      + (S.sphRuler ? rulerReadout(G, c) : '')
       + '<li style="--c:' + NINE_C + '"><b>Other sizes</b><br>' + esc(nineSizes()) + '</li>';
     $('#stSpheres').textContent = 'Nine Square';
   } else {
@@ -657,7 +711,7 @@ function renderKepler() {
 }
 
 // ---------- state ----------
-const S = { preset: 'golden', meas: 'icosa', pSize: 100, pDia: 2, sub: { 'two-paths': 'both', duals: 'dodeca', 'five-tetrahedra': 'five', 'golden-rectangles': 'icosa', 'tet-icosa': 'regular', 'fill-cubes': '3', 'fill-tetra': '2', 'fill-dodeca': 'ring', 'fill-icosa': 'ring' }, pull: false, cstruts: false, calone: false, tet: 'one', inner: false, outer: 0, style: 'struts', i: -1, steps: [], playing: false, cuts: false, dimPast: true, sphR: false, sphM: false, sphI: false, sphN: true, sphSel: 'auto', view: 'free', gold: null, goldCut: 0 };
+const S = { preset: 'golden', meas: 'icosa', pSize: 100, pDia: 2, sub: { 'two-paths': 'both', duals: 'dodeca', 'five-tetrahedra': 'five', 'golden-rectangles': 'icosa', 'tet-icosa': 'regular', 'fill-cubes': '3', 'fill-tetra': '2', 'fill-dodeca': 'ring', 'fill-icosa': 'ring' }, pull: false, cstruts: false, calone: false, tet: 'one', inner: false, outer: 0, style: 'struts', i: -1, steps: [], playing: false, cuts: false, dimPast: true, sphR: false, sphM: false, sphI: false, sphN: true, sphRuler: true, rulerLines: { axes: true, diagonals: true, inner: true }, sphSel: 'auto', view: 'free', gold: null, goldCut: 0 };
 
 // golden cuts show at step 2 by themselves, or everywhere once switched on under Look
 const cutsOn = () => S.cutsTouched ? S.cuts : (S.preset === 'golden' && S.i >= 0 && S.steps[S.i] && S.steps[S.i].key === 'oct');
@@ -952,7 +1006,7 @@ function renderSphereSelect() {
   $('#sphSolid').value = S.sphSel;
   const nine = !!nineSquareFit();
   $('#sec-spheres').hidden = S.preset === 'kepler' || (!!NESTS[S.preset].fill && !nine);
-  $('#sphSolidRow').hidden = nine; $('#sphNRow').hidden = !nine; document.querySelectorAll('.sphTri').forEach((el) => { el.hidden = nine; });
+  $('#sphSolidRow').hidden = nine; $('#sphNRow').hidden = !nine; $('#sphRulerRow').hidden = !nine; $('#sphRulerLines').hidden = !nine; document.querySelectorAll('.sphTri').forEach((el) => { el.hidden = nine; });
 }
 function pickSphereSolid(key) {
   const L = LAYERS.get(key);
@@ -1529,11 +1583,13 @@ document.querySelectorAll('#views button').forEach((b) => b.onclick = () => setV
 $('#style').onchange = (e) => { setStyle(e.target.value); setHash(); }; $('#style2').onchange = (e) => { setStyle(e.target.value); setHash(); };
 $('#spinSpeed').onchange = (e) => V.setSpinSpeed(e.target.value);
 $('#sphN').onchange = (e) => { S.sphN = e.target.checked; renderSpheres(); };
+$('#sphRuler').onchange = (e) => { S.sphRuler = e.target.checked; renderSpheres(); };
+document.querySelectorAll('[data-rl]').forEach((el) => el.onchange = () => { S.rulerLines[el.dataset.rl] = el.checked; renderSpheres(); });
 $('#spheres').onclick = () => { if (nineSquareFit()) { S.sphN = !S.sphN; $('#sphN').checked = S.sphN; renderSpheres(); return; } const on = !(S.sphR || S.sphI); S.sphR = S.sphI = on; if (!on) S.sphM = false; $('#sphR').checked = $('#sphI').checked = on; $('#sphM').checked = S.sphM; $('#spheres').setAttribute('aria-pressed', String(on)); renderSpheres(); };
 ['sphR', 'sphM', 'sphI'].forEach((id) => $('#' + id).onchange = (e) => { S[id] = e.target.checked; $('#spheres').setAttribute('aria-pressed', String(S.sphR || S.sphM || S.sphI)); renderSpheres(); });
 $('#sphSolid').onchange = (e) => pickSphereSolid(e.target.value);
 $('#cuts').onchange = (e) => { S.cuts = e.target.checked; S.cutsTouched = true; applyVisibility(); };
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { applyVisibility(); if (S.gold) drawGold(); renderTour(); });   // the line colors follow the scheme (tone)
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { applyVisibility(); if (S.gold) drawGold(); if (nineSquareFit() && S.sphN) renderNine(); renderTour(); });   // the line colors follow the scheme (tone)
 $('#dimPast').onchange = (e) => { S.dimPast = e.target.checked; applyVisibility(); };
 $('#inner').onchange = (e) => { S.inner = e.target.checked; rebuild(); setHash(); };
 function applyUnitLabels() { $('#unitLine').textContent = UNITS[S.meas].line; $('#stUnit').textContent = UNITS[S.meas].short + ' = 1'; $('#unitSel').value = S.meas; }

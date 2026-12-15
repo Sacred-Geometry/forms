@@ -19,7 +19,7 @@
 <meta name="twitter:image" content="https://sacred-geometry.github.io/forms/platonic-solids/og-image.png?v=1">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../css/viewer3d.css?v=4">
-<link rel="stylesheet" href="../css/platonic-solids.css?v=6">
+<link rel="stylesheet" href="../css/platonic-solids.css?v=7">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" crossorigin>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js" crossorigin>
@@ -84,6 +84,12 @@
     <details class="sec" id="sec-spheres"><summary>Sphere checker <span id="stSpheres"></span></summary><div class="secBody">
       <div class="field" id="sphSolidRow"><span>Solid</span><select id="sphSolid"></select></div>
       <label class="tog" id="sphNRow" hidden><input type="checkbox" id="sphN"> The Nine Square sphere and circles</label>
+      <label class="tog" id="sphRulerRow" hidden><input type="checkbox" id="sphRuler" checked> The golden ruler: marks and cuts on each grid</label>
+      <div class="chips" id="sphRulerLines" role="group" aria-label="Lines that carry the ruler" hidden>
+        <label class="tog"><input type="checkbox" data-rl="axes" checked> Center lines</label>
+        <label class="tog"><input type="checkbox" data-rl="diagonals" checked> Diagonals</label>
+        <label class="tog"><input type="checkbox" data-rl="inner" checked> Inner grid lines</label>
+      </div>
       <label class="tog sphTri"><input type="checkbox" id="sphR"> Outside: through the corners (circumsphere)</label>
       <label class="tog sphTri"><input type="checkbox" id="sphM"> Middle: touching the edges (midsphere)</label>
       <label class="tog sphTri"><input type="checkbox" id="sphI"> Inside: touching the faces (insphere)</label>
@@ -129,6 +135,6 @@
 setTimeout(function(){ if(!window.__psReady){ var m=document.getElementById('loadMsg'); if(m) m.textContent='Still loading. The viewer needs WebGL and access to cdn.jsdelivr.net.'; } }, 15000);
 setTimeout(function(){ if(!window.__psReady){ var n=document.getElementById('noGL'); if(n) n.hidden=false; } }, 30000);
 </script>
-<script type="module" src="../js/platonic-solids.js?v=12"></script>
+<script type="module" src="../js/platonic-solids.js?v=13"></script>
 </body>
 </html>
