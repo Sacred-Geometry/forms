@@ -2,6 +2,12 @@
 
 Updated 14 Dec 2026, after S18 (contrast, I30). PR [forms#11](https://github.com/Sacred-Geometry/forms/pull/11) is a draft into `main`, not merged.
 
+## Cuboctahedron struts and alone (15 Dec 2026)
+- **Struts to the center** (layer `ctrStruts`, hash `cstruts=1`, state `S.cstruts`): twelve struts from the center to the vector equilibrium's corners, each as long as an edge (each corner is 1 from the center). Also a switch in the Layers list.
+- **Cuboctahedron alone** (hash `calone=1`, state `S.calone`, `aloneOn()`): holds back every other layer and shows the cuboctahedron with its explanation (Archimedean, not Platonic or regular). Its layer switches are disabled while it is on. Both buttons sit in the Center point group, even edges only.
+- Not written: "made from joining star tetrahedra". A star tetrahedron is 3 octahedra in volume and the cuboctahedron of the same edge is 5, so it cannot be built from whole stars; the text says eight tetrahedra and six half-octahedra meet at the center instead.
+- Page script `?v=12`. `validate` and `check-nets` pass.
+
 ## Fixes after review (15 Dec 2026)
 - **Blank model in the Golden tab (fixed).** A Golden row whose line runs through the center (`icosahedra-diameter`, `dodecahedra-diameter`, the sphere and face rows that look along a diameter) gave `goldView` a zero midpoint; `unit(0)` was NaN, the camera went to NaN and the model vanished until a refresh. `goldView` now leans toward the midpoint only when it is not at the center; the shared `fitTo` (`js/viewer3d.js`, `?v=4`) also refuses a NaN or zero direction. `tools/smoke.mjs` has a new "golden rows" step: every row and every cut must leave the camera finite (it fails on the old code).
 - **Golden rectangles, "With the dodecahedron".** Kept, and now it says something: six of the dodecahedron's edges lie in the three rectangles' planes, parallel to a long side and the same length (layer `rectEdges`, gold, drawn thicker than the purple struts); the text says the icosahedron's corners are not the dodecahedron's.

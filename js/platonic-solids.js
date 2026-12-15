@@ -343,7 +343,9 @@ function buildTetraStack(f) {
     for (let a = 0; a < 12; a++) for (let b = a + 1; b < 12; b++) for (let c = b + 1; c < 12; c++) if (nb(a, b) && nb(b, c) && nb(a, c)) veT.push([a, b, c].map((u) => sc(pts[u])));
     for (let k = 0; k < 3; k++) for (const sg of [-1, 1]) { const q = pts.filter((p) => p[k] === sg).map(sc); if (q.length === 4) veT.push([q[0], q[1], q[2]], [q[0], q[1], q[3]]); }   // a square face: its four points, split along the diagonal q0 to q1 (the points come in that order)
   }
-  makeLayer({ key: 'ctr', label: F.odd ? 'Center: a regular octahedron' : 'Center: a vector equilibrium, a cuboctahedron (not a Platonic solid)', color: '#f2c14e', edgeText: 'edge 1', segs: edges, jointsPts: F.odd ? [] : [[0, 0, 0]], tris: F.odd ? octT : veT, R, rad: rad * 1.9, faceOpacity: pull ? 0.3 : 0.5, showFaces: pull, tags: [{ text: F.odd ? 'center space: a regular octahedron' : 'center point: the vector equilibrium, a cuboctahedron (not a Platonic solid)', pos: [0, 0, 0], pin: true }] });
+  // the twelve struts from the center to the cuboctahedron's corners: each corner is one edge (1) from the center, so each strut is as long as an edge. Off until S.cstruts (its layer switch).
+  if (!F.odd) { const ls = makeLayer({ key: 'ctrStruts', label: 'Struts to the center', color: COL.dodeca, edgeText: 'each 1', segs: c3.map((p) => [[0, 0, 0], sc(p)]), jointsPts: [], tris: [], R: aloneOn() ? 1.3 : R, rad: rad * 1.6 }); ls.userHidden = !S.cstruts; }
+  makeLayer({ key: 'ctr', label: F.odd ? 'Center: a regular octahedron' : 'Center: a vector equilibrium, a cuboctahedron (not a Platonic solid)', color: '#f2c14e', edgeText: 'edge 1', segs: edges, jointsPts: F.odd ? [] : [[0, 0, 0]], tris: F.odd ? octT : veT, R: aloneOn() ? 1.3 : R, rad: rad * 1.9, faceOpacity: pull ? 0.3 : 0.5, showFaces: pull || aloneOn(), tags: [{ text: F.odd ? 'center space: a regular octahedron' : 'center point: the vector equilibrium, a cuboctahedron (not a Platonic solid)', pos: [0, 0, 0], pin: true }] });
 }
 
 // Dodecahedra: twelve around one, and the gaps that stop it
@@ -655,14 +657,17 @@ function renderKepler() {
 }
 
 // ---------- state ----------
-const S = { preset: 'golden', meas: 'icosa', pSize: 100, pDia: 2, sub: { 'two-paths': 'both', duals: 'dodeca', 'five-tetrahedra': 'five', 'golden-rectangles': 'icosa', 'tet-icosa': 'regular', 'fill-cubes': '3', 'fill-tetra': '2', 'fill-dodeca': 'ring', 'fill-icosa': 'ring' }, pull: false, tet: 'one', inner: false, outer: 0, style: 'struts', i: -1, steps: [], playing: false, cuts: false, dimPast: true, sphR: false, sphM: false, sphI: false, sphN: true, sphSel: 'auto', view: 'free', gold: null, goldCut: 0 };
+const S = { preset: 'golden', meas: 'icosa', pSize: 100, pDia: 2, sub: { 'two-paths': 'both', duals: 'dodeca', 'five-tetrahedra': 'five', 'golden-rectangles': 'icosa', 'tet-icosa': 'regular', 'fill-cubes': '3', 'fill-tetra': '2', 'fill-dodeca': 'ring', 'fill-icosa': 'ring' }, pull: false, cstruts: false, calone: false, tet: 'one', inner: false, outer: 0, style: 'struts', i: -1, steps: [], playing: false, cuts: false, dimPast: true, sphR: false, sphM: false, sphI: false, sphN: true, sphSel: 'auto', view: 'free', gold: null, goldCut: 0 };
 
 // golden cuts show at step 2 by themselves, or everywhere once switched on under Look
 const cutsOn = () => S.cutsTouched ? S.cuts : (S.preset === 'golden' && S.i >= 0 && S.steps[S.i] && S.steps[S.i].key === 'oct');
+// "Cuboctahedron alone" (even edges of the star-tetrahedron fill only): every other layer is held back, the vector equilibrium and its struts stay
+const aloneOn = () => !!S.calone && S.preset === 'fill-tetra' && !((+S.sub['fill-tetra'] / 2) % 2);
+const aloneHides = (L) => aloneOn() && L.key !== 'ctr' && L.key !== 'ctrStruts';
 function applyVisibility() {
   const steps = S.steps, cur = S.i;
   for (const L of LAYERS.values()) {
-    if (S.preset !== 'golden') { L.state = S.gold && !L.overlay ? 'dim' : 'on'; L.g.visible = L.overlay ? !!(L.showWhen && L.showWhen()) : !L.userHidden; continue; }
+    if (S.preset !== 'golden') { L.state = S.gold && !L.overlay ? 'dim' : 'on'; L.g.visible = L.overlay ? !!(L.showWhen && L.showWhen()) : !L.userHidden && !aloneHides(L); continue; }
     if (L.overlay) { L.g.visible = !!(L.showWhen && L.showWhen()); L.state = 'on'; continue; }
     const idx = steps.findIndex((s) => s.key === L.key || (L.key === 'tetB' && s.key === 'tet'));
     const inTour = cur < 0 || idx <= cur;
@@ -721,6 +726,8 @@ let CARD_OPTS = '';
 function bindOpts(root) {
   root.querySelectorAll('[data-sub]').forEach((b) => b.onclick = () => { const [k, v] = b.dataset.sub.split(':'); S.sub[k] = v; setPreset(k, true); });
   root.querySelectorAll('[data-pull]').forEach((b) => b.onclick = () => { S.pull = b.dataset.pull === '1'; if (S.pull && (+S.sub['fill-tetra'] / 2) % 2) S.sub['fill-tetra'] = '4'; setPreset(S.preset, true); });   // from an edge with an octahedron at the center, go to the first with a vector equilibrium
+  root.querySelectorAll('[data-cstruts]').forEach((b) => b.onclick = () => { S.cstruts = b.dataset.cstruts === '1'; setPreset(S.preset, true); });
+  root.querySelectorAll('[data-calone]').forEach((b) => b.onclick = () => { S.calone = b.dataset.calone === '1'; setPreset(S.preset, true); });
   root.querySelectorAll('[data-tet]').forEach((b) => b.onclick = () => { S.tet = b.dataset.tet; rebuild(); setHash(); });
 }
 function syncNestOpts() {
@@ -771,9 +778,11 @@ function presetCard(name) {
     const f = +sv, T = tetraFacts(f), ed = (v) => [v, 'edge ' + v];
     const tf = dvf('starTetrahedra.f');
     extra = rows(name, [['Center space: a regular octahedron', tf.filter((v) => (v / 2) % 2).map(ed)]]) + '<div class="chiplab">Center point: a vector equilibrium</div>' + chips(name, tf.filter((v) => !((v / 2) % 2)).map(ed))
-      + '<div class="chips" role="group"><button data-pull="' + (!T.odd && S.pull ? 0 : 1) + '" aria-pressed="' + (!T.odd && !!S.pull) + '">Pull back to see the cuboctahedron</button></div>';
+      + '<div class="chips" role="group"><button data-pull="' + (!T.odd && S.pull ? 0 : 1) + '" aria-pressed="' + (!T.odd && !!S.pull) + '">Pull back to see the cuboctahedron</button></div>'
+      + (T.odd ? '' : '<div class="chips" role="group"><button data-cstruts="' + (S.cstruts ? 0 : 1) + '" aria-pressed="' + !!S.cstruts + '">Struts to the center</button><button data-calone="' + (S.calone ? 0 : 1) + '" aria-pressed="' + !!S.calone + '">Cuboctahedron alone</button></div>');
     val = 'edge ' + f + ' · ' + T.vol + ' small tetrahedra';
-    body = 'Two tetrahedra of edge ' + f + ' interlaced make a star tetrahedron. Its eight points are tetrahedra of edge ' + f / 2 + ', ' + (f === 2 ? 'one small tetrahedron each' : 'worth ' + Math.pow(f / 2, 3) + ' small ones each') + ', ' + T.vol + ' in all; the octahedron where the two cross sits between them. ' + (T.odd ? 'The center of the whole falls in the middle of a regular octahedron: a space. This is the series ' + serTxt('odd') + ' and on (edge ' + serF('odd') + ' …).' : 'The center of the whole falls on a lattice point: its twelve nearest neighbors make a cuboctahedron, Buckminster Fuller\'s vector equilibrium, eight tetrahedra and six half-octahedra meeting at the point. It is not a Platonic solid (it has two kinds of face, 8 triangles and 6 squares; it is one of the Archimedean solids), so it is not one of the five. ' + (S.pull ? 'The eight points are pulled back along their corner directions: the octahedron where the two tetrahedra cross stands clear, and the vector equilibrium inside it has its twelve corners at the midpoints of that octahedron\'s edges. ' : 'Pull the points back to see it inside the octahedron where the two tetrahedra cross. ') + 'This is the series ' + serTxt('even') + ' and on (edge ' + serF('even') + ' …).');
+    body = 'Two tetrahedra of edge ' + f + ' interlaced make a star tetrahedron. Its eight points are tetrahedra of edge ' + f / 2 + ', ' + (f === 2 ? 'one small tetrahedron each' : 'worth ' + Math.pow(f / 2, 3) + ' small ones each') + ', ' + T.vol + ' in all; the octahedron where the two cross sits between them. ' + (T.odd ? 'The center of the whole falls in the middle of a regular octahedron: a space. This is the series ' + serTxt('odd') + ' and on (edge ' + serF('odd') + ' …).' : 'The center of the whole falls on a lattice point: its twelve nearest neighbors make a cuboctahedron, Buckminster Fuller\'s vector equilibrium, eight tetrahedra and six half-octahedra meeting at the point. It is not a Platonic solid (it has two kinds of face, 8 triangles and 6 squares; it is one of the Archimedean solids), so it is not one of the five. ' + (S.pull ? 'The eight points are pulled back along their corner directions: the octahedron where the two tetrahedra cross stands clear, and the vector equilibrium inside it has its twelve corners at the midpoints of that octahedron\'s edges. ' : 'Pull the points back to see it inside the octahedron where the two tetrahedra cross. ') + (S.cstruts ? 'The twelve purple struts run from the center to its corners, each as long as an edge. ' : '') + 'This is the series ' + serTxt('even') + ' and on (edge ' + serF('even') + ' …).');
+    if (aloneOn()) body = 'The cuboctahedron on its own, Buckminster Fuller\'s vector equilibrium. It is Archimedean: one of the thirteen Archimedean solids, convex, with regular faces of more than one kind, alike at every corner. It has 12 corners, 8 triangles and 6 squares, and every edge is the same length' + (S.cstruts ? ', the same as each purple strut to the center' : '') + '. It is not Platonic and not regular: the five Platonic solids have one kind of face with the same number at every corner, and this one has two kinds of face. In the star fill it is the shape where eight tetrahedra and six half-octahedra meet at the center.';
     tail = li(['One tetrahedron of edge ' + f + ': ' + T.vol + ' = ' + nT(T.T) + ' + ' + nO(T.O) + ', each octahedron worth 4 tetrahedra', 'The star: ' + T.star + ' in all, the eight points (' + T.vol + ') and the shared octahedron of edge ' + f / 2 + ' (' + T.vol / 2 + ': ' + nT(T.Tc) + ' + ' + nO(T.Oc) + ')', 'Lengths here are in small-tetrahedron edges, not the unit chosen under Explore']) + '<p class="fine">Tetrahedra alone do not fill space, and neither do octahedra; together they do.</p>';
   }
   if (name === 'fill-dodeca') {
@@ -849,6 +858,7 @@ function hashParams() {
   if (S.preset === 'golden') { if (S.outer) p.push('out=' + S.outer); if (S.inner) p.push('in=1'); if (S.tet !== 'one') p.push('tet=' + S.tet); }
   else if (S.sub[S.preset] !== undefined && S.sub[S.preset] !== SUB_DEFAULT[S.preset]) p.push('opt=' + S.sub[S.preset]);
   if (S.preset === 'fill-tetra' && S.pull && (+S.sub['fill-tetra'] / 2) % 2 === 0) p.push('pull=1');
+  if (S.preset === 'fill-tetra' && (+S.sub['fill-tetra'] / 2) % 2 === 0) { if (S.cstruts) p.push('cstruts=1'); if (S.calone) p.push('calone=1'); }
   return p;
 }
 function setHash(route) {
@@ -869,6 +879,8 @@ function applyParams(parts) {   // settings from the hash; a value that is not v
   if (q.in !== undefined && (q.in === '1') !== S.inner) { S.inner = q.in === '1'; $('#inner').checked = S.inner; dirty = true; }
   if (q.pull !== undefined && (q.pull === '1') !== S.pull) { S.pull = q.pull === '1'; dirty = true; }
   if (q.tet && ['one', 'star', 'eight'].includes(q.tet) && q.tet !== S.tet) { S.tet = q.tet; dirty = true; }
+  if (q.cstruts !== undefined && (q.cstruts === '1') !== S.cstruts) { S.cstruts = q.cstruts === '1'; dirty = true; }
+  if (q.calone !== undefined && (q.calone === '1') !== S.calone) { S.calone = q.calone === '1'; dirty = true; }
   return { dirty, opt: q.opt };
 }
 function fromHash() {
@@ -923,8 +935,8 @@ function renderNests() {
 }
 function renderLayersList() {
   const list = [...LAYERS.values()].filter((L) => !L.overlay && L.key !== 'tetB');
-  $('#layers').innerHTML = list.map((L) => '<label class="tog"><input type="checkbox" data-l="' + L.key + '" ' + (L.userHidden ? '' : 'checked') + '>' + sw(L.color) + '<span>' + esc(L.label) + '</span><small>' + (L.edgeText ? esc((L.stell ? 'spikes ' : '') + L.edgeText) : '') + '</small></label>').join('');
-  $('#layers').querySelectorAll('input').forEach((c) => c.onchange = () => { const L = LAYERS.get(c.dataset.l); L.userHidden = !c.checked; const B = LAYERS.get('tetB'); if (c.dataset.l === 'tet' && B) B.userHidden = L.userHidden; applyVisibility(); });
+  $('#layers').innerHTML = list.map((L) => '<label class="tog"><input type="checkbox" data-l="' + L.key + '" ' + (L.userHidden || aloneHides(L) ? '' : 'checked') + (aloneHides(L) ? ' disabled' : '') + '>' + sw(L.color) + '<span>' + esc(L.label) + '</span><small>' + (L.edgeText ? esc((L.stell ? 'spikes ' : '') + L.edgeText) : '') + '</small></label>').join('');
+  $('#layers').querySelectorAll('input').forEach((c) => c.onchange = () => { const L = LAYERS.get(c.dataset.l); L.userHidden = !c.checked; if (c.dataset.l === 'ctrStruts') S.cstruts = c.checked; const B = LAYERS.get('tetB'); if (c.dataset.l === 'tet' && B) B.userHidden = L.userHidden; applyVisibility(); });
   $('#stLayers').textContent = list.filter((L) => L.g.visible).length + ' of ' + list.length + ' shown';
 }
 function renderSphereSelect() {
