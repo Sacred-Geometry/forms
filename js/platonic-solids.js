@@ -545,7 +545,7 @@ function focusLayer() {
 }
 function renderSpheres() {
   sphGroup.clear();
-  if (nineSquareFit()) { $('#sphN').checked = S.sphN; $('#sphRuler').checked = S.sphRuler; document.querySelectorAll('[data-rl]').forEach((el) => { el.checked = S.rulerLines[el.dataset.rl]; el.disabled = !S.sphN || !S.sphRuler; }); renderNine(); return; }
+  if (nineSquareFit()) { $('#sphN').checked = S.sphN; $('#sphRuler').checked = S.sphRuler; $('#sphRulerSteps').checked = S.rulerSteps; $('#sphRulerSteps').disabled = !S.sphN || !S.sphRuler; document.querySelectorAll('[data-rl]').forEach((el) => { el.checked = S.rulerLines[el.dataset.rl]; el.disabled = !S.sphN || !S.sphRuler; }); renderNine(); return; }
   $('#spheres').setAttribute('aria-pressed', String(!NESTS[S.preset].fill && (S.sphR || S.sphM || S.sphI)));
   if (NESTS[S.preset].fill) { $('#sphOut').innerHTML = '<li>The sphere checker is for the nests. The fill models are about angles and counts.</li>'; $('#stSpheres').textContent = 'nests only'; invalidate(); return; }
   const out = [], L = focusLayer();
@@ -640,6 +640,11 @@ function drawRuler(G, c) {   // the ruler on every grid of the case, in the sphe
       const d = document.createElement('div'); d.className = 'tag gtag'; d.textContent = rulerMark(m, G.g); d.style.transform = 'translateY(' + (m === '√5' ? 15 : -15) + 'px)';   // staggered so the three never overlap
       const o = new CSS2DObject(d); o.position.set(...at(exv(m), 0)); o.position.y += 0.07 * Math.max(1, G.r / 2); sphGroup.add(o);
     }
+    if (li === 0 && S.rulerSteps) for (const [txt, x, st] of [['1', 0, 'one'], ['φ', (1 + Math.sqrt(5)) / 2, 'phi'], ['φ²', (3 + Math.sqrt(5)) / 2, 'phi2']]) {   // the step between marks, in grid squares: 1, φ, φ² (each Φ times the last)
+      const d = document.createElement('div'); d.className = 'tag gtag'; d.textContent = txt; d.style.transform = 'translateY(34px)'; d.style.borderColor = col(st);
+      d.title = 'step ' + txt + ' (in grid squares of the Nine Square page)';
+      const o = new CSS2DObject(d); o.position.set(...at(x, 0)); o.position.y += 0.07 * Math.max(1, G.r / 2); sphGroup.add(o);
+    }
   });
 }
 const rulerMark = (m, g) => g === 2 ? m : (/^[−-]?1$/.test(m) ? m.replace('1', '1/2') : m + '/2');   // a ruler mark of the Nine Square page, in edges from the grid's center
@@ -711,7 +716,7 @@ function renderKepler() {
 }
 
 // ---------- state ----------
-const S = { preset: 'golden', meas: 'icosa', pSize: 100, pDia: 2, sub: { 'two-paths': 'both', duals: 'dodeca', 'five-tetrahedra': 'five', 'golden-rectangles': 'icosa', 'tet-icosa': 'regular', 'fill-cubes': '3', 'fill-tetra': '2', 'fill-dodeca': 'ring', 'fill-icosa': 'ring' }, pull: false, cstruts: false, calone: false, tet: 'one', inner: false, outer: 0, style: 'struts', i: -1, steps: [], playing: false, cuts: false, dimPast: true, sphR: false, sphM: false, sphI: false, sphN: true, sphRuler: true, rulerLines: { axes: true, diagonals: true, inner: true }, sphSel: 'auto', view: 'free', gold: null, goldCut: 0 };
+const S = { preset: 'golden', meas: 'icosa', pSize: 100, pDia: 2, sub: { 'two-paths': 'both', duals: 'dodeca', 'five-tetrahedra': 'five', 'golden-rectangles': 'icosa', 'tet-icosa': 'regular', 'fill-cubes': '3', 'fill-tetra': '2', 'fill-dodeca': 'ring', 'fill-icosa': 'ring' }, pull: false, cstruts: false, calone: false, tet: 'one', inner: false, outer: 0, style: 'struts', i: -1, steps: [], playing: false, cuts: false, dimPast: true, sphR: false, sphM: false, sphI: false, sphN: true, sphRuler: true, rulerLines: { axes: true, diagonals: true, inner: true }, rulerSteps: true, sphSel: 'auto', view: 'free', gold: null, goldCut: 0 };
 
 // golden cuts show at step 2 by themselves, or everywhere once switched on under Look
 const cutsOn = () => S.cutsTouched ? S.cuts : (S.preset === 'golden' && S.i >= 0 && S.steps[S.i] && S.steps[S.i].key === 'oct');
@@ -1584,6 +1589,7 @@ $('#style').onchange = (e) => { setStyle(e.target.value); setHash(); }; $('#styl
 $('#spinSpeed').onchange = (e) => V.setSpinSpeed(e.target.value);
 $('#sphN').onchange = (e) => { S.sphN = e.target.checked; renderSpheres(); };
 $('#sphRuler').onchange = (e) => { S.sphRuler = e.target.checked; renderSpheres(); };
+$('#sphRulerSteps').onchange = (e) => { S.rulerSteps = e.target.checked; renderSpheres(); };
 document.querySelectorAll('[data-rl]').forEach((el) => el.onchange = () => { S.rulerLines[el.dataset.rl] = el.checked; renderSpheres(); });
 $('#spheres').onclick = () => { if (nineSquareFit()) { S.sphN = !S.sphN; $('#sphN').checked = S.sphN; renderSpheres(); return; } const on = !(S.sphR || S.sphI); S.sphR = S.sphI = on; if (!on) S.sphM = false; $('#sphR').checked = $('#sphI').checked = on; $('#sphM').checked = S.sphM; $('#spheres').setAttribute('aria-pressed', String(on)); renderSpheres(); };
 ['sphR', 'sphM', 'sphI'].forEach((id) => $('#' + id).onchange = (e) => { S[id] = e.target.checked; $('#spheres').setAttribute('aria-pressed', String(S.sphR || S.sphM || S.sphI)); renderSpheres(); });

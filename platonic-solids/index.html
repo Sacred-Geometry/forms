@@ -89,6 +89,7 @@
         <label class="tog"><input type="checkbox" data-rl="axes" checked> Center lines</label>
         <label class="tog"><input type="checkbox" data-rl="diagonals" checked> Diagonals</label>
         <label class="tog"><input type="checkbox" data-rl="inner" checked> Inner grid lines</label>
+        <label class="tog"><input type="checkbox" id="sphRulerSteps" checked> Step labels (1, φ, φ²)</label>
       </div>
       <label class="tog sphTri"><input type="checkbox" id="sphR"> Outside: through the corners (circumsphere)</label>
       <label class="tog sphTri"><input type="checkbox" id="sphM"> Middle: touching the edges (midsphere)</label>
@@ -135,6 +136,6 @@
 setTimeout(function(){ if(!window.__psReady){ var m=document.getElementById('loadMsg'); if(m) m.textContent='Still loading. The viewer needs WebGL and access to cdn.jsdelivr.net.'; } }, 15000);
 setTimeout(function(){ if(!window.__psReady){ var n=document.getElementById('noGL'); if(n) n.hidden=false; } }, 30000);
 </script>
-<script type="module" src="../js/platonic-solids.js?v=13"></script>
+<script type="module" src="../js/platonic-solids.js?v=14"></script>
 </body>
 </html>
