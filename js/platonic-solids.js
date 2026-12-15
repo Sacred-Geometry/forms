@@ -1,6 +1,6 @@
 // platonic-solids.js · the Platonic Solids page: the golden nest, the other nests, the sphere checker, numbers and nets.
 // The viewer and shell come from viewer3d.js, the pure geometry and exact text from polyhedra.js, the numbers from data/platonic-solids.json.
-import { createViewer, bindShell, toast, loaded, CSS2DObject, THREE } from './viewer3d.js?v=5';
+import { createViewer, bindShell, toast, loaded, CSS2DObject, THREE } from './viewer3d.js?v=6';
 import { colorField, normHex } from './color-picker.js?v=1';
 import { PHI, phi, S2, S3, S5, DEG, KAPPA, SUP, pw, fx, add, sub, mul, dot, cross, len, dist, unit, uniq, cyc, sgn, rot, mono, monoV, sym, ident, exactNum,
   SOLID_NAME, SOLID_S0, EX, P3, BASE, solidOf, scaled, spikes, S0, SPHERE_FACTORS, contactSets } from './polyhedra.js?v=1';
@@ -596,10 +596,26 @@ function focusLayer() {
   const st = S.steps[S.i]; if (st && LAYERS.get(st.key) && LAYERS.get(st.key).solid) return LAYERS.get(st.key);
   return list.find((L) => L.key === 'dod1') || list[list.length - 1];
 }
-function renderSpheres() {
+// One state for every sphere control: the dock's Spheres, the Sphere checker under Explore, and the bar the closed info card leaves (#barSph and its three).
+const TRI = ['sphR', 'sphM', 'sphI'];
+const sphereMode = () => (nineSquareFit() ? 'nine' : NESTS[S.preset].fill || S.preset === 'kepler' || S.preset === 'duals' || !focusLayer() ? '' : 'three');   // what there is to switch here: the Nine Square sphere, a solid's three, or nothing
+const spheresOn = () => ({ nine: S.sphN, three: S.sphOn || TRI.some((k) => S[k]) }[sphereMode()] || false);
+function setSpheres(on) {   // off remembers which of the three were showing, on brings them back (at first outside and inside)
+  if (!sphereMode()) return;
+  if (sphereMode() === 'nine') S.sphN = on;
+  else { const now = TRI.filter((k) => S[k]); if (now.length) S.sphLast = now; S.sphOn = on; TRI.forEach((k) => { S[k] = on && S.sphLast.includes(k); }); }
+  renderSpheres();
+}
+function syncSpheres() {
+  const m = sphereMode(), on = spheresOn();
+  TRI.forEach((k) => { $('#' + k).checked = S[k]; $('#barTri [data-sph="' + k + '"]').setAttribute('aria-pressed', String(S[k])); }); $('#sphN').checked = S.sphN;
+  $('#spheres').setAttribute('aria-pressed', String(on)); $('#barSph').setAttribute('aria-pressed', String(on));
+  $('#barSph').hidden = !m; $('#barTri').hidden = m !== 'three' || !on;
+}
+function renderSpheres() { drawSpheres(); syncSpheres(); }
+function drawSpheres() {
   sphGroup.clear();
   if (nineSquareFit()) { $('#sphN').checked = S.sphN; $('#sphRuler').checked = S.sphRuler; $('#sphRulerSteps').checked = S.rulerSteps; $('#sphRulerSteps').disabled = !S.sphN || !S.sphRuler; document.querySelectorAll('[data-rl]').forEach((el) => { el.checked = S.rulerLines[el.dataset.rl]; el.disabled = !S.sphN || !S.sphRuler; }); renderNine(); return; }
-  $('#spheres').setAttribute('aria-pressed', String(!NESTS[S.preset].fill && (S.sphR || S.sphM || S.sphI)));
   if (NESTS[S.preset].fill) { $('#sphOut').innerHTML = '<li>The sphere checker is for the nests. The fill models are about angles and counts.</li>'; $('#stSpheres').textContent = 'nests only'; invalidate(); return; }
   const out = [], L = focusLayer();
   if (S.preset === 'kepler') { renderKepler(); return; }
@@ -748,7 +764,6 @@ function renderNine() {
     $('#sphOut').innerHTML = '<li>Switch on the sphere to see the circle of <a href="' + NINE_URL + '" target="_blank" rel="noopener">Nine Square</a> in this model.</li>';
     $('#stSpheres').textContent = 'off';
   }
-  $('#spheres').setAttribute('aria-pressed', String(S.sphN));
   invalidate();
 }
 function nineSizes() {   // which sizes carry the circle, from the data
@@ -770,7 +785,7 @@ function renderKepler() {
 }
 
 // ---------- state ----------
-const S = { preset: 'golden', meas: 'icosa', pSize: 100, pDia: 2, sub: { 'two-paths': 'both', duals: 'dodeca', 'five-tetrahedra': 'five', 'golden-rectangles': 'icosa', 'tet-icosa': 'regular', 'fill-cubes': '3', 'fill-tetra': '2', 'fill-dodeca': 'ring', 'fill-icosa': 'ring' }, pull: false, cstruts: false, calone: false, tet: 'one', inner: false, outer: 0, style: 'struts', i: -1, steps: [], playing: false, cuts: false, dimPast: true, sphR: false, sphM: false, sphI: false, sphN: true, sphRuler: true, rulerLines: { axes: true, diagonals: true, inner: true }, rulerSteps: true, colorEdit: false, sphSel: 'auto', view: 'free', gold: null, goldCut: 0 };
+const S = { preset: 'golden', meas: 'icosa', pSize: 100, pDia: 2, sub: { 'two-paths': 'both', duals: 'dodeca', 'five-tetrahedra': 'five', 'golden-rectangles': 'icosa', 'tet-icosa': 'regular', 'fill-cubes': '3', 'fill-tetra': '2', 'fill-dodeca': 'ring', 'fill-icosa': 'ring' }, pull: false, cstruts: false, calone: false, tet: 'one', inner: false, outer: 0, style: 'struts', i: -1, steps: [], playing: false, cuts: false, dimPast: true, sphR: false, sphM: false, sphI: false, sphOn: false, sphLast: ['sphR', 'sphI'], sphN: true, sphRuler: true, rulerLines: { axes: true, diagonals: true, inner: true }, rulerSteps: true, colorEdit: false, sphSel: 'auto', view: 'free', gold: null, goldCut: 0 };
 
 // golden cuts show at step 2 by themselves, or everywhere once switched on under Look
 const cutsOn = () => S.cutsTouched ? S.cuts : (S.preset === 'golden' && S.i >= 0 && S.steps[S.i] && S.steps[S.i].key === 'oct');
@@ -1712,8 +1727,9 @@ $('#sphN').onchange = (e) => { S.sphN = e.target.checked; renderSpheres(); };
 $('#sphRuler').onchange = (e) => { S.sphRuler = e.target.checked; renderSpheres(); };
 $('#sphRulerSteps').onchange = (e) => { S.rulerSteps = e.target.checked; renderSpheres(); };
 document.querySelectorAll('[data-rl]').forEach((el) => el.onchange = () => { S.rulerLines[el.dataset.rl] = el.checked; renderSpheres(); });
-$('#spheres').onclick = () => { if (nineSquareFit()) { S.sphN = !S.sphN; $('#sphN').checked = S.sphN; renderSpheres(); return; } const on = !(S.sphR || S.sphI); S.sphR = S.sphI = on; if (!on) S.sphM = false; $('#sphR').checked = $('#sphI').checked = on; $('#sphM').checked = S.sphM; $('#spheres').setAttribute('aria-pressed', String(on)); renderSpheres(); };
-['sphR', 'sphM', 'sphI'].forEach((id) => $('#' + id).onchange = (e) => { S[id] = e.target.checked; $('#spheres').setAttribute('aria-pressed', String(S.sphR || S.sphM || S.sphI)); renderSpheres(); });
+$('#spheres').onclick = $('#barSph').onclick = () => setSpheres(!spheresOn());
+TRI.forEach((id) => $('#' + id).onchange = (e) => { S[id] = e.target.checked; S.sphOn = TRI.some((k) => S[k]); renderSpheres(); });
+document.querySelectorAll('#barTri [data-sph]').forEach((b, i) => { b.firstElementChild.style.background = SPHC[i]; b.onclick = () => { S[b.dataset.sph] = !S[b.dataset.sph]; renderSpheres(); }; });   // with all three off the checker stays on, so the next one can be picked
 $('#sphSolid').onchange = (e) => pickSphereSolid(e.target.value);
 $('#cuts').onchange = (e) => { S.cuts = e.target.checked; S.cutsTouched = true; applyVisibility(); };
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { applyVisibility(); if (S.gold) drawGold(); if (nineSquareFit() && S.sphN) renderNine(); renderTour(); renderGolden(); syncHiColors(); });   // the line colors follow the scheme (tone)

@@ -116,6 +116,10 @@ for (const path of paths) {
       must((await p.isVisible('#titleShow')) && (await p.isVisible('#tour')), 'closing the title must leave its bar and the info card');
       await p.click('#tourMin');
       must((await p.isVisible('#tourShow')) && !(await p.isVisible('#tour')), 'the info card did not close');
+      const sph = () => p.evaluate(() => ['sphR', 'sphM', 'sphI'].map((k) => +window.__ps.S[k]).join('') + '|' + ['#spheres', '#barSph'].map((s) => document.querySelector(s).getAttribute('aria-pressed')).join() + '|' + !document.querySelector('#barTri').hidden);
+      const seen = [await sph()];
+      for (const s of ['#barSph', '[data-sph=sphR]', '[data-sph=sphI]', '[data-sph=sphM]', '#barSph', '#barSph', '#barSph']) { await p.click(`#tourBar ${s}`); seen.push(await sph()); }
+      must(seen.join(' ') === '000|false,false|false 101|true,true|true 001|true,true|true 000|true,true|true 010|true,true|true 000|false,false|false 010|true,true|true 000|false,false|false', `the sphere checker on the closed info card: ${seen.join(' ')}`);
       await p.click('#titleBar .clearHi');
       must(await p.evaluate(() => window.__ps.S.gold === null), 'Clear the highlight left it on');
       await p.click('#tourShow'); await p.click('#titleShow');

@@ -66,7 +66,7 @@ export function createViewer({ fov = 38, camPos = [2.2, 1.6, 3.4], spinSpeed = 1
   function panels() {
     const W = innerWidth, wide = W > 820, sheetOpen = !$('#sheet').classList.contains('off'), on = (s) => !$(s).hidden, leftOn = wide && (on('#title') || on('#tourBox'));
     const l = leftOn ? $('#left').offsetWidth + 16 : 0, r = sheetOpen && wide ? $('#sheet').offsetWidth + 16 : 0;
-    const top = wide ? 0 : $(on('#title') ? '#title' : '#titleBar').offsetHeight + 10, bot = ($('#dock').hidden ? 0 : $('#dock').offsetHeight + 16) + (wide ? 0 : $(on('#tourBox') ? '#tourBox' : '#tourShow').offsetHeight + 8);
+    const top = wide ? 0 : $(on('#title') ? '#title' : '#titleBar').offsetHeight + 10, bot = ($('#dock').hidden ? 0 : $('#dock').offsetHeight + 16) + (wide ? 0 : $(on('#tourBox') ? '#tourBox' : '#tourBar').offsetHeight + 8);
     return { l, r, top, bot };
   }
   function applyOffset() {
@@ -152,12 +152,13 @@ export function bindShell(V, { tabs = [], onTab, fitR } = {}) {
     say.textContent = ''; setTimeout(() => { say.textContent = tabName(t) + ' tab.'; }, 50);
   }
   tabs.forEach((k) => { $('#tab-' + k).tabIndex = k === curTab ? 0 : -1; });
-  // The title card and the info (tour) card close on their own. Closed, the title leaves #titleBar (its Open button and any page button that has to stay in reach), the info card #tourShow.
+  // The title card and the info (tour) card close on their own. Closed, the title leaves #titleBar and the info card #tourBar: the Open button and any page control that has to stay in reach.
   const card = (box, bar, min, show) => {
     const put = (open) => { $(box).hidden = !open; $(bar).hidden = open; document.body.classList.toggle(box.slice(1) + '-off', !open); $(open ? min : show).focus({ preventScroll: true }); invalidate(); };
     $(min).onclick = () => put(false); $(show).onclick = () => put(true);
   };
-  card('#title', '#titleBar', '#titleMin', '#titleShow'); card('#tourBox', '#tourShow', '#tourMin', '#tourShow');
+  card('#title', '#titleBar', '#titleMin', '#titleShow'); card('#tourBox', '#tourBar', '#tourMin', '#tourShow');
+  const bar = $('#tourBar'); new ResizeObserver(() => { document.body.style.setProperty('--tourbar', bar.offsetHeight + 'px'); invalidate(); }).observe(bar);   // on a phone the sheet's button stands above it
   $('#dockMin').onclick = () => { $('#dock').hidden = true; $('#dockShow').hidden = false; invalidate(); };
   $('#dockShow').onclick = () => { $('#dock').hidden = false; $('#dockShow').hidden = true; invalidate(); };
   $('#sheetBtn').onclick = () => setSheet($('#sheet').classList.contains('off'), { focus: true });
