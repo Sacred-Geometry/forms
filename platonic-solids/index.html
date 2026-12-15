@@ -18,8 +18,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://sacred-geometry.github.io/forms/platonic-solids/og-image.png?v=1">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../css/viewer3d.css?v=6">
-<link rel="stylesheet" href="../css/platonic-solids.css?v=9">
+<link rel="stylesheet" href="../css/viewer3d.css?v=7">
+<link rel="stylesheet" href="../css/platonic-solids.css?v=10">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" crossorigin>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js" crossorigin>
@@ -52,12 +52,18 @@
     <section id="tour" aria-live="polite" aria-label="Tour"></section>
   </div>
   <div id="tourBar" class="glass" hidden>
-    <button type="button" id="tourShow">Open info</button>
-    <button type="button" id="barSph" aria-pressed="false">Sphere checker</button>
-    <div id="barTri" role="group" aria-label="Spheres to show" hidden>
+    <div class="barRow">
+      <button type="button" id="tourShow">Open info</button>
+      <button type="button" id="barSph" aria-pressed="false">Sphere checker</button>
+      <button type="button" id="barFold" aria-expanded="true" aria-controls="barOpts" aria-label="Sphere checker options" hidden>▾</button>
+    </div>
+    <div id="barOpts" hidden>
+    <div id="barTri" role="group" aria-label="Spheres to show">
       <button type="button" data-sph="sphR" aria-pressed="false" title="Through the corners (circumsphere)"><span class="sw"></span>Outside</button>
       <button type="button" data-sph="sphM" aria-pressed="false" title="Touching the edges (midsphere)"><span class="sw"></span>Middle</button>
       <button type="button" data-sph="sphI" aria-pressed="false" title="Touching the faces (insphere)"><span class="sw"></span>Inside</button>
+    </div>
+    <div id="barLayers" role="group" aria-label="Layers to check"></div>
     </div>
   </div>
 </div>
@@ -153,6 +159,6 @@
 setTimeout(function(){ if(!window.__psReady){ var m=document.getElementById('loadMsg'); if(m) m.textContent='Still loading. The viewer needs WebGL and access to cdn.jsdelivr.net.'; } }, 15000);
 setTimeout(function(){ if(!window.__psReady){ var n=document.getElementById('noGL'); if(n) n.hidden=false; } }, 30000);
 </script>
-<script type="module" src="../js/platonic-solids.js?v=17"></script>
+<script type="module" src="../js/platonic-solids.js?v=18"></script>
 </body>
 </html>

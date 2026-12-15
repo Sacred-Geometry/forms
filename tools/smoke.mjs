@@ -116,12 +116,24 @@ for (const path of paths) {
       must((await p.isVisible('#titleShow')) && (await p.isVisible('#tour')), 'closing the title must leave its bar and the info card');
       await p.click('#tourMin');
       must((await p.isVisible('#tourShow')) && !(await p.isVisible('#tour')), 'the info card did not close');
-      const sph = () => p.evaluate(() => ['sphR', 'sphM', 'sphI'].map((k) => +window.__ps.S[k]).join('') + '|' + ['#spheres', '#barSph'].map((s) => document.querySelector(s).getAttribute('aria-pressed')).join() + '|' + !document.querySelector('#barTri').hidden);
+      const sph = () => p.evaluate(() => ['sphR', 'sphM', 'sphI'].map((k) => +window.__ps.S[k]).join('') + '|' + ['#spheres', '#barSph'].map((s) => document.querySelector(s).getAttribute('aria-pressed')).join() + '|' + !document.querySelector('#barOpts').hidden);
       const seen = [await sph()];
       for (const s of ['#barSph', '[data-sph=sphR]', '[data-sph=sphI]', '[data-sph=sphM]', '#barSph', '#barSph', '#barSph']) { await p.click(`#tourBar ${s}`); seen.push(await sph()); }
       must(seen.join(' ') === '000|false,false|false 101|true,true|true 001|true,true|true 000|true,true|true 010|true,true|true 000|false,false|false 010|true,true|true 000|false,false|false', `the sphere checker on the closed info card: ${seen.join(' ')}`);
       await p.click('#titleBar .clearHi');
       must(await p.evaluate(() => window.__ps.S.gold === null), 'Clear the highlight left it on');
+      // a tick per layer: follow the tour, then picked layers, the box folded and open again; every layer's outside sphere is an exact length
+      await p.evaluate(() => { window.__ps.go(-1); document.querySelector('#barSph').click(); });
+      const lit = () => p.$$eval('#barLayers [data-sl]', (c) => c.filter((x) => x.checked).map((x) => x.dataset.sl).join());
+      must((await lit()) === 'dod1', `following the tour checks ${await lit()}, not dod1`);
+      await p.click('#barLayers [data-sl=cube]'); await p.click('#barLayers [data-sl=ssd]'); await p.click('#barLayers [data-sl=dod1]');
+      must((await lit()) === 'cube,ssd' && !(await p.isChecked('#barLayers [data-follow]')), `picked layers: ${await lit()}`);
+      await p.click('#barFold'); must(!(await p.isVisible('#barOpts')) && (await p.evaluate(() => window.__ps.spheresOn())), 'folding must hide the options and keep the spheres');
+      await p.click('#barFold'); await p.click('#barLayers [data-follow]');
+      must((await lit()) === 'dod1', 'Follow the tour did not come back');
+      const bad2 = await p.evaluate(() => window.__ps.checkLayers().filter((L) => { const f = window.__ps.layerFacts(L)[0]; return !f.exact || Math.abs(f.claim - f.r) > 1e-9; }).map((L) => L.key).join());
+      must(!bad2, `no exact outside sphere for ${bad2}`);
+      await p.click('#barSph');
       await p.click('#tourShow'); await p.click('#titleShow');
       must((await p.isVisible('#tour')) && (await p.isVisible('#title')), 'the cards did not open again');
       await p.evaluate(() => { document.querySelector('#colorEdit').click(); });
