@@ -43,6 +43,12 @@ button.link{background:none;border:0;min-height:36px;padding:0;color:var(--bronz
 #sheet .tabs{flex:1;min-width:0;flex-wrap:nowrap;gap:4px}#sheet .tabs button{flex:1 1 auto;min-width:0;padding:0 6px;white-space:nowrap}
 @media(max-width:420px){#sheet .tabs button{font-size:13px;padding:0 4px}}
 .start{margin-top:4px}
+/* Customize colors (Layers) and the highlight colors (Look) */
+.cbar{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.cbar button,#title .clearHi,#titleBar button{min-height:38px;font-size:13px;padding:0 12px}
+#sheet #hiColors{margin:4px 0 14px}#sheet #hiColors h3{margin:8px 0 2px}#sheet #hiColors .chiplab{margin:8px 0 0}
+#hiColors .cname b{font:600 16px/1 var(--serif);margin-right:6px}
+@media (pointer:coarse){.cbar button,#title .clearHi,#titleBar button{min-height:44px}}
+@media (max-width:820px){#title .acts:has([aria-disabled=true]){display:none}}   /* a phone's title card has the button only while something is lit; the closed bar always has it */
 .terms li{margin:0 0 6px}
 @media (pointer:coarse){.hint button{min-height:44px}}
 

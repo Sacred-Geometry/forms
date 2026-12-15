@@ -11,6 +11,7 @@ Public steps from the owner's Stage 2 ledger. One step is one session and one PR
 - [x] S18 Contrast (I30): line colors darkened (light) or lightened (dark) to at least 4 : 1, dimmed layers thinner and grayer at 3.6 : 1 or more, instead of faint alpha.
 - [x] S13 Lighter first view (Layers, Sphere checker and Fill space start closed; a "Start here" line), a Terms block in Numbers, tap targets of at least 44 px on touch screens (tour step buttons, title links, Replay, hint buttons).
 - [x] S12 Golden ruler in 3D: the Nine Square ruler (marks ±1, ±√5, ±3 at g/2 edges, steps φ² teal, φ gold, 1 blue, the Φ : 1 cuts on the center lines, diagonals and inner grid lines) on each 3 × 3 grid of the cubes and star tetrahedra of the sphere checker; every grid of each model listed; checked in `tools/check-solids.py` and `tools/validate.mjs`.
+- [x] 15 Dec owner notes: color picker for layers and highlights, Clear the highlight on the title card, title and info cards that close on their own (outside the numbered steps).
 - [~] S9 Ongoing: outside audit calls (NVIDIA · OpenRouter free).
 - [ ] S8 Release the next 3D pages (each on its own, D3).
 

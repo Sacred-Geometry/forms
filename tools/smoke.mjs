@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Browser smoke test of the 3D pages. For each page in data/pages.json (or the paths given) at 1280 and 375 px wide:
 // the page loads and draws (a WebGL canvas, or the #noGL fallback is not shown), then the tour is stepped with Next,
-// one other nest is picked, the unit is switched, and the Numbers and Make it tabs are opened.
+// one other nest is picked, every Golden row is lit, a color is picked and kept, the cards are closed and opened, the unit is switched, and the Numbers and Make it tabs are opened.
 // Any console error, page error or failed request (other than the CDN checks below) fails the run.
 //
 //   node tools/smoke.mjs [platonic-solids ...]    needs Playwright and Chromium (not run in CI)
@@ -102,6 +102,34 @@ for (const path of paths) {
           if (!ok) throw new Error(`Golden row ${id}, cut ${c + 1}: the camera is not at a finite place`);
         }
       }
+    });
+
+    // Colors and cards: a picked layer color and a picked Φ color reach the model and survive a reload; the title and info cards close and open on their own, and Clear the highlight works from the bar.
+    await step('colors and cards', async () => {
+      if (!(await p.$('#colorEdit'))) return;
+      const pick = (sel, v) => p.$eval(sel, (e, x) => { e.value = x; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, v);
+      const must = (ok, m) => { if (!ok) throw new Error(m); };
+      await p.evaluate(() => { window.__ps.setPreset('golden'); window.__ps.selectGold('octahedron-edge', 0, { force: true, focus: false }); });
+      if (!(await p.$eval('#sheet', (e) => e.classList.contains('off')))) await p.click('#sheetClose');
+      await p.waitForTimeout(450);
+      await p.click('#titleMin');
+      must((await p.isVisible('#titleShow')) && (await p.isVisible('#tour')), 'closing the title must leave its bar and the info card');
+      await p.click('#tourMin');
+      must((await p.isVisible('#tourShow')) && !(await p.isVisible('#tour')), 'the info card did not close');
+      await p.click('#titleBar .clearHi');
+      must(await p.evaluate(() => window.__ps.S.gold === null), 'Clear the highlight left it on');
+      await p.click('#tourShow'); await p.click('#titleShow');
+      must((await p.isVisible('#tour')) && (await p.isVisible('#title')), 'the cards did not open again');
+      await p.evaluate(() => { document.querySelector('#colorEdit').click(); });
+      const rows = await p.$$eval('#layers .crow', (r) => r.length);
+      must(rows >= 9, `only ${rows} color rows`);
+      await pick('#layers .crow:has([data-l="ico1"]) input[type=color]', '#0a7f3f'); await pick('#hiColors .crow input[type=color]', '#0050ff');
+      const on = () => p.evaluate(() => [window.__ps.LAYERS.get('ico1').color, window.__ps.CUST.hi.phi, ['light', 'dark'].every((m) => { document.documentElement.dataset.theme = m; const ok = ['#ffffff', '#000000', '#ffff00', '#00007f'].every((c) => { const t = window.__ps, f = t.minRatio(t.rgbOf(t.tone(c))), d = t.minRatio(t.rgbOf(t.dimTone(c, 0.6))); return f > 3.9 && d > 3.4 && d < 4.4; }); delete document.documentElement.dataset.theme; return ok; })].join());
+      must((await on()) === '#0a7f3f,#0050ff,true', `picked colors or their contrast are off: ${await on()}`);
+      await p.reload({ waitUntil: 'load' }); await p.waitForSelector('#loader.done', { state: 'attached', timeout: 20000 });
+      must((await on()).startsWith('#0a7f3f,#0050ff'), 'the colors were not kept');
+      await p.evaluate(() => { document.querySelector('#colorEdit').click(); document.querySelector('#colorReset').click(); document.querySelector('#hiReset').click(); });
+      must(await p.evaluate(() => !window.__ps.CUST.hi.phi && window.__ps.LAYERS.get('ico1').color === '#2f78c4'), 'reset did not bring the defaults back');
     });
 
     await step('unit', async () => {

@@ -407,7 +407,7 @@
      "cuts": [{ "from": 0, "at": 1, "to": 2, "ratio": "Φ" }],
      "where": "An icosahedron corner on an edge of the octahedron.",
      "work": "In dodecahedron edges the two parts are √2/2 and φ√2/2, so the ratio is 1 ÷ φ = Φ.",
-     "note": "This is how the icosahedron sits in the octahedron at step 2. The gold and red cuts under Look show it on every edge." },
+     "note": "This is how the icosahedron sits in the octahedron at step 2. The golden cuts under Look show it on every edge." },
    { "id": "octahedron-line", "group": "edges", "kind": "line", "title": "The octahedron's edge, carried on", "step": 7, "symmetry": "Th", "count": 12, "countText": "along all 12 of the octahedron's edges",
      "points": [[5, ["0", "−1/2", "Φ²/2"]], [2, ["0", "0", "Φ/2"]], [1, ["0", "1/2", "φ/2"]], [2, ["0", "Φ/2", "0"]], [7, ["0", "Φ³/2", "−Φ²/2"]]],
      "pieces": ["√2/2", "√2/2", "φ√2/2", "Φ²√2/2"],

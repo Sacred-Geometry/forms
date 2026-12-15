@@ -1,6 +1,6 @@
 // viewer3d.js · the shared 3D viewer of the Forms pages (built from the Platonic Solids page, S4).
 // Renderer, lights, camera and OrbitControls, render on demand, the camera tween and fit that keep clear of the panels,
-// the shell (title and tour card, dock, side sheet and its tabs, toast), the WebGL check and the no-WebGL fallback (#noGL).
+// the shell (title card, info (tour) card, dock, side sheet and its tabs, toast), the WebGL check and the no-WebGL fallback (#noGL).
 // A page imports createViewer() and bindShell() and keeps the ids and class names of css/viewer3d.css.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -64,9 +64,9 @@ export function createViewer({ fov = 38, camPos = [2.2, 1.6, 3.4], spinSpeed = 1
   const frameHooks = [], labelHooks = [];
   // what the panels cover, so the model is centered and fitted in the clear part of the screen
   function panels() {
-    const W = innerWidth, wide = W > 820, sheetOpen = !$('#sheet').classList.contains('off'), leftOn = !$('#left').hidden && wide;
+    const W = innerWidth, wide = W > 820, sheetOpen = !$('#sheet').classList.contains('off'), on = (s) => !$(s).hidden, leftOn = wide && (on('#title') || on('#tourBox'));
     const l = leftOn ? $('#left').offsetWidth + 16 : 0, r = sheetOpen && wide ? $('#sheet').offsetWidth + 16 : 0;
-    const top = !wide && !$('#left').hidden ? $('#title').offsetHeight + 10 : 0, bot = ($('#dock').hidden ? 0 : $('#dock').offsetHeight + 16) + (!wide && !$('#left').hidden ? $('#tour').offsetHeight + 8 : 0);
+    const top = wide ? 0 : $(on('#title') ? '#title' : '#titleBar').offsetHeight + 10, bot = ($('#dock').hidden ? 0 : $('#dock').offsetHeight + 16) + (wide ? 0 : $(on('#tourBox') ? '#tourBox' : '#tourShow').offsetHeight + 8);
     return { l, r, top, bot };
   }
   function applyOffset() {
@@ -152,8 +152,12 @@ export function bindShell(V, { tabs = [], onTab, fitR } = {}) {
     say.textContent = ''; setTimeout(() => { say.textContent = tabName(t) + ' tab.'; }, 50);
   }
   tabs.forEach((k) => { $('#tab-' + k).tabIndex = k === curTab ? 0 : -1; });
-  $('#titleMin').onclick = () => { $('#left').hidden = true; $('#titleShow').hidden = false; invalidate(); };
-  $('#titleShow').onclick = () => { $('#left').hidden = false; $('#titleShow').hidden = true; invalidate(); };
+  // The title card and the info (tour) card close on their own. Closed, the title leaves #titleBar (its Open button and any page button that has to stay in reach), the info card #tourShow.
+  const card = (box, bar, min, show) => {
+    const put = (open) => { $(box).hidden = !open; $(bar).hidden = open; document.body.classList.toggle(box.slice(1) + '-off', !open); $(open ? min : show).focus({ preventScroll: true }); invalidate(); };
+    $(min).onclick = () => put(false); $(show).onclick = () => put(true);
+  };
+  card('#title', '#titleBar', '#titleMin', '#titleShow'); card('#tourBox', '#tourShow', '#tourMin', '#tourShow');
   $('#dockMin').onclick = () => { $('#dock').hidden = true; $('#dockShow').hidden = false; invalidate(); };
   $('#dockShow').onclick = () => { $('#dock').hidden = false; $('#dockShow').hidden = true; invalidate(); };
   $('#sheetBtn').onclick = () => setSheet($('#sheet').classList.contains('off'), { focus: true });

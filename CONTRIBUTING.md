@@ -33,7 +33,7 @@ To look for more golden aspects: `python3 tools/find-golden.py duals:dodeca five
 | `cstruts` | `1` on `fill-tetra` with an edge that has a vector equilibrium at the center (4, 8, 12) | the twelve struts from the center to the cuboctahedron's corners (layer `ctrStruts`) |
 | `calone` | `1` on the same | only the cuboctahedron (with its struts if `cstruts`) and its explanation; the other layers are held back and their switches disabled |
 
-Example: `#step-5&unit=octa&look=glass&out=1`. `setHash(route)` writes the hash (route plus the current settings); `fromHash()` reads it. Settings written by the page change as the controls change.
+Example: `#step-5&unit=octa&look=glass&out=1`. `setHash(route)` writes the hash (route plus the current settings); `fromHash()` reads it. Settings written by the page change as the controls change. Picked colors are not in the link: they stay in the visitor's browser (`localStorage` `forms.platonic.colors`).
 
 ## `data/pages.json` (the hub)
 
