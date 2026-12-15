@@ -637,11 +637,11 @@ function drawRuler(G, c) {   // the ruler on every grid of the case, in the sphe
     const d1 = new THREE.InstancedMesh(BALL, flat(ink), small.length); ballMatrices(d1, small.map((x) => x.p), k * 1.7); d1.renderOrder = 8; sphGroup.add(d1);
     const d2 = new THREE.InstancedMesh(BALL, flat(col('phi')), five.length); ballMatrices(d2, five.map((x) => x.p), k * 2.6); d2.renderOrder = 9; sphGroup.add(d2);
     if (li === 0) for (const m of R.marks) {   // the marks along one center line, in edges from the center
-      const d = document.createElement('div'); d.className = 'tag gtag'; d.textContent = rulerMark(m, G.g); d.style.transform = 'translateY(' + (m === '√5' ? 15 : -15) + 'px)';   // staggered so the three never overlap
+      const d = document.createElement('div'); d.className = 'tag gtag'; d.textContent = rulerMark(m, G.g); d.style.marginTop = '-24px';   // above the line (the renderer owns transform), so the step labels can sit on the bars
       const o = new CSS2DObject(d); o.position.set(...at(exv(m), 0)); o.position.y += 0.07 * Math.max(1, G.r / 2); sphGroup.add(o);
     }
     if (li === 0 && S.rulerSteps) for (const [txt, x, st] of [['1', 0, 'one'], ['φ', (1 + Math.sqrt(5)) / 2, 'phi'], ['φ²', (3 + Math.sqrt(5)) / 2, 'phi2']]) {   // the step between marks, in grid squares: 1, φ, φ² (each Φ times the last)
-      const d = document.createElement('div'); d.className = 'tag gtag'; d.textContent = txt; d.style.transform = 'translateY(34px)'; d.style.borderColor = col(st);
+      const d = document.createElement('div'); d.className = 'tag gtag'; d.textContent = txt; d.style.borderColor = col(st); d.style.borderWidth = '2px';   // on the bar it names, at its middle
       d.title = 'step ' + txt + ' (in grid squares of the Nine Square page)';
       const o = new CSS2DObject(d); o.position.set(...at(x, 0)); o.position.y += 0.07 * Math.max(1, G.r / 2); sphGroup.add(o);
     }
