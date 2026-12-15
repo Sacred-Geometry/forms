@@ -1,6 +1,6 @@
 // platonic-solids.js · the Platonic Solids page: the golden nest, the other nests, the sphere checker, numbers and nets.
 // The viewer and shell come from viewer3d.js, the pure geometry and exact text from polyhedra.js, the numbers from data/platonic-solids.json.
-import { createViewer, bindShell, toast, loaded, CSS2DObject, THREE } from './viewer3d.js?v=3';
+import { createViewer, bindShell, toast, loaded, CSS2DObject, THREE } from './viewer3d.js?v=4';
 import { PHI, phi, S2, S3, S5, DEG, KAPPA, SUP, pw, fx, add, sub, mul, dot, cross, len, dist, unit, uniq, cyc, sgn, rot, mono, monoV, sym, ident, exactNum,
   SOLID_NAME, SOLID_S0, EX, P3, BASE, solidOf, scaled, spikes, S0, SPHERE_FACTORS, contactSets } from './polyhedra.js?v=1';
 {
@@ -310,16 +310,40 @@ function buildTetraStack(f) {
     }
   }
   const vA = [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]].map((p) => sc(mul(p, m))), vB = vA.map((p) => mul(p, -1)), tri4 = (v) => [[v[0], v[1], v[2]], [v[0], v[1], v[3]], [v[0], v[2], v[3]], [v[1], v[2], v[3]]], big = f <= 8;
-  makeLayer({ key: 'tetA', label: 'Tetrahedron A', color: COL.tetra, edgeText: 'edge ' + f, segs: sA, jointsPts: big ? jA : [], tris: tri4(vA), R, rad });
-  makeLayer({ key: 'tetB', label: 'Tetrahedron B', color: COL.star, edgeText: 'edge ' + f, segs: sB, jointsPts: big ? jB : [], tris: tri4(vB), R, rad });
-  makeLayer({ key: 'tetO', label: 'Where they cross: an octahedron of edge ' + f / 2, color: COL.octa, edgeText: 'edge ' + f / 2, segs: sO, jointsPts: big ? jO : [], tris: [], R, rad });
+  // Pulled back (even edges only, S.pull): each of the eight points, a tetrahedron of edge f/2, moves straight out along its own corner direction, so the octahedron where the two tetrahedra cross
+  // and the vector equilibrium inside it can be seen. sA and sB hold only edges of those points (an edge on the octahedron's faces is in both tetrahedra and stays in tetO), so each moves whole.
+  const pull = !F.odd && !!S.pull, aoff = pull ? 0.6 * m * s : 0, octOf = (p) => p.map((v) => (v < 0 ? -1 : 1)), shift = (p, o) => add(p, mul(o, aoff));
+  let trisA = tri4(vA), trisB = tri4(vB), Rt = R;
+  if (pull) {
+    const mvSeg = (l) => l.map(([a, b]) => { const o = octOf(mul(add(a, b), 0.5)); return [shift(a, o), shift(b, o)]; }), mvPt = (l) => l.map((a) => shift(a, octOf(a)));
+    sA.splice(0, sA.length, ...mvSeg(sA)); sB.splice(0, sB.length, ...mvSeg(sB)); jA.splice(0, jA.length, ...mvPt(jA)); jB.splice(0, jB.length, ...mvPt(jB));
+    const corner = (o) => { const v = sc(mul(o, m)), b = [0, 1, 2].map((k) => { const q = [0, 0, 0]; q[k] = o[k] * m; return sc(q); }), t = [[v, b[0], b[1]], [v, b[0], b[2]], [v, b[1], b[2]], [b[0], b[1], b[2]]]; return t.map((tr) => tr.map((q) => shift(q, o))); };
+    const os = [-1, 1].flatMap((x) => [-1, 1].flatMap((y) => [-1, 1].map((z) => [x, y, z])));
+    trisA = os.filter((o) => o[0] * o[1] * o[2] > 0).flatMap(corner); trisB = os.filter((o) => o[0] * o[1] * o[2] < 0).flatMap(corner);
+    Rt = R * 1.6;
+  }
+  makeLayer({ key: 'tetA', label: 'Tetrahedron A', color: COL.tetra, edgeText: 'edge ' + f, segs: sA, jointsPts: big ? jA : [], tris: trisA, R: Rt, rad });
+  makeLayer({ key: 'tetB', label: 'Tetrahedron B', color: COL.star, edgeText: 'edge ' + f, segs: sB, jointsPts: big ? jB : [], tris: trisB, R: Rt, rad });
+  let segO = sO, ptsO = jO;
+  if (pull) {   // pulled back: the octahedron where they cross shows as its outline (the 12 edges), so the vector equilibrium inside it is clear
+    const ms = m * s, onEdge = (p) => Math.abs(Math.abs(p[0]) + Math.abs(p[1]) + Math.abs(p[2]) - ms) < 1e-9 && p.some((v) => Math.abs(v) < 1e-9);
+    segO = sO.filter(([a, b]) => onEdge(a) && onEdge(b) && [0, 1, 2].some((k) => Math.abs(a[k]) < 1e-9 && Math.abs(b[k]) < 1e-9)); ptsO = jO.filter(onEdge);
+  }
+  makeLayer({ key: 'tetO', label: 'Where they cross: an octahedron of edge ' + f / 2, color: COL.octa, edgeText: 'edge ' + f / 2, segs: segO, jointsPts: big ? ptsO : [], tris: [], R, rad });
   // the middle: a regular octahedron (odd) or the point where twelve neighbors make a vector equilibrium (even)
   const c3 = [[1, 1, 0], [1, -1, 0], [-1, 1, 0], [-1, -1, 0], [1, 0, 1], [1, 0, -1], [-1, 0, 1], [-1, 0, -1], [0, 1, 1], [0, 1, -1], [0, -1, 1], [0, -1, -1]];
   const c6 = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
   const pts = F.odd ? c6 : c3, edges = [];
   for (let a = 0; a < pts.length; a++) for (let b = a + 1; b < pts.length; b++) { const d = pts[a].reduce((t, v, i) => t + (v - pts[b][i]) ** 2, 0); if (d === 2) edges.push([sc(pts[a]), sc(pts[b])]); }
   const octT = F.odd ? [[0, 2, 4], [0, 2, 5], [0, 3, 4], [0, 3, 5], [1, 2, 4], [1, 2, 5], [1, 3, 4], [1, 3, 5]].map((t) => t.map((u) => sc(c6[u]))) : [];
-  makeLayer({ key: 'ctr', label: F.odd ? 'Center: a regular octahedron' : 'Center: a vector equilibrium', color: '#f2c14e', edgeText: 'edge 1', segs: edges, jointsPts: F.odd ? [] : [[0, 0, 0]], tris: octT, R, rad: rad * 1.9, faceOpacity: 0.5, tags: [{ text: F.odd ? 'center space: a regular octahedron' : 'center point: the vector equilibrium', pos: [0, 0, 0], pin: true }] });
+  // the vector equilibrium is a cuboctahedron: 8 triangles and 6 squares, every edge 1; it is an Archimedean solid, not one of the five Platonic solids
+  const veT = [];
+  if (!F.odd) {
+    const nb = (a, b) => pts[a].reduce((t, v, i) => t + (v - pts[b][i]) ** 2, 0) === 2;
+    for (let a = 0; a < 12; a++) for (let b = a + 1; b < 12; b++) for (let c = b + 1; c < 12; c++) if (nb(a, b) && nb(b, c) && nb(a, c)) veT.push([a, b, c].map((u) => sc(pts[u])));
+    for (let k = 0; k < 3; k++) for (const sg of [-1, 1]) { const q = pts.filter((p) => p[k] === sg).map(sc); if (q.length === 4) veT.push([q[0], q[1], q[2]], [q[0], q[1], q[3]]); }   // a square face: its four points, split along the diagonal q0 to q1 (the points come in that order)
+  }
+  makeLayer({ key: 'ctr', label: F.odd ? 'Center: a regular octahedron' : 'Center: a vector equilibrium, a cuboctahedron (not a Platonic solid)', color: '#f2c14e', edgeText: 'edge 1', segs: edges, jointsPts: F.odd ? [] : [[0, 0, 0]], tris: F.odd ? octT : veT, R, rad: rad * 1.9, faceOpacity: pull ? 0.3 : 0.5, showFaces: pull, tags: [{ text: F.odd ? 'center space: a regular octahedron' : 'center point: the vector equilibrium, a cuboctahedron (not a Platonic solid)', pos: [0, 0, 0], pin: true }] });
 }
 
 // Dodecahedra: twelve around one, and the gaps that stop it
@@ -468,7 +492,11 @@ function buildPreset(name) {
     makeLayer(solidSpec('ico1', S0.icosa, COL.icosa, 'Icosahedron', eT(EX.icosa), { kind: 'icosa' }));
     const A = 0.5, B = phi / 2, rects = [[[0, A, B], [0, -A, B], [0, -A, -B], [0, A, -B]], [[B, 0, A], [-B, 0, A], [-B, 0, -A], [B, 0, -A]], [[A, B, 0], [A, -B, 0], [-A, -B, 0], [-A, B, 0]]];
     rects.forEach((q, i) => makeLayer({ key: 'rect' + i, label: 'Golden rectangle ' + (i + 1), color: COL.rect, segs: q.map((p, t) => [p, q[(t + 1) % 4]]), jointsPts: [], tris: [[q[0], q[1], q[2]], [q[0], q[2], q[3]]], R: 0.6, rad: 0.006, faceOpacity: 0.32, rectangle: true }));
-    if (sv === 'dodeca') makeLayer({ ...solidSpec('dod1', S0.dode, COL.dodeca, 'Dodecahedron', eT(EX.dode)), faceOpacity: 0.06 });
+    if (sv === 'dodeca') {
+      const D = solidSpec('dod1', S0.dode, COL.dodeca, 'Dodecahedron', eT(EX.dode)), flat = D.segs.filter(([a, b]) => [0, 1, 2].some((k) => Math.abs(a[k]) < 1e-9 && Math.abs(b[k]) < 1e-9));   // six of its edges lie in the rectangles' planes
+      makeLayer({ ...D, faceOpacity: 0.06 });
+      makeLayer({ key: 'rectEdges', label: 'The dodecahedron\'s edges in the rectangles\' planes', color: COL.rect, segs: flat, jointsPts: flat.flat(), tris: [], R: D.R, rad: 0.03 * D.R });   // thicker than the dodecahedron's own struts, so the gold shows over the purple
+    }
   } else if (name === 'kepler') {
     const r = keplerRadii();
     KEPLER_SOLIDS.forEach(([k, s, c], i) => makeLayer({ ...solidSpec('k' + k, scaled(s, r[i] / maxR(s.V)), c, SPH[k].name[0].toUpperCase() + SPH[k].name.slice(1), ''), kind: k }));
@@ -627,7 +655,7 @@ function renderKepler() {
 }
 
 // ---------- state ----------
-const S = { preset: 'golden', meas: 'icosa', pSize: 100, pDia: 2, sub: { 'two-paths': 'both', duals: 'dodeca', 'five-tetrahedra': 'five', 'golden-rectangles': 'icosa', 'tet-icosa': 'regular', 'fill-cubes': '3', 'fill-tetra': '2', 'fill-dodeca': 'ring', 'fill-icosa': 'ring' }, tet: 'one', inner: false, outer: 0, style: 'struts', i: -1, steps: [], playing: false, cuts: false, dimPast: true, sphR: false, sphM: false, sphI: false, sphN: true, sphSel: 'auto', view: 'free', gold: null, goldCut: 0 };
+const S = { preset: 'golden', meas: 'icosa', pSize: 100, pDia: 2, sub: { 'two-paths': 'both', duals: 'dodeca', 'five-tetrahedra': 'five', 'golden-rectangles': 'icosa', 'tet-icosa': 'regular', 'fill-cubes': '3', 'fill-tetra': '2', 'fill-dodeca': 'ring', 'fill-icosa': 'ring' }, pull: false, tet: 'one', inner: false, outer: 0, style: 'struts', i: -1, steps: [], playing: false, cuts: false, dimPast: true, sphR: false, sphM: false, sphI: false, sphN: true, sphSel: 'auto', view: 'free', gold: null, goldCut: 0 };
 
 // golden cuts show at step 2 by themselves, or everywhere once switched on under Look
 const cutsOn = () => S.cutsTouched ? S.cuts : (S.preset === 'golden' && S.i >= 0 && S.steps[S.i] && S.steps[S.i].key === 'oct');
@@ -669,6 +697,7 @@ function renderTour() {
     t.innerHTML = '<div class="tk">' + sw('#c9a24a') + '<span>The golden nest · ' + n + ' steps</span></div><h2>Nine shells, one ratio</h2>'
       + '<p class="val">each cycle grows by Φ³ = 2 + √5 <small>≈ 4.236</small></p>'
       + '<p>From a small icosahedron out to a dodecahedron Φ³ times the first, every solid touches the next at its corners, its edges or a golden cut. Lengths are in units of ' + UNITS[S.meas].what + ' (change it under Explore).</p>'
+      + '<p>The nine steps: the five Platonic solids, one inside the next (1 to 5: icosahedron, octahedron, tetrahedron, cube, dodecahedron), then two stellated forms (6 and 8) with the icosahedron (7) and the dodecahedron (9) at the next scale.</p>'
       + '<p class="note">The five Platonic solids sit in the order of the printed Nested Polyhedra model; the stellations carry the nest on.</p>'
       + '<div class="nav"><button id="replay" title="Play the opening again">↻ Replay</button><button id="start">Start the tour ›</button></div>' + dotsHtml();
     $('#start').onclick = () => go(0); $('#replay').onclick = () => buildIn(); bindDots(); CARD_OPTS = ''; syncNestOpts(); return;
@@ -691,6 +720,7 @@ function tetChips() { return '<div class="chips" role="group" aria-label="Tetrah
 let CARD_OPTS = '';
 function bindOpts(root) {
   root.querySelectorAll('[data-sub]').forEach((b) => b.onclick = () => { const [k, v] = b.dataset.sub.split(':'); S.sub[k] = v; setPreset(k, true); });
+  root.querySelectorAll('[data-pull]').forEach((b) => b.onclick = () => { S.pull = b.dataset.pull === '1'; if (S.pull && (+S.sub['fill-tetra'] / 2) % 2) S.sub['fill-tetra'] = '4'; setPreset(S.preset, true); });   // from an edge with an octahedron at the center, go to the first with a vector equilibrium
   root.querySelectorAll('[data-tet]').forEach((b) => b.onclick = () => { S.tet = b.dataset.tet; rebuild(); setHash(); });
 }
 function syncNestOpts() {
@@ -726,7 +756,7 @@ function presetCard(name) {
   if (name === 'duals') { const t = { dodeca: ['edges ' + eT(EX.dode) + ' and ' + eT(P3(1)), 'The dodecahedron and its dual icosahedron share a middle sphere, radius ' + eT([2, -2, 0]) + '. Each edge crosses its partner at a right angle, and the icosahedron\'s edge is Φ times the dodecahedron\'s: the dual pair is itself golden.'], cube: ['edges ' + eT(EX.cube) + ' and ' + eT(EX.tetra), 'The cube and its dual octahedron share a middle sphere, radius ' + eT(EX.octa) + '. Each of the 12 cube edges crosses one octahedron edge at its midpoint, at a right angle.'], tetra: ['edges ' + eT(EX.tetra) + ' and ' + eT(EX.tetra), 'The tetrahedron is its own dual. With its mirror image on one middle sphere it makes the star tetrahedron of step 3.'] }[sv]; val = t[0]; body = t[1]; extra = chips(name, [['dodeca', 'Dodecahedron + icosahedron'], ['cube', 'Cube + octahedron'], ['tetra', 'Tetrahedron + mirror']]); }
   if (name === 'five-cubes') { val = 'five cubes of edge ' + eT(EX.cube); body = 'The dodecahedron\'s 20 corners hold five cubes, each turned 72° from the last about a five-fold axis. Every corner belongs to two of them, and every cube edge is a diagonal of one pentagon: each pentagon carries one edge of each cube.'; }
   if (name === 'five-tetrahedra') { val = 'tetrahedra of edge ' + eT(EX.tetra); extra = chips(name, [['five', 'Five'], ['ten', 'Ten']]); body = sv === 'ten' ? 'Both tetrahedra from each of the five cubes: ten in all, two through every corner of the dodecahedron.' : 'One tetrahedron from each of the five cubes. Together they use all 20 corners once and twist one way; their mirror image twists the other.'; }
-  if (name === 'golden-rectangles') { val = 'sides ' + eT(EX.icosa) + ' and ' + eT(EX.dode); extra = chips(name, [['icosa', 'Icosahedron'], ['dodeca', 'With the dodecahedron']]); body = 'The icosahedron\'s 12 corners are the corners of three golden rectangles at right angles. Here the short sides are the icosahedron\'s edge, ' + eT(EX.icosa) + ', and the long sides are ' + eT(EX.dode) + ': the dodecahedron\'s edge.'; }
+  if (name === 'golden-rectangles') { val = 'sides ' + eT(EX.icosa) + ' and ' + eT(EX.dode); extra = chips(name, [['icosa', 'Icosahedron'], ['dodeca', 'With the dodecahedron']]); body = 'The icosahedron\'s 12 corners are the corners of three golden rectangles at right angles. Here the short sides are the icosahedron\'s edge, ' + eT(EX.icosa) + ', and the long sides are ' + eT(EX.dode) + ': the dodecahedron\'s edge.' + (S.sub[name] === 'dodeca' ? ' Six of the dodecahedron\'s edges (gold) lie in the rectangles\' planes, each parallel to a long side and the same length. The icosahedron\'s corners are not its corners.' : ''); }
   if (name === 'kepler') { val = 'sphere, cube, sphere, tetrahedron, …'; body = 'In Mysterium Cosmographicum (1596) Johannes Kepler proposed that the five solids, nested with a sphere between each pair, set the spacing of the six planets then known: Saturn, cube, Jupiter, tetrahedron, Mars, dodecahedron, Earth, icosahedron, Venus, octahedron, Mercury. That was his claim; his later laws replaced it. The Numbers tab compares these spheres with the planets\' mean distances.'; }
   if (name === 'fill-cubes') {
     const n = +sv, F = cubeFacts(n), cube = (v) => [v, v + '×' + v + '×' + v];
@@ -740,9 +770,10 @@ function presetCard(name) {
     const serTxt = (k) => (dv('starTetrahedra.series.' + k + '.cubes') || []).slice(0, 3).join(', '), serF = (k) => (dv('starTetrahedra.series.' + k + '.f') || []).slice(0, 3).join(', ');
     const f = +sv, T = tetraFacts(f), ed = (v) => [v, 'edge ' + v];
     const tf = dvf('starTetrahedra.f');
-    extra = rows(name, [['Center space: a regular octahedron', tf.filter((v) => (v / 2) % 2).map(ed)], ['Center point: a vector equilibrium', tf.filter((v) => !((v / 2) % 2)).map(ed)]]);
+    extra = rows(name, [['Center space: a regular octahedron', tf.filter((v) => (v / 2) % 2).map(ed)]]) + '<div class="chiplab">Center point: a vector equilibrium</div>' + chips(name, tf.filter((v) => !((v / 2) % 2)).map(ed))
+      + '<div class="chips" role="group"><button data-pull="' + (!T.odd && S.pull ? 0 : 1) + '" aria-pressed="' + (!T.odd && !!S.pull) + '">Pull back to see the cuboctahedron</button></div>';
     val = 'edge ' + f + ' · ' + T.vol + ' small tetrahedra';
-    body = 'Two tetrahedra of edge ' + f + ' interlaced make a star tetrahedron. Its eight points are tetrahedra of edge ' + f / 2 + ', ' + (f === 2 ? 'one small tetrahedron each' : 'worth ' + Math.pow(f / 2, 3) + ' small ones each') + ', ' + T.vol + ' in all; the octahedron where the two cross sits between them. ' + (T.odd ? 'The center of the whole falls in the middle of a regular octahedron: a space. This is the series ' + serTxt('odd') + ' and on (edge ' + serF('odd') + ' …).' : 'The center of the whole falls on a lattice point: its twelve nearest neighbors make a cuboctahedron, Buckminster Fuller\'s vector equilibrium, eight tetrahedra and six half-octahedra meeting at the point. This is the series ' + serTxt('even') + ' and on (edge ' + serF('even') + ' …).');
+    body = 'Two tetrahedra of edge ' + f + ' interlaced make a star tetrahedron. Its eight points are tetrahedra of edge ' + f / 2 + ', ' + (f === 2 ? 'one small tetrahedron each' : 'worth ' + Math.pow(f / 2, 3) + ' small ones each') + ', ' + T.vol + ' in all; the octahedron where the two cross sits between them. ' + (T.odd ? 'The center of the whole falls in the middle of a regular octahedron: a space. This is the series ' + serTxt('odd') + ' and on (edge ' + serF('odd') + ' …).' : 'The center of the whole falls on a lattice point: its twelve nearest neighbors make a cuboctahedron, Buckminster Fuller\'s vector equilibrium, eight tetrahedra and six half-octahedra meeting at the point. It is not a Platonic solid (it has two kinds of face, 8 triangles and 6 squares; it is one of the Archimedean solids), so it is not one of the five. ' + (S.pull ? 'The eight points are pulled back along their corner directions: the octahedron where the two tetrahedra cross stands clear, and the vector equilibrium inside it has its twelve corners at the midpoints of that octahedron\'s edges. ' : 'Pull the points back to see it inside the octahedron where the two tetrahedra cross. ') + 'This is the series ' + serTxt('even') + ' and on (edge ' + serF('even') + ' …).');
     tail = li(['One tetrahedron of edge ' + f + ': ' + T.vol + ' = ' + nT(T.T) + ' + ' + nO(T.O) + ', each octahedron worth 4 tetrahedra', 'The star: ' + T.star + ' in all, the eight points (' + T.vol + ') and the shared octahedron of edge ' + f / 2 + ' (' + T.vol / 2 + ': ' + nT(T.Tc) + ' + ' + nO(T.Oc) + ')', 'Lengths here are in small-tetrahedron edges, not the unit chosen under Explore']) + '<p class="fine">Tetrahedra alone do not fill space, and neither do octahedra; together they do.</p>';
   }
   if (name === 'fill-dodeca') {
@@ -810,13 +841,14 @@ function setPreset(name, keepSub) {
 function maxVisibleR() { let r = 0.5; for (const L of LAYERS.values()) if (L.g.visible && !L.overlay) r = Math.max(r, L.R); if (S.preset === 'kepler') r = 1; return r; }
 let hashLock = false, hashRoute = '';
 const SUB_DEFAULT = { ...S.sub }, LOOKS = ['struts', 'glass', 'solid'];
-// The hash is a route (nest, step-n, make, golden-id: the old links) plus optional settings joined by &: unit=<UNITS key>, look=struts|glass|solid, out=0|1|2 (cycles further out), in=1 (cycle further in), tet=one|star|eight, opt=<the picked option of the nest or fill>. Only settings that differ from the defaults are written.
+// The hash is a route (nest, step-n, make, golden-id: the old links) plus optional settings joined by &: unit=<UNITS key>, look=struts|glass|solid, out=0|1|2 (cycles further out), in=1 (cycle further in), tet=one|star|eight, opt=<the picked option of the nest or fill>, pull=1 (star tetrahedra: the points pulled back from the vector equilibrium). Only settings that differ from the defaults are written.
 function hashParams() {
   const p = [];
   if (S.meas !== 'icosa') p.push('unit=' + S.meas);
   if (S.style !== 'struts') p.push('look=' + S.style);
   if (S.preset === 'golden') { if (S.outer) p.push('out=' + S.outer); if (S.inner) p.push('in=1'); if (S.tet !== 'one') p.push('tet=' + S.tet); }
   else if (S.sub[S.preset] !== undefined && S.sub[S.preset] !== SUB_DEFAULT[S.preset]) p.push('opt=' + S.sub[S.preset]);
+  if (S.preset === 'fill-tetra' && S.pull && (+S.sub['fill-tetra'] / 2) % 2 === 0) p.push('pull=1');
   return p;
 }
 function setHash(route) {
@@ -835,6 +867,7 @@ function applyParams(parts) {   // settings from the hash; a value that is not v
   if (q.look && LOOKS.includes(q.look) && q.look !== S.style) setStyle(q.look);
   if (q.out !== undefined && ['0', '1', '2'].includes(q.out) && +q.out !== S.outer) { S.outer = +q.out; $('#outer').value = q.out; dirty = true; }
   if (q.in !== undefined && (q.in === '1') !== S.inner) { S.inner = q.in === '1'; $('#inner').checked = S.inner; dirty = true; }
+  if (q.pull !== undefined && (q.pull === '1') !== S.pull) { S.pull = q.pull === '1'; dirty = true; }
   if (q.tet && ['one', 'star', 'eight'].includes(q.tet) && q.tet !== S.tet) { S.tet = q.tet; dirty = true; }
   return { dirty, opt: q.opt };
 }
@@ -1367,7 +1400,7 @@ function goldView(a) {
     const P = gPts(a), u = unit(sub(P[P.length - 1], P[0])), m = mul(add(P[0], P[P.length - 1]), 0.5);
     let n = cross(u, len(m) > 1e-6 ? m : [0, 1, 0]); if (len(n) < 1e-6) n = cross(u, [1, 0, 0]);
     n = unit(n); if (dot(n, VIEW_DIRS.free) < 0) n = mul(n, -1);
-    return add(n, mul(unit(m), 0.35));
+    return len(m) > 1e-6 ? add(n, mul(unit(m), 0.35)) : n;   // a line through the center has its midpoint there: no direction to lean toward (unit(0) was NaN and blanked the model)
   }
   return VIEW_DIRS.free;
 }

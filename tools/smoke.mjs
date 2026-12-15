@@ -84,6 +84,26 @@ for (const path of paths) {
       if ((await other.getAttribute('aria-pressed')) !== 'true') throw new Error('nest button did not become pressed');
     });
 
+    // Every Golden row (and each of its cuts) must leave the camera at a finite place: a line through the center once gave it NaN and the model vanished until a refresh.
+    await step('golden rows', async () => {
+      if (!(await p.$('#tab-golden')) || !(await p.evaluate(() => !!window.__ps))) return;
+      const reopen = async () => { if (await p.$eval('#sheet', (e) => e.classList.contains('off'))) await p.click('#sheetBtn'); await p.click('#tab-golden'); };   // on a phone a row closes the sheet (it slides off, so it still counts as visible)
+      await reopen();
+      const ids = await p.$$eval('.gold-row', (b) => b.map((x) => x.dataset.g));
+      if (ids.length < 10) throw new Error(`only ${ids.length} Golden rows`);
+      for (const id of ids) {
+        await reopen();
+        await p.click(`.gold-row[data-g="${id}"]`);
+        const cuts = await p.evaluate((i) => { const a = window.__ps.GOLD.aspects.find((x) => x.id === i); return a && a.cuts ? a.cuts.length : 1; }, id);
+        for (let c = 0; c < cuts; c++) {
+          if (c) await p.evaluate(([i, k]) => window.__ps.selectGold(i, k, { focus: false }), [id, c]);
+          await p.waitForTimeout(30);
+          const ok = await p.evaluate(() => { const c = window.__ps.camera.position; return Number.isFinite(c.x + c.y + c.z) && c.length() > 0; });
+          if (!ok) throw new Error(`Golden row ${id}, cut ${c + 1}: the camera is not at a finite place`);
+        }
+      }
+    });
+
     await step('unit', async () => {
       await openSheet('explore');
       const before = await p.inputValue('#unitSel');

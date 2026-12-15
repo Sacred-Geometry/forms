@@ -2,6 +2,13 @@
 
 Updated 14 Dec 2026, after S18 (contrast, I30). PR [forms#11](https://github.com/Sacred-Geometry/forms/pull/11) is a draft into `main`, not merged.
 
+## Fixes after review (15 Dec 2026)
+- **Blank model in the Golden tab (fixed).** A Golden row whose line runs through the center (`icosahedra-diameter`, `dodecahedra-diameter`, the sphere and face rows that look along a diameter) gave `goldView` a zero midpoint; `unit(0)` was NaN, the camera went to NaN and the model vanished until a refresh. `goldView` now leans toward the midpoint only when it is not at the center; the shared `fitTo` (`js/viewer3d.js`, `?v=4`) also refuses a NaN or zero direction. `tools/smoke.mjs` has a new "golden rows" step: every row and every cut must leave the camera finite (it fails on the old code).
+- **Golden rectangles, "With the dodecahedron".** Kept, and now it says something: six of the dodecahedron's edges lie in the three rectangles' planes, parallel to a long side and the same length (layer `rectEdges`, gold, drawn thicker than the purple struts); the text says the icosahedron's corners are not the dodecahedron's.
+- **Star tetrahedra, even edges (4, 8, 12): "Pull back to see the cuboctahedron"** (button in the Center point group, hash `pull=1`, state `S.pull`). Each of the eight points moves out along its corner direction, the shared octahedron shows only as its 12 edges, and the vector equilibrium inside it gets faces. It is named a cuboctahedron (8 triangles, 6 squares; Archimedean, not a Platonic solid) in the label, the center tag and the text. From an odd edge the button goes to edge 4.
+- **Tour card:** one line says what the nine steps are (ledger I34).
+- Page script `?v=11`, viewer `?v=4`. `validate`, `check-nets`, `smoke` pass. `check-solids.py` not rerun (no data change).
+
 ## S9: GPT audit (14 Dec 2026)
 - Fixed: the 120-cell paragraph (spherical S³ dihedral 120°, flat 116.565°, 10.305° gap, not the 144° of the 4D polytope); data fields `cell120.sphericalDihedral` / `sphericalAngleDifference` and its check; the κ comment in `js/polyhedra.js`; fill cards say overlaps are floating-point estimates (1e-9); sphere checker names (circumsphere, midsphere, insphere). Page script `?v=10`.
 - Dismissed: smoke test in CI (owner's rule: not in CI, slower and less steady); data fetch warning (no failure found); dimmed-layer contrast (done in S18, 3.6 : 1); Φ/φ key (box exists); self-hosting three.js (pinned, not needed now).

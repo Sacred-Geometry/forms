@@ -79,7 +79,8 @@ export function createViewer({ fov = 38, camPos = [2.2, 1.6, 3.4], spinSpeed = 1
     return R * 1.06 / Math.sin(f);
   }
   function fitTo(R, instant, dirArr) {
-    const dir = dirArr ? new THREE.Vector3(...dirArr).normalize() : camera.position.clone().sub(controls.target).normalize();
+    let dir = dirArr ? new THREE.Vector3(...dirArr).normalize() : camera.position.clone().sub(controls.target).normalize();
+    if (!(dir.lengthSq() > 0.5) || !Number.isFinite(dir.x + dir.y + dir.z)) dir = new THREE.Vector3(0.5, 0.35, 1).normalize();   // never aim the camera at NaN
     tween = { d0: camera.position.clone().sub(controls.target), t0: controls.target.clone(), dir1: dir, dist1: distFor(R), s: performance.now(), dur: instant || reduced ? 1 : 1100 };
     invalidate();
   }

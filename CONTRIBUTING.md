@@ -29,6 +29,7 @@ To look for more golden aspects: `python3 tools/find-golden.py duals:dodeca five
 | `in` | `1` | start one cycle further in (golden nest) |
 | `tet` | `one` (default), `star`, `eight` | the tetrahedron at step 3 (golden nest) |
 | `opt` | the option chip of the nest or fill in the route, e.g. `fill-cubes&opt=5` | the picked fill or option; ignored unless that chip exists |
+| `pull` | `1` on `fill-tetra` with an edge that has a vector equilibrium at the center (4, 8, 12) | the eight points pulled back from the octahedron and the cuboctahedron inside it |
 
 Example: `#step-5&unit=octa&look=glass&out=1`. `setHash(route)` writes the hash (route plus the current settings); `fromHash()` reads it. Settings written by the page change as the controls change.
 
