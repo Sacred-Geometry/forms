@@ -861,7 +861,7 @@ function renderTour() {
   if (S.i < 0) {
     t.innerHTML = '<div class="tk">' + sw('#c9a24a') + '<span>The golden nest · ' + n + ' steps</span></div><h2>Nine shells, one ratio</h2>'
       + '<p class="val">each cycle grows by Φ³ = 2 + √5 <small>≈ 4.236</small></p>'
-      + '<p>From a small icosahedron out to a dodecahedron Φ³ times the first. Lengths are in units of ' + UNITS[S.meas].what + ' (change it under Explore).</p>'
+      + '<p>The solids nest inside one another, with sizes set by the golden ratio. The tour starts with the default nest; more cycles in or out are under Explore. Lengths are in units of ' + UNITS[S.meas].what + ' (change it under Explore).</p>'
       + '<p>The nine steps: the five Platonic solids, one inside the next (1 to 5: icosahedron, octahedron, tetrahedron, cube, dodecahedron), then two stellated forms (6 and 8) with the icosahedron (7) and the dodecahedron (9) at the next scale.</p>'
       + '<p class="note">The five Platonic solids sit in the order of the printed Nested Polyhedra model; the stellations carry the nest on.</p>'
       + '<div class="nav"><button id="replay" title="Play the opening again">↻ Replay</button><button id="start">Start the tour ›</button></div>' + dotsHtml();
