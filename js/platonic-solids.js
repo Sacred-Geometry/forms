@@ -566,8 +566,8 @@ function buildPreset(name) {
 const LATLON = (() => { const p = []; const seg = 72; for (let m = 0; m < 12; m++) { const a = m * Math.PI / 6; for (let i = 0; i < seg; i++) { const t0 = i / seg * Math.PI, t1 = (i + 1) / seg * Math.PI; p.push(Math.sin(t0) * Math.cos(a), Math.cos(t0), Math.sin(t0) * Math.sin(a), Math.sin(t1) * Math.cos(a), Math.cos(t1), Math.sin(t1) * Math.sin(a)); } } for (let l = 1; l < 6; l++) { const t = l * Math.PI / 6, y = Math.cos(t), rr = Math.sin(t); for (let i = 0; i < seg * 2; i++) { const a0 = i / seg * Math.PI, a1 = (i + 1) / seg * Math.PI; p.push(rr * Math.cos(a0), y, rr * Math.sin(a0), rr * Math.cos(a1), y, rr * Math.sin(a1)); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); return g; })();
 const SHELL = new THREE.SphereGeometry(1, 64, 40);
 const sphGroup = new THREE.Group(); scene.add(sphGroup);
-function sphereViz(r, color, pts, dotR, opacity = 0.075, { lines: lineOp = 0.5, dots: dotC = null, dotsOnly = false } = {}) {
-  const g = new THREE.Group();
+function sphereViz(r, color, pts, dotR, opacity = 0.075, { lines: lineOp = 0.5, dots: dotC = null, dotsOnly = false, center = null } = {}) {
+  const g = new THREE.Group(); if (center) g.position.set(...center);
   const shell = new THREE.Mesh(SHELL, new THREE.MeshStandardMaterial({ color, transparent: true, opacity, depthWrite: false, roughness: 0.4, metalness: 0.1, side: THREE.DoubleSide }));
   shell.scale.setScalar(r); shell.renderOrder = 3;
   const lines = new THREE.LineSegments(LATLON, new THREE.LineBasicMaterial({ color, transparent: true, opacity: lineOp, depthWrite: false })); lines.scale.setScalar(r); lines.renderOrder = 4;
@@ -579,10 +579,11 @@ const missT = (m) => (m < 1e-12 ? 'under 10⁻¹²' : m.toExponential(0));   // 
 function sphereFacts(s) {
   const sets = contactSets(s), f = SPH[s.kind];
   const a = ident(s.edge);   // the solid's edge as an exact monomial of the dodecahedron's edge (null if it is not one)
+  const C = mul(s.V.reduce((q, v) => add(q, v), [0, 0, 0]), 1 / s.V.length);   // the solid's own center (the corners' mean), not the model's origin: a tetrahedron stood on a face is off-center
   return sets.map((P, i) => {
-    const rs = P.map(len), r = rs.reduce((x, y) => x + y, 0) / rs.length, miss = Math.max(...rs.map((x) => Math.abs(x - r)));
+    const rs = P.map((p) => len(sub(p, C))), r = rs.reduce((x, y) => x + y, 0) / rs.length, miss = Math.max(...rs.map((x) => Math.abs(x - r)));
     const ex = a && mono.add(a, f.fac[i]), claim = ex ? monoV(ex) : s.edge * f.f[i];   // the radius from the exact factor, not from the drawing
-    return { r, miss, claim, exact: ex, n: P.length, formula: f.t[i] || ('a × ' + sym(f.fac[i])), P };
+    return { r, miss, claim, exact: ex, n: P.length, formula: f.t[i] || ('a × ' + sym(f.fac[i])), P, C };
   });
 }
 // Which layers carry spheres: S.sphKeys is null (follow the tour, or the first solid of another nest) or the list of layer keys picked; layers that are not drawn are left out.
@@ -600,7 +601,7 @@ function sphereLayers() {
 function layerFacts(L) {   // a solid's three spheres; spikes (a stellation, the eight small tetrahedra) have the one through their tips
   if (threeOf(L)) return sphereFacts(L.solid);
   const rs = L.jointsPts.map(len), r = rs.reduce((x, y) => x + y, 0) / rs.length, ex = ident(r);
-  return [{ r, miss: Math.max(...rs.map((x) => Math.abs(x - r))), claim: ex ? monoV(ex) : r, exact: ex, n: rs.length, P: L.jointsPts, tips: true }, null, null];
+  return [{ r, miss: Math.max(...rs.map((x) => Math.abs(x - r))), claim: ex ? monoV(ex) : r, exact: ex, n: rs.length, P: L.jointsPts, tips: true, C: [0, 0, 0] }, null, null];
 }
 function pickLayerSphere(key, on) { const now = sphereLayers().map((L) => L.key).filter((k) => k !== key); S.sphKeys = on ? [...now, key] : now; renderSphereSelect(); renderSpheres(); }
 // One state for every sphere control: the dock's Spheres, the Sphere checker under Explore, and the bar the closed info card leaves (#barSph and its three).
@@ -643,15 +644,15 @@ function drawSpheres() {
   if (S.preset === 'kepler') { renderKepler(); return; }
   if (S.preset === 'duals') {
     const a = [...LAYERS.values()].find((x) => x.solid), f = a && sphereFacts(a.solid)[1];
-    if (f) { sphGroup.add(sphereViz(f.r, SPHC[1], f.P, f.r * 0.022, 0.09)); out.push(['Middle sphere, through all ' + f.n * ([...LAYERS.values()].filter((x) => x.solid).length) + ' edge midpoints of both', f.r, f.miss, SPHC[1], f.exact]); }
+    if (f) { sphGroup.add(sphereViz(f.r, SPHC[1], f.P, f.r * 0.022, 0.09, { center: f.C })); out.push(['Middle sphere, through all ' + f.n * ([...LAYERS.values()].filter((x) => x.solid).length) + ' edge midpoints of both', f.r, f.miss, SPHC[1], f.exact]); }
   } else if (LS.length && TRI.some((k) => S[k])) {
     const on = TRI.map((k) => S[k]), many = LS.length > 1, all = LS.flatMap((L) => layerFacts(L).map((f, i) => f && on[i] && { L, f, i })).filter(Boolean), drawn = [], thin = Math.min(1, Math.sqrt(3 / Math.max(1, all.length)));
     for (const q of all) {   // a sphere several layers share is drawn once; with more than one layer the dots take the layer's color
-      const same = drawn.filter((d) => Math.abs(d.f.r - q.f.r) < 1e-9); q.same = same[0]; drawn.push(q);
-      sphGroup.add(sphereViz(q.f.r, SPHC[q.i], q.f.P, q.L.R * 0.03 * (1 - 0.1 * Math.min(4, same.length)), 0.075 * thin, { lines: 0.5 * thin, dots: many ? tone(q.L.color) : null, dotsOnly: !!q.same }));
+      const same = drawn.filter((d) => Math.abs(d.f.r - q.f.r) < 1e-9 && dist(d.f.C, q.f.C) < 1e-9); q.same = same[0]; drawn.push(q);
+      sphGroup.add(sphereViz(q.f.r, SPHC[q.i], q.f.P, q.L.R * 0.03 * (1 - 0.1 * Math.min(4, same.length)), 0.075 * thin, { lines: 0.5 * thin, dots: many ? tone(q.L.color) : null, dotsOnly: !!q.same, center: q.f.C }));
     }
     const what = ({ f, i }) => (f.tips ? 'Outside: through the ' + f.n + ' tips' : ['Outside: through the ' + f.n + ' corners', 'Middle: touching the ' + f.n + ' edges at their midpoints', 'Inside: touching the ' + f.n + ' faces at their centers'][i]);
-    const val = ({ f }) => 'r = ' + (f.formula ? esc(f.formula) + (f.exact ? ' = ' : '') : '') + (f.exact ? '<b>' + esc(eT(f.exact)) + '</b>' : '') + ' ≈ <span class="num">' + fx(inU(f.exact ? f.claim : f.r), 4) + '</span>';
+    const val = ({ f }) => 'r = ' + (f.formula ? esc(f.formula) + (f.exact ? ' = ' : '') : '') + (f.exact ? '<b>' + esc(eT(f.exact)) + '</b>' : '') + ' ≈ <span class="num">' + fx(inU(f.exact ? f.claim : f.r), 4) + '</span>' + (len(f.C) > 1e-9 ? ' <span class="muted">(about the solid\'s own center, not the model\'s)</span>' : '');
     const dot = (i) => '<span class="rsw" style="border-radius:50%;background:' + SPHC[i] + '"></span>', its = ['corners', 'edges', 'faces'], noTri = LS.filter((L) => !threeOf(L) && (S.sphM || S.sphI));
     $('#sphOut').innerHTML = (many ? LS.map((L) => { const mine = all.filter((q) => q.L === L); return '<li style="--c:' + L.color + '"><b>' + esc(L.label + (L.edgeText ? ' · ' + L.edgeText : '')) + '</b>' + (mine.length ? mine.map((q) => '<br>' + dot(q.i) + what(q) + ', ' + val(q) + (q.same ? ' <span class="muted">(the same sphere as the ' + esc(q.same.L.label.toLowerCase()) + '\'s ' + (q.same.f.tips ? 'tips' : its[q.same.i]) + ')</span>' : '')).join('') : '<br>No middle or inside sphere here: switch on Outside.') + '</li>'; }).join('')
       : all.map((q) => '<li style="--c:' + SPHC[q.i] + '"><b>' + esc(what(q)) + '</b><br>' + val(q) + ' · largest miss <span class="num">' + missT(q.f.miss) + '</span>' + (Math.abs(q.f.claim - q.f.r) < 1e-9 && q.f.exact ? ' · <span class="ok">the drawing matches the exact value</span>' : '') + '</li>').join('') + (threeOf(LS[0]) ? sharedSpheres(LS[0], on) : ''))
@@ -671,7 +672,7 @@ function sharedSpheres(L, on) {
     const hits = [];
     for (const M of LAYERS.values()) {
       if (M === L || !M.solid || !SPH[M.solid.kind] || M.overlay) continue;
-      sphereFacts(M.solid).forEach((g, j) => { const q = g.r / f.r, k = Math.round(Math.log(q) / Math.log(PHI)); if (Math.abs(q - Math.pow(PHI, k)) < 1e-9 && Math.abs(k) <= 3) hits.push((k === 0 ? 'the same sphere: ' : pw(k) + ' × this: ') + 'the ' + M.label.toLowerCase() + (M.edgeText && M.edgeText !== '1' ? ' ' + M.edgeText : '') + '\'s ' + words[j]); });
+      sphereFacts(M.solid).forEach((g, j) => { if (dist(g.C, f.C) > 1e-9) return; const q = g.r / f.r, k = Math.round(Math.log(q) / Math.log(PHI)); if (Math.abs(q - Math.pow(PHI, k)) < 1e-9 && Math.abs(k) <= 3) hits.push((k === 0 ? 'the same sphere: ' : pw(k) + ' × this: ') + 'the ' + M.label.toLowerCase() + (M.edgeText && M.edgeText !== '1' ? ' ' + M.edgeText : '') + '\'s ' + words[j]); });
     }
     if (hits.length) lines.push('<li style="--c:' + SPHC[i] + '"><b>' + words[i][0].toUpperCase() + words[i].slice(1) + ' sphere is golden with</b><br>' + hits.slice(0, 6).map(esc).join('<br>') + '</li>');
   });
@@ -1616,8 +1617,8 @@ function drawGold() {
     for (const [st, which] of a.spheres) {
       const L = LAYERS.get(G_LAYER[st]); if (!L || !L.solid) continue;
       const f = sphereFacts(L.solid)[which];
-      goldGroup.add(sphereViz(f.r, gBase(st), f.P, L.R * 0.025, 0.05));
-      gTag(lenT(f.r), [0, f.r, 0]);
+      goldGroup.add(sphereViz(f.r, gBase(st), f.P, L.R * 0.025, 0.05, { center: f.C }));
+      gTag(lenT(f.r), add(f.C, [0, f.r, 0]));
     }
   }
   invalidate();
