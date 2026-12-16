@@ -15,7 +15,7 @@ To look for more golden aspects: `python3 tools/find-golden.py duals:dodeca five
 1. Copy `platonic-solids/index.html` to `<page>/index.html` and change the lines for the title, description, canonical and Open Graph URLs, the `#noGL` text and the script and stylesheet names. Keep the shell's ids.
 2. Write `js/<page>.js`: `createViewer()` and `bindShell()` from `js/viewer3d.js`, geometry from `js/polyhedra.js` (or a new pure module beside it), numbers from `data/<page>.json`. Put only the page's own rules in `css/<page>.css`.
 3. Add the script to `DOC` in `tools/validate.mjs`, and a checker for the data's claims under `tools/` with a step in `.github/workflows/validate.yml`.
-4. Add `favicon.svg`, `og-image.png` (2400 × 1260) and `card.png` (800 × 600), and an entry to `data/pages.json` with `"status": "draft"` until the release.
+4. Add `favicon.svg`, `og-image.png` (2400 × 1260) and `card.png` (1600 × 1200, shown at 800 × 600), and an entry to `data/pages.json` with `"status": "draft"` until the release.
 
 ## Links to a view of the Platonic Solids page (the hash)
 
