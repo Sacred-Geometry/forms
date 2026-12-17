@@ -72,11 +72,16 @@ const circleXZ = (rad, y = 0, n = 128) => Array.from({ length: n }, (_, i) => { 
 
 // grid lines: meridians (round the tube) and parallels (round the axis); the parallels roll round the tube while the surface stays put
 const gridLines = new THREE.LineSegments(new THREE.BufferGeometry(), lineMat(COL().grid, 0.55)); G.add(gridLines);
-function shapeGrid(k, phase) {
-  const NM = 24, NP = S.show.has('roll') ? 16 : 12, SEG = 96, out = [];
-  const push = (a, b) => out.push(...a, ...b);
-  for (let i = 0; i < NM; i++) { const u = i / NM * TAU; for (let s = 0; s < SEG; s++) push(onTorus(k, 1, u, s / SEG * TAU, 0.004), onTorus(k, 1, u, (s + 1) / SEG * TAU, 0.004)); }
-  for (let j = 0; j < NP; j++) { const v = j / NP * TAU + phase; for (let s = 0; s < SEG * 2; s++) push(onTorus(k, 1, s / SEG / 2 * TAU, v, 0.004), onTorus(k, 1, (s + 1) / SEG / 2 * TAU, v, 0.004)); }
+function shapeGrid(k, phase) {   // on the single torus, both of a stacked pair, the inner one of a nested pair, and both of a double torus (minus the parts inside the other)
+  const NM = 24, NP = S.show.has('roll') ? 16 : 12, SEG = 96, out = [], d = S.dual;
+  const parts = d === 'horn' ? [{ y: 1 }, { y: -1, mirror: true }] : d === 'double' ? [{ x: -k, other: k }, { x: k, other: -k }] : d === 'nested' ? [{}, { a: phi }] : [{}];
+  const at = (P, u, v) => { const q = onTorus(k, P.a || 1, u, v, 0.004); return [q[0] + (P.x || 0), (P.mirror ? -q[1] : q[1]) + (P.y || 0), q[2]]; };
+  const free = (P, q) => P.other === undefined || Math.hypot(Math.hypot(q[0] - P.other, q[2]) - k, q[1]) - 1 > 0.01;
+  const push = (P, a, b) => { if (free(P, a) && free(P, b)) out.push(...a, ...b); };
+  for (const P of parts) {
+    for (let i = 0; i < NM; i++) { const u = i / NM * TAU; for (let t = 0; t < SEG; t++) push(P, at(P, u, t / SEG * TAU), at(P, u, (t + 1) / SEG * TAU)); }
+    for (let j = 0; j < NP; j++) { const v = j / NP * TAU + phase; for (let t = 0; t < SEG * 2; t++) push(P, at(P, t / SEG / 2 * TAU, v), at(P, (t + 1) / SEG / 2 * TAU, v)); }
+  }
   gridLines.geometry.dispose(); gridLines.geometry = new THREE.BufferGeometry(); gridLines.geometry.setAttribute('position', new THREE.Float32BufferAttribute(out, 3));
 }
 
@@ -122,8 +127,8 @@ function build(light) {   // light: only the shape changed (slider drag, morph):
   if (mc) mc.material.color.set(S.color);
   if (dual === 'double') buildDouble(k);
   // grid
-  gridLines.visible = (S.show.has('grid') || S.show.has('roll') || S.style === 'lines') && dual !== 'double' && dual !== 'horn';
-  gridLines.position.y = surf.position.y; gridLines.material.color.set(C.grid);
+  gridLines.visible = (S.show.has('grid') || S.show.has('roll') || S.style === 'lines');
+  gridLines.position.y = 0; gridLines.material.color.set(C.grid);
   if (gridLines.visible) shapeGrid(mainK, S.rollPhase);
   disposeAll(O);
   if (light) flows.forEach((f) => { f.k = k; }); else { flows = []; disposeAll(FX); }
@@ -645,4 +650,4 @@ async function main() {
   V.fitTo(fitR(), true); V.start(); loaded('__toReady');
 }
 main();
-window.__to = { S, exv, facts, go, selectGolden, selectKnot, setCustomKnot, knotInfo, setK, build, O, get mc() { return mc; }, get D() { return D; } };
+window.__to = { S, exv, facts, go, selectGolden, selectKnot, setCustomKnot, knotInfo, setK, build, O, G, get mc() { return mc; }, get D() { return D; } };

@@ -199,6 +199,13 @@ for (const path of paths) {
             must(on ? n > 0 : n === 0, `${d}: axis ${on ? 'on' : 'off'} with the sweeping circle ${gen ? 'on' : 'off'} drew ${n} dashed lines`);
           }
         }
+        for (const d of ['nested', 'horn', 'double']) {   // rings rolling round the tube: the lines move in every dual view
+          await p.$eval(`#pane-explore [data-dual=${d}]`, (b) => { if (b.getAttribute('aria-pressed') !== 'true') b.click(); });
+          await p.$eval('#pane-explore [data-show=roll]', (c) => { if (!c.checked) c.click(); }); await p.waitForTimeout(500);
+          const a = await p.evaluate(() => window.__to.S.rollPhase); await p.waitForTimeout(500);
+          must(a !== await p.evaluate(() => window.__to.S.rollPhase), d + ': the rolling rings did not move');
+          await p.$eval('#pane-explore [data-show=roll]', (c) => c.click());
+        }
         await p.$eval('#pane-explore [data-dual=double]', (b) => b.click());   // off again
         await p.$eval('#sheetClose', (b) => b.click());
       });
