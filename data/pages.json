@@ -10,6 +10,15 @@
    "card": "platonic-solids/card.png",
    "status": "live",
    "added": "2026-12-14"
+  },
+  {
+   "id": "torus",
+   "path": "torus/",
+   "title": "Torus: ring, horn, spindle and golden tori",
+   "summary": "The torus in 3D on one slider, from ring to horn to spindle: a cut-away, golden proportions worked out exactly, Villarceau circles, Fibonacci and other torus knots with your own turns, flows over the surface and dual tori.",
+   "card": "torus/card.png",
+   "status": "draft",
+   "added": "2026-12-17"
   }
  ],
  "sisters": [

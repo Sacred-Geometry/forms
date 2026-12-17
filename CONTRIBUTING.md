@@ -19,7 +19,7 @@ To look for more golden aspects: `python3 tools/find-golden.py duals:dodeca five
 
 ## Links to a view of the Torus page (the hash)
 
-`#step-<n>` (tour step, 1 to 10), `#golden-<id>` (a golden torus: `phi`, … as in `golden[].id`), `#knot-<id>` (a Fibonacci torus knot, `knots[].id`), `#dual-<id>` (a dual-torus view, `duals[].id`), and `#explore`, `#golden`, `#numbers`, `#sources` (open that tab). No other settings are in the link.
+`#step-<n>` (tour step, 1 to 10), `#golden-<id>` (a golden torus: `phi`, … as in `golden[].id`), `#knot-<p>-<q>` (any torus knot or link, p and q from 1 to `knotMax`; add `m` for its mirror image, e.g. `#knot-5-7m`; `#knot-golden` is the never-closing golden winding), `#knot-<id>` (a listed knot, `knots[].id`), `#dual-<id>` (a dual-torus view, `duals[].id`), and `#explore`, `#golden`, `#knots`, `#numbers`, `#sources` (open that tab). No other settings are in the link.
 
 ## Links to a view of the Platonic Solids page (the hash)
 
@@ -67,7 +67,7 @@ The checker evaluates exact expressions to 30 digits and compares at 1e-25; latt
 
 ## `data/torus.json` (the Torus page's text and exact values)
 
-Everything the Torus page says or computes from lives here; the page reads exact text (Φ, φ, √, π, ², ³: `exv` in `js/torus.js`) and draws in floating point. Lengths are in units of the tube's radius, r = 1; R is the ring radius, `k` = R : r.
+Everything the Torus page says or computes from lives here; the page reads exact text (Φ, φ, √, π, ², ³: `exv` in `js/torus-math.js`, the page's pure math, no DOM, which Node imports) and draws in floating point. Lengths are in units of the tube's radius, r = 1; R is the ring radius, `k` = R : r.
 
 | block | meaning |
 | --- | --- |
@@ -75,11 +75,14 @@ Everything the Torus page says or computes from lives here; the page reads exact
 | `range` | `min`, `max` of the k slider and its `start` (exact text). |
 | `marks[]` | `k` (exact text) and `label`: the proportions the slider snaps to and marks. |
 | `golden[]` | One golden torus: `id` (the hash `#golden-<id>`), `name`, `k`, `line` (one-line claim), `text`, `values` (exact W, T, H, h, surface A, volume V, and `sin` of the Villarceau tilt), `ratios[]` (`a`, `b`, `is`: the ratio of two of the widths, exact), `tilt` (prose). |
-| `knots[]`, `knotText` | Torus knots: `id`, `p` (turns round the axis), `q` (turns round the tube), `name`; the explanation. The `golden` knot has no p, q (ratio Φ, never closes). |
+| `knots[]`, `knotText` | The listed torus knots: `id` (`<p>-<q>`, or `golden`), `p` (turns round the axis), `q` (turns round the tube), `name`, `group` (a key of `knotGroups`), optional `known` (the standard name, e.g. trefoil 3₁, as Rolfsen's table lists it) and `note` (prose, e.g. the Winter pair, said as one reading); the explanation. The `golden` knot has no p, q (ratio Φ, never closes). |
+| `knotGroups[]`, `knotMax`, `knotLead` | The groups on the Knots tab (`id`, `title`, `text`; fib, lucas, balanced, winter, links); the largest p or q the page accepts (34 = F₉); the sentence that opens the tab. |
+| `limitless` | `tori`, `knots`: the "some, not all" boxes (Golden tab, Knots tab). |
+| `winter` | `name`, `text[]`, `sources[]`: the Knots tab's note on Dan Winter's "five spins inside, seven spins outside", written as his claim and not ours; 7π/(5e) is recomputed on the page. |
 | `flows[]` | `id`, `name`, `axis` and `tube` (relative speeds, exact text or numbers) of the points that flow over the surface. |
 | `duals[]` | Dual tori: `id`, `name`, `text`. |
 | `steps[]` | The tour: `title`, `text`, and `set`: the state it applies (`k`, `cut`, `show[]` of surface, grid, gen, axis, marks, knot…, `sweep`, `morph[]`, `golden`, `vill`, `knot`, `flow`, `dual`). |
 | `intro` | The opening card: `title`, `val`, `text[]`. |
 | `sources[]`, `sourceNote`, `pictures[]` | Outside sources (`title`, `by`, `url`), what the page says of them, and the views that follow a source's picture (`id`, `name`, `text`, `dual`). Reported as the source's claim. |
 
-`python3 tools/check-torus.py` (SymPy, about 3 s) checks the claims in exact arithmetic: each golden torus's widths and ratios (outer : tube : hole = Φ³ : Φ : 1 at R : r = Φ), area 4π²Rr and volume 2π²Rr² by integration, the Villarceau circles (radius R, centers r from the torus's center, tilt asin(r/R), every point on the torus), the tilt and family texts, and each knot's turn ratio against Φ (q/p − Φ = ψⁿ/Fₙ). `node tools/check-torus-draw.mjs` measures the circles the page draws (`villCircle` read out of `js/torus.js`). Both run in `.github/workflows/validate.yml`. `node tools/smoke.mjs torus` loads the page at 1280 and 375 px, steps the tour, sets golden tori, cuts, styles, views and opens the tabs.
+`python3 tools/check-torus.py` (SymPy, about 3 s) checks the claims in exact arithmetic: each golden torus's widths and ratios (outer : tube : hole = Φ³ : Φ : 1 at R : r = Φ), area 4π²Rr and volume 2π²Rr² by integration, the Villarceau circles (radius R, centers r from the torus's center, tilt asin(r/R), every point on the torus), the tilt and family texts, each Fibonacci knot's turn ratio against Φ (q/p − Φ = ψⁿ/Fₙ), the Lucas neighbors, the crossing number and genus of every torus knot against the braid and Alexander-polynomial formulas, the Rolfsen names, link counts, the group lists, the Winter note (7π/(5e) differs from Φ by about 1.6 × 10⁻⁵) and the flow ratios. `node tools/check-torus-draw.mjs` imports `js/torus-math.js` and measures what the page draws: the Villarceau circles, and every listed knot and link (plain and mirrored: points on the torus, q crossings of the outer rim, p of a cross-section, distinct rings, q(p − 1) crossings in the top view). Both run in `.github/workflows/validate.yml`. `node tools/smoke.mjs torus` loads the page at 1280 and 375 px, steps the tour, sets golden tori, cuts, styles, views and opens the tabs.

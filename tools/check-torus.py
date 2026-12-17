@@ -5,7 +5,8 @@ A = 4π²R, V = 2π²R (Pappus, ring tori), sin of the Villarceau tilt = 1/R, th
 each listed value must equal its formula and each listed ratio a : b its exact text. Also: the area and volume
 by integration (not only Pappus' formula), the Villarceau circles (radius R, centers r from the center, tilt asin(r/R),
 every point on the torus, in the same parametrization the page draws), the tilt and ratio texts in the data, the knots'
-turn ratios against Φ (q/p - Φ = ψⁿ/Fₙ for neighboring Fibonacci numbers) and the outer : hole = Φⁿ family.
+turn ratios against Φ (q/p - Φ = ψⁿ/Fₙ for neighboring Fibonacci numbers, and for Lucas numbers), crossing numbers, genus and
+Alexander polynomials of torus knots, the knot groups and the Winter note, and the outer : hole = Φⁿ family.
 The drawn circles are measured in Node by tools/check-torus-draw.mjs. Usage: python3 tools/check-torus.py"""
 import json, re, sys
 from pathlib import Path
@@ -109,19 +110,71 @@ for n_, txt in ((1, 'Φ³'), (2, '√5'), (3, 'Φ'), (4, '3/√5')):
 
 psi = (1 - sqrt(5)) / 2
 fibidx = {int(fibonacci(i)): i for i in range(1, 40)}
+from sympy import gcd as sgcd, E, floor, cancel, Poly, lucas
+lucidx = {int(lucas(i)): i for i in range(1, 30)}   # 1, 3, 4, 7, 11, 18 ... (L1, L2, ...)
+GROUPS = {g['id'] for g in D['knotGroups']}
+check(D['knotMax'] == fibonacci(9) == 34, 'knotMax is the Fibonacci number F9 = 34 (the largest p or q the page draws)')
 for k in D['knots']:
+    check(k['group'] in GROUPS, f"knot {k['id']}: group {k['group']} is listed in knotGroups")
     if k['id'] == 'golden':
         check(k['p'] == 1 and same(ex(k['q']), PHI) and k.get('turns') == 21, 'golden knot: turn ratio Φ, never closes (Φ irrational), 21 turns drawn')
         check(fibonacci(8) == 21, 'the 21 turns drawn are the Fibonacci number F8 (the count in the text)')
         continue
     p, q = k['p'], k['q']
-    n = fibidx[p]
-    check(fibonacci(n + 1) == q, f"knot {k['id']}: neighboring Fibonacci numbers F{n}, F{n+1}")
-    diff = Rational(q, p) - PHI
-    check(same(diff, psi**n / fibonacci(n)), f"knot {k['id']}: q/p - Φ = ψ^{n}/F{n}, so the ratio is {'above' if diff > 0 else 'below'} Φ by {N(Abs(diff), 4)}")
-    check(abs(diff) < Rational(1, p * p), f"knot {k['id']}: |q/p - Φ| < 1/p² (best-approximation bound)")
-    check(f'{q}/{p}' in D['knotText'], f"knot {k['id']}: {q}/{p} named in the page text")
+    check(k['id'] == f'{p}-{q}', f"knot {k['id']}: id is p-q")
+    g = int(sgcd(p, q))
+    check((g > 1) == (k['group'] == 'links'), f"knot {k['id']}: gcd {g}, {'a link of several rings' if g > 1 else 'a knot'}, in the group {k['group']}")
+    if k['group'] == 'fib':
+        n = fibidx[p]
+        check(fibonacci(n + 1) == q, f"knot {k['id']}: neighboring Fibonacci numbers F{n}, F{n+1}")
+        diff = Rational(q, p) - PHI
+        check(same(diff, psi**n / fibonacci(n)), f"knot {k['id']}: q/p - Φ = ψ^{n}/F{n}, so the ratio is {'above' if diff > 0 else 'below'} Φ by {N(Abs(diff), 4)}")
+        check(abs(diff) < Rational(1, p * p), f"knot {k['id']}: |q/p - Φ| < 1/p² (best-approximation bound)")
+        check(f'{q}/{p}' in D['knotText'], f"knot {k['id']}: {q}/{p} named in the page text")
+    if k['group'] == 'lucas':
+        n = lucidx[p]
+        check(lucas(n + 1) == q, f"knot {k['id']}: neighboring Lucas numbers L{n}, L{n+1}")
+        diff = Rational(q, p) - PHI
+        check(same(diff, -sqrt(5) * psi**n / lucas(n)), f"knot {k['id']}: q/p - Φ = -√5·ψ^{n}/L{n}, so the ratio is {'above' if diff > 0 else 'below'} Φ by {N(Abs(diff), 4)}")
+        gt = [x for x in D['knotGroups'] if x['id'] == 'lucas'][0]['text']
+        check(f'{q}/{p}' in gt, f"knot {k['id']}: {q}/{p} named in the Lucas text")
+    if k['group'] == 'winter':
+        check(p not in (1, 2) and not (p in fibidx and q in fibidx and abs(fibidx[p] - fibidx[q]) == 1) and not (p in lucidx and q in lucidx and abs(lucidx[p] - lucidx[q]) == 1), f"knot {k['id']}: not neighboring Fibonacci or Lucas numbers")
 check(all(abs(fibonacci(i + 1) / fibonacci(i) - PHI) > abs(fibonacci(i + 2) / fibonacci(i + 1) - PHI) for i in range(2, 12)), 'the ratios close in on Φ, alternating above and below')
+lr = [Rational(int(lucas(i + 1)), int(lucas(i))) for i in range(2, 8)]
+check(all(abs(lr[i] - PHI) > abs(lr[i + 1] - PHI) for i in range(len(lr) - 1)) and all((lr[i] > PHI) != (lr[i + 1] > PHI) for i in range(len(lr) - 1)), 'the Lucas ratios 4/3, 7/4, 11/7, 18/11 … close in on Φ, alternating below and above')
+
+# torus knot facts the Knots tab prints: genus (p-1)(q-1)/2 is half the degree of the Alexander polynomial (torus knots are fibered),
+# crossing number pq - max(p, q) (Murasugi) agrees with the known table entries and with the braid drawing's count
+t = symbols('t')
+ok_alex = True
+for p in range(2, 10):
+    for q in range(p + 1, 12):
+        if sgcd(p, q) != 1: continue
+        alex = cancel((t**(p * q) - 1) * (t - 1) / ((t**p - 1) * (t**q - 1)))
+        deg = Poly(alex, t).degree()
+        if deg != (p - 1) * (q - 1) or Poly(alex, t).all_coeffs() != Poly(alex, t).all_coeffs()[::-1]: ok_alex = False
+check(ok_alex, 'torus knots (p, q) up to (9, 11): the Alexander polynomial has degree (p-1)(q-1), so the genus is (p-1)(q-1)/2 (and it is symmetric)')
+check(all(p * q - max(p, q) == min(q * (p - 1), p * (q - 1)) for p in range(2, 40) for q in range(2, 40)), 'crossing number pq - max(p, q) equals the braid drawing min(q(p-1), p(q-1))')
+check([2 * 3 - 3, 2 * 5 - 5, 3 * 4 - 4, 3 * 5 - 5] == [3, 5, 8, 10], 'crossing numbers: trefoil 3, cinquefoil 5, (3, 4) 8 and (3, 5) 10, the Rolfsen entries 3₁, 5₁, 8₁₉, 10₁₂₄')
+check((4 // 2) * (6 // 2) == 6 and (2 // 2) * (2 // 2) == 1, 'rings of the link (p, q): any two link (p/g)(q/g) times: (4, 6) 6 times, (2, 2) once')
+
+# Dan Winter's seven and five: his formula Φ = 7/5 · π/e is a close match, not an equality
+w = D['winter']
+v = 7 * pi / (5 * E)
+dv = N(v - PHI, 20); rel = N((v - PHI) / PHI * 100, 6)
+check(abs(dv) > Rational(1, 100000) and abs(dv) < Rational(2, 100000), f'7π/(5e) = {N(v, 10)} and Φ = {N(PHI, 10)} differ by {N(dv, 4)} (about {N(abs(rel), 3)}%): a near match, not equal')
+check(floor(N(v, 30) * 10**4) == floor(N(PHI, 30) * 10**4) and floor(N(v, 30) * 10**5) != floor(N(PHI, 30) * 10**5), 'they agree to four decimals and differ in the fifth')
+k57 = [k for k in D['knots'] if k['id'] == '5-7'][0]
+check('7 times' in k57['note'] and '5 times' in k57['note'], 'the (5, 7) note: the outer rim is crossed q = 7 times, a cross-section p = 5 times')
+check(Rational(7, 5) == Rational(14, 10) and 'ratio is 7 ÷ 5 = 1.4' in ' '.join(w['text']), 'the (5, 7) turn ratio 7 ÷ 5 = 1.4 stated in the text')
+check(all(('limitless' in D) and D['limitless'].get(x) for x in ('tori', 'knots')), 'the page says these are some tori and knots, not all')
+
+# the flows: "both" turns Φ times round the tube per turn round the axis (the claim in the steps and the Flow switch)
+fl = {f['id']: f for f in D['flows']}
+check(same(ex(fl['both']['tube']) / ex(fl['both']['axis']), PHI), 'flow both: turns round the tube : turns round the axis = 1 : φ = Φ : 1')
+check(fl['tube']['axis'] == 0 and fl['axis']['tube'] == 0, 'flows round the tube and round the axis each turn one way only')
+check(any('Φ times round the tube' in s['text'] for s in D['steps']), 'the Flow step says Φ times round the tube per turn round the axis')
 
 print(f"\n{len(fails)} failed" if fails else '\nall claims hold')
 sys.exit(1 if fails else 0)

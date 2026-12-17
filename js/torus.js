@@ -5,39 +5,14 @@
 import { createViewer, bindShell, toast, loaded, THREE, CSS2DObject } from './viewer3d.js?v=6';
 import { MarchingCubes } from 'three/addons/objects/MarchingCubes.js';
 import { colorField, normHex } from './color-picker.js?v=1';
+import { PHI, phi, TAU, DEG, exv, facts, onTorus, villCircle, gcd, knotKey, knotFromId, knotPoint, knotPath, knotSteps, knotInfo, KNOT_MAX } from './torus-math.js?v=1';
 
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
-const PHI = (1 + Math.sqrt(5)) / 2, phi = PHI - 1, TAU = Math.PI * 2, DEG = Math.PI / 180;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fx = (v, d = 3) => (Math.abs(v) < 1e-12 ? 0 : v).toFixed(d).replace(/\.?0+$/, '');
 
-// exact text (Φ, φ, √, π, ², ³ …) to a float; the same grammar tools/check-torus.py reads in SymPy
-function exv(t) {
-  const s = String(t).replace(/−/g, '-').replace(/\s/g, ''), POW = { '²': 2, '³': 3, '⁴': 4, '⁵': 5, '⁶': 6 }; let i = 0;
-  const fail = () => { throw new Error('exact text: ' + t); };
-  const expr = () => { let v = term(); while (s[i] === '+' || s[i] === '-') { const o = s[i++], w = term(); v = o === '+' ? v + w : v - w; } return v; };
-  const term = () => { let v = factor(); for (;;) { const c = s[i]; if (c === '*' || c === '×' || c === '·') { i++; v *= factor(); } else if (c === '/') { i++; v /= factor(); } else if (c && /[0-9Φφπ√(]/.test(c)) v *= factor(); else return v; } };
-  const factor = () => { if (s[i] === '-') { i++; return -factor(); } let v = atom(); while (POW[s[i]]) v = Math.pow(v, POW[s[i++]]); return v; };
-  const atom = () => {
-    const c = s[i];
-    if (c === '(') { i++; const v = expr(); if (s[i++] !== ')') fail(); return v; }
-    if (c === 'Φ') { i++; return PHI; } if (c === 'φ') { i++; return phi; } if (c === 'π') { i++; return Math.PI; }
-    if (c === '√') { i++; if (s[i] === '(') { i++; const v = expr(); if (s[i++] !== ')') fail(); return Math.sqrt(v); } if (/[Φφπ]/.test(s[i])) return Math.sqrt(atom()); const m = /^\d+/.exec(s.slice(i)) || fail(); i += m[0].length; return Math.sqrt(+m[0]); }
-    const m = /^\d+(\.\d+)?/.exec(s.slice(i)) || fail(); i += m[0].length; return +m[0];
-  };
-  const v = expr(); if (i !== s.length) fail(); return v;
-}
-// widths and measures of the torus with R = k, r = 1 (Pappus for the area and volume of a ring or horn torus)
-function facts(k) {
-  const f = { R: k, r: 1, W: 2 * (k + 1), T: 2, h: 2 };
-  if (k >= 1) { f.H = 2 * (k - 1); f.A = 4 * Math.PI ** 2 * k; f.V = 2 * Math.PI ** 2 * k; }
-  else f.lemon = 2 * Math.sqrt(1 - k * k);
-  if (k > 1) { f.sin = 1 / k; f.tilt = Math.asin(1 / k) / DEG; }
-  return f;
-}
-
 // ---------- state ----------
-const S = { k: PHI, cut: 'none', show: new Set(['surface', 'grid']), knot: '5-8', flow: 'both', vill: 'pair', dual: null, dualDir: 'in', seedN: 6,
+const S = { k: PHI, cut: 'none', show: new Set(['surface', 'grid']), knot: knotFromId('5-8'), knotIO: false, knotCount: false, flow: 'both', vill: 'pair', dual: null, dualDir: 'in', seedN: 6,
   style: 'glass', i: -1, playing: false, golden: null, sweep: 1, morph: null, rollPhase: 0, color: '#c9a24a' };
 try { const c = normHex(localStorage.getItem('forms.torus.color')); if (c) S.color = c; } catch (e) {}
 let D = null;
@@ -93,7 +68,6 @@ function tubeAlong(pts, radius, color, closed, clip = true, segs) {
   const m = new THREE.Mesh(new THREE.TubeGeometry(curve, segs || Math.max(64, pts.length * 2), radius, 8, closed), tubeMat(color, clip)); return m;
 }
 function tag(text, pos, cls = '') { const d = document.createElement('div'); d.className = 'tag ' + cls; d.textContent = text; const o = new CSS2DObject(d); o.position.set(...pos); return o; }
-const onTorus = (k, a, u, v, lift = 0) => { const rho = k + (a + lift) * Math.cos(v); return [rho * Math.cos(u), (a + lift) * Math.sin(v), rho * Math.sin(u)]; };
 const circleXZ = (rad, y = 0, n = 128) => Array.from({ length: n }, (_, i) => { const t = i / n * TAU; return [rad * Math.cos(t), y, rad * Math.sin(t)]; });
 
 // grid lines: meridians (round the tube) and parallels (round the axis); the parallels roll round the tube while the surface stays put
@@ -125,7 +99,6 @@ function placeFlow(f, dt) {
 }
 
 // ---------- build what S asks for ----------
-const knotOf = (id) => D.knots.find((x) => x.id === id) || D.knots[0];
 const goldOf = (k) => D && D.golden.find((g) => Math.abs(exv(g.k) - k) < 1e-9);
 const kind = (k) => (Math.abs(k - 1) < 1e-9 ? 'horn' : k > 1 ? 'ring' : 'spindle');
 const scaleOf = () => 2.2 / ((S.dual === 'double' ? 2 * PHI + 1 : S.dual === 'horn' ? 2 : S.k + 1));
@@ -211,12 +184,7 @@ function buildMarks() {
   O.add(grp);
 }
 
-// Villarceau circles: radius R, centers r from the axis, in a plane through the center tilted by asin(r/R)
-function villCircle(k, th, rotY, side) {
-  const e1 = [Math.cos(th), Math.sin(th), 0], c = [0, 0, side];
-  return Array.from({ length: 144 }, (_, i) => { const t = i / 144 * TAU, p = [c[0] + k * (Math.cos(t) * e1[0]), c[1] + k * Math.cos(t) * e1[1], c[2] + k * Math.sin(t)];
-    const cy = Math.cos(rotY), sy = Math.sin(rotY); return [p[0] * cy + p[2] * sy, p[1], -p[0] * sy + p[2] * cy]; });
-}
+// Villarceau circles: radius R, centers r from the axis, in a plane through the center tilted by asin(r/R) (villCircle, js/torus-math.js)
 function buildVill() {
   const k = S.k, C = COL(); if (k <= 1 + 1e-9) return;
   const th = Math.asin(1 / k), grp = new THREE.Group();
@@ -233,14 +201,46 @@ function buildVill() {
   O.add(grp);
 }
 
-// torus knots: p turns round the axis (clockwise, seen from above) while q turns round the tube
-let knotMesh = null, knotT0 = 0;
+// torus knots and links: p turns round the axis (clockwise, seen from above) while q turns round the tube (knotPath, js/torus-math.js);
+// with g = gcd(p, q) the line has g closed parts, a knot if g = 1 and else a link of g rings
+const KCOL = ['#c0392b', '#2f78c4', '#1f9e89', '#b8860b', '#7a4fc9', '#e0553f'], IO = { inside: '#2f78c4', outside: '#c0392b', rim: '#b8860b', cut: '#7a4fc9' };
+let knotGrp = null, knotT0 = 0;
+function paintIO(mesh, k) {   // color the line by where it runs: toward the hole (inside) or away from it (outside)
+  const P = mesh.geometry.attributes.position, c = new Float32Array(P.count * 3), A = new THREE.Color(IO.inside), B = new THREE.Color(IO.outside);
+  for (let i = 0; i < P.count; i++) { const col = Math.hypot(P.getX(i), P.getZ(i)) < k ? A : B; c[3 * i] = col.r; c[3 * i + 1] = col.g; c[3 * i + 2] = col.b; }
+  mesh.geometry.setAttribute('color', new THREE.BufferAttribute(c, 3)); mesh.material.vertexColors = true; mesh.material.color.set('#ffffff'); mesh.material.needsUpdate = true;
+}
 function buildKnot(light) {
-  const K = knotOf(S.knot), k = S.k, p = K.p, q = typeof K.q === 'string' ? exv(K.q) : K.q, turns = K.turns || 1, n = Math.round(Math.max(400, 140 * turns * Math.max(p, q)));
-  const pts = Array.from({ length: n }, (_, i) => { const t = i / n * TAU * turns; return onTorus(k, 1, p * t, q * t, 0.04); });
-  knotMesh = tubeAlong(pts, K.id === 'golden' ? 0.03 : 0.045, COL().knot, K.id !== 'golden', true, n);
-  if (light) knotT0 = -1e9; else { knotT0 = performance.now(); if (!V.reduced) knotMesh.geometry.setDrawRange(0, 0); }
-  O.add(knotMesh);
+  const K = S.knot, k = S.k, grp = new THREE.Group(); grp.name = 'knot';
+  if (K.golden) {   // ratio Φ: the line never closes; 21 turns round the axis are drawn
+    const turns = 21, n = Math.round(140 * turns * PHI);
+    const pts = Array.from({ length: n }, (_, i) => { const t = i / n * TAU * turns; return onTorus(k, 1, t, PHI * t, 0.04); });
+    const m = tubeAlong(pts, 0.03, KCOL[0], false, true, n); m.userData.draw = true; if (S.knotIO) paintIO(m, k); grp.add(m);
+  } else {
+    const { p, q, rev } = K, g = gcd(p, q), n = knotSteps(p, q), rad = Math.max(p, q) > 21 ? 0.028 : Math.max(p, q) > 13 ? 0.034 : 0.045;
+    for (let c = 0; c < g; c++) {
+      const m = tubeAlong(knotPath(k, p, q, c, rev, n), rad, KCOL[g > 1 ? c % KCOL.length : 0], true, true, n); m.userData.draw = true;
+      if (S.knotIO) paintIO(m, k); grp.add(m);
+    }
+    if (S.knotCount) buildCount(grp, K, g);
+  }
+  knotGrp = grp;
+  if (light) knotT0 = -1e9; else { knotT0 = performance.now(); if (!V.reduced) grp.children.forEach((m) => m.userData.draw && m.geometry.setDrawRange(0, 0)); }
+  O.add(grp);
+}
+// Count the crossings: the line meets the outer rim (the circle v = 0 round the axis) q times and a cross-section of the tube (u = 0) p times
+function buildCount(grp, K, g) {
+  const { p, q, rev } = K, k = S.k, s = rev ? -1 : 1, per = TAU / g, wrap = (t) => ((t % per) + per) % per;
+  const rim = Array.from({ length: 192 }, (_, i) => onTorus(k, 1, i / 192 * TAU, 0, 0.04)), sec = Array.from({ length: 96 }, (_, i) => onTorus(k, 1, 0, i / 96 * TAU, 0.04));
+  grp.add(tubeAlong(rim, 0.012, IO.rim, true, false, 192), tubeAlong(sec, 0.012, IO.cut, true, false, 96));
+  const dot = (t, c, color) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 10), tubeMat(color, false)); m.position.set(...knotPoint(k, p, q, c, rev, t)); grp.add(m); };
+  for (let c = 0; c < g; c++) {
+    for (let m = 0; m < q / g; m++) dot(wrap((TAU * m - TAU * c / p) / (s * q)), c, IO.rim);   // where the tube angle v is 0
+    for (let j = 0; j < p / g; j++) dot(wrap(TAU * j / p), c, IO.cut);                         // where the axis angle u is 0
+  }
+  const a = tag(q + (q === 1 ? ' crossing' : ' crossings') + ' of the outer rim', [0, 0, k + 1.6], 'tagMark'); a.element.style.setProperty('--c', IO.rim);
+  const b = tag(p + (p === 1 ? ' crossing' : ' crossings') + ' of this cross-section', [k, 1.75, 0], 'tagMark'); b.element.style.setProperty('--c', IO.cut);
+  grp.add(a, b);
 }
 
 // the pictures from the sources
@@ -310,8 +310,8 @@ V.onFrame((now) => {
   }
   if (S.show.has('roll') && !V.reduced && gridLines.visible) { S.rollPhase = (S.rollPhase - dt * 0.45) % TAU; shapeGrid(S.dual === 'horn' ? 1 : S.k, S.rollPhase); busy = true; }
   if (flows.length && !V.reduced) { flows.forEach((f) => placeFlow(f, dt)); busy = true; }
-  if (knotMesh && knotMesh.parent && !V.reduced) { const n = knotMesh.geometry.index.count, k = Math.min(1, Math.max(0, now - knotT0) / 3200), c = Math.round(n * k / 3) * 3;
-    if (knotMesh.geometry.drawRange.count !== c) { knotMesh.geometry.setDrawRange(0, c); busy = true; } }
+  if (knotGrp && knotGrp.parent && !V.reduced) { const e = Math.min(1, Math.max(0, now - knotT0) / 3200);
+    knotGrp.children.forEach((m) => { if (!m.userData.draw) return; const c = Math.round(m.geometry.index.count * e / 3) * 3; if (m.geometry.drawRange.count !== c) { m.geometry.setDrawRange(0, c); busy = true; } }); }
   return busy;
 });
 
@@ -320,10 +320,11 @@ const sw = (c) => '<span class="sw" style="background:' + c + '"></span>';
 const chips = (label, items, attr, cur) => '<div class="chips" role="group" aria-label="' + esc(label) + '">' + items.map(([id, name]) => '<button type="button" data-' + attr + '="' + esc(id) + '" aria-pressed="' + (id === cur) + '">' + esc(name) + '</button>').join('') + '</div>';
 const kText = (k) => 'R : r = ' + fx(k, 3) + ', ' + (goldOf(k) ? 'golden ' : '') + kind(k) + ' torus';   // the slider's aria-valuetext
 const kLabel = (k) => { const m = D.marks.find((m) => Math.abs(exv(m.k) - k) < 1e-9); return fx(k, 3) + (m && m.label !== '1' ? ' (' + m.label + ')' : ''); };
-function sliderHtml(id) {
+function sliderHtml(id, typed) {
   return '<div class="kslide"><label for="' + id + '">R : r = <b class="kval">' + kLabel(S.k) + '</b> · <span class="kkind">' + kind(S.k) + ' torus</span></label>'
     + '<input type="range" id="' + id + '" class="kin" min="' + D.range.min + '" max="' + D.range.max + '" step="0.001" value="' + S.k + '" aria-valuetext="' + esc(kText(S.k)) + '" list="kmarks">'
-    + '<div class="ticks" aria-hidden="true">' + D.marks.map((m) => '<button type="button" tabindex="-1" data-k="' + esc(m.k) + '" style="left:' + ((exv(m.k) - D.range.min) / (D.range.max - D.range.min) * 100) + '%">' + esc(m.label) + '</button>').join('') + '</div></div>';
+    + '<div class="ticks" aria-hidden="true">' + D.marks.map((m) => '<button type="button" tabindex="-1" data-k="' + esc(m.k) + '" style="left:' + ((exv(m.k) - D.range.min) / (D.range.max - D.range.min) * 100) + '%">' + esc(m.label) + '</button>').join('') + '</div>'
+    + (typed ? '<div class="ktype"><label for="' + id + 'T">Or type R : r</label><input type="text" id="' + id + 'T" class="kty" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="1.3, Φ, √5, 2Φ" aria-describedby="' + id + 'H"><span class="fine" id="' + id + 'H" role="status"></span></div>' : '') + '</div>';
 }
 function bindSlider(root) {
   root.querySelectorAll('.kin').forEach((el) => {
@@ -331,24 +332,37 @@ function bindSlider(root) {
     el.onchange = () => { build(); setHashFromState(); };
   });
   root.querySelectorAll('.ticks button').forEach((b) => b.onclick = () => { setK(exv(b.dataset.k)); setHashFromState(); });
+  root.querySelectorAll('.kty').forEach((el) => el.onchange = () => {   // any R : r from 0.1 to 20, as a number or exact text (Φ, √5, 2Φ …)
+    const hint = $('#' + el.id.slice(0, -1) + 'H'); let v = NaN;
+    try { v = exv(el.value); } catch (e) { /* not exact text */ }
+    if (!(v >= 0.1 && v <= 20)) { hint.textContent = 'Try a number from 0.1 to 20, or Φ, √5, 2Φ.'; return; }
+    hint.textContent = ''; setK(v); setHashFromState();
+  });
 }
 function setK(k, light) { S.k = k; S.morph = null; S.golden = (goldOf(k) || {}).id || null; syncShape(); build(light); }
 function syncShape() {
   $$('.kin').forEach((el) => { if (+el.value !== S.k && document.activeElement !== el) el.value = S.k; el.setAttribute('aria-valuetext', kText(S.k)); });
   $$('.kval').forEach((el) => el.textContent = kLabel(S.k)); $$('.kkind').forEach((el) => el.textContent = kind(S.k) + ' torus');
-  $$('[data-golden]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.golden === S.golden)));
-  renderNumbers(); renderTitleLine();
+  $$('.kty').forEach((el) => { if (document.activeElement !== el) el.value = fx(S.k, 6); });
+  syncChips(); syncKnots(); renderNumbers(); renderTitleLine();
+}
+// every chip of one kind shows the state, wherever it stands (tour card, Explore, Golden, Knots, Sources)
+function syncChips() {
+  const cur = { knot: knotKey(S.knot), golden: S.golden, flow: S.flow, vill: S.vill, dual: S.dual, dir: S.dualDir, seed: String(S.seedN) };
+  for (const [a, v] of Object.entries(cur)) $$('[data-' + a + ']').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[a] === v)));
+  $$('.gcard[id^="g-"]').forEach((c) => c.classList.toggle('on', c.id === 'g-' + S.golden));
 }
 function renderTitleLine() { const g = goldOf(S.k); $('#kLine').textContent = 'R : r = ' + kLabel(S.k) + ' · ' + kind(S.k) + (g ? ' · golden' : ''); }
 
 function goldChips() { return chips('Golden tori', D.golden.map((g) => [g.id, g.name]), 'golden', S.golden); }
-function knotChips() { return chips('Torus knots', D.knots.map((k) => [k.id, k.name]), 'knot', S.knot); }
+function knotChips(group) { const g = D.knotGroups.find((x) => x.id === group); return chips(g ? g.name : 'Torus knots', D.knots.filter((k) => !group || k.group === group).map((k) => [k.id, k.name]), 'knot', knotKey(S.knot)); }
 function flowChips() { return chips('Flow', D.flows.map((f) => [f.id, f.name]), 'flow', S.flow); }
 function villChips() { return chips('Villarceau circles', [['pair', 'One plane'], ['family', 'A family'], ['both', 'Both families']], 'vill', S.vill); }
 function dualChips() { return chips('Dual tori', D.duals.map((d) => [d.id, d.name]), 'dual', S.dual); }
 function bindChips(root) {
   root.querySelectorAll('[data-golden]').forEach((b) => b.onclick = () => selectGolden(b.dataset.golden));
-  root.querySelectorAll('[data-knot]').forEach((b) => b.onclick = () => { S.knot = b.dataset.knot; S.show.add('knot'); S.dual = null; refresh(); setHash('knot-' + S.knot); });
+  root.querySelectorAll('[data-knot]').forEach((b) => b.onclick = () => selectKnot(knotFromId(b.dataset.knot)));
+  root.querySelectorAll('[data-open]').forEach((b) => b.onclick = () => { setSheet(true, { focus: true }); setTab(b.dataset.open); });
   root.querySelectorAll('[data-flow]').forEach((b) => b.onclick = () => { S.flow = b.dataset.flow; S.show.add('flow'); refresh(); });
   root.querySelectorAll('[data-vill]').forEach((b) => b.onclick = () => { S.vill = b.dataset.vill; S.show.add('vill'); S.dual = null; if (S.k <= 1) setK(PHI); refresh(); });
   root.querySelectorAll('[data-dual]').forEach((b) => b.onclick = () => { S.dual = S.dual === b.dataset.dual ? null : b.dataset.dual; refresh(); V.fitTo(fitR()); setHash(S.dual ? 'dual-' + S.dual : ''); });
@@ -371,7 +385,7 @@ function renderTour() {
   if (set.morph) extra += sliderHtml('kTour');
   if (set.golden) extra += goldChips() + goldNote();
   if (set.vill) extra += villChips() + '<p class="note">' + esc(villNote()) + '</p>';
-  if (set.knot) extra += knotChips() + '<p class="note">' + esc(knotNote()) + '</p>';
+  if (set.knot) extra += knotChips('fib') + '<p class="note knotNote">' + esc(knotNote()) + '</p><p class="fine"><button type="button" data-open="knots">More knots, and your own p and q ›</button></p>';
   if (set.flow) extra += flowChips();
   if (set.dual) extra += dualChips() + dualNote();
   t.innerHTML = '<div class="tk">' + sw(S.color) + '<span>Step ' + (S.i + 1) + ' of ' + n + ' · the torus</span></div><h2>' + esc(s.title) + '</h2>'
@@ -385,12 +399,17 @@ const dotsHtml = () => '<div class="dots" role="group" aria-label="Steps">' + D.
 function bindDots() { $$('#tour .dots button').forEach((b) => b.onclick = () => go(+b.dataset.i)); }
 function goldNote() { const g = D.golden.find((x) => x.id === S.golden); return g ? '<p class="note always"><b>' + esc(g.line) + '.</b> ' + esc(g.text) + '</p>' : ''; }
 function villNote() { const k = S.k; return k > 1 ? 'Here the planes tilt by ' + fx(Math.asin(1 / k) / DEG, 2) + '° (sin = r/R = ' + fx(1 / k, 4) + '); each circle has radius R = ' + fx(k) + '.' : 'Villarceau circles need a ring torus (R > r); pick a golden ring above.'; }
-function knotNote() { const K = knotOf(S.knot); if (K.id === 'golden') return 'Turn ratio Φ ≈ 1.618034: the line never closes; 21 turns round the axis are drawn.'; const r = K.q / K.p; return 'Turn ratio ' + K.q + ' ÷ ' + K.p + ' = ' + fx(r, 6) + ', ' + fx(Math.abs(r - PHI), 6) + ' ' + (r > PHI ? 'above' : 'below') + ' Φ.'; }
+const knotLabel = (K) => (K.golden ? 'golden winding' : '(' + K.p + ', ' + K.q + ')' + (K.rev ? ', mirrored' : ''));
+function knotNote() {
+  const K = S.knot; if (K.golden) return 'Turn ratio Φ ≈ 1.618034: the line never closes; 21 turns round the axis are drawn.';
+  const I = knotInfo(K.p, K.q), hi = Math.max(K.p, K.q), lo = Math.min(K.p, K.q);
+  return 'Turn ratio ' + (hi === lo ? '1' : hi + ' ÷ ' + lo + ' = ' + fx(I.ratio, 6) + ', ' + fx(Math.abs(I.diff), 6) + ' ' + (I.diff > 0 ? 'above' : 'below') + ' Φ') + '.';
+}
 function dualNote() { const d = D.duals.find((x) => x.id === S.dual); if (!d) return ''; return '<p class="note always">' + esc(d.text) + '</p>' + (d.id === 'horn' ? chips('Flow direction', [['in', 'In at the poles, out at the equator'], ['out', 'Out at the poles, in at the equator']], 'dir', S.dualDir) : ''); }
 
 function apply(set) {
   S.cut = set.cut || 'none'; S.show = new Set(set.show || ['surface', 'grid']); S.dual = set.dual || null;
-  if (set.knot) S.knot = set.knot; if (set.flow) S.flow = set.flow; if (set.vill) S.vill = set.vill;
+  if (set.knot) S.knot = knotFromId(set.knot) || S.knot; if (set.flow) S.flow = set.flow; if (set.vill) S.vill = set.vill;
   S.golden = set.golden || null; S.morph = null; S.sweepOn = false; S.sweep = 1;
   S.k = exv(set.k || 'Φ');
   if (set.morph && !V.reduced) { S.morph = set.morph.map(exv); S.k = S.morph[0]; morphT0 = performance.now(); }
@@ -416,13 +435,13 @@ const SHOW = [['surface', 'Surface'], ['grid', 'Lines round the tube and the axi
   ['vill', 'Villarceau circles'], ['knot', 'Torus knot'], ['flow', 'Flow over the surface'], ['roll', 'Rings rolling round the tube']];
 function renderExplore() {
   const p = $('#exploreBody');
-  p.innerHTML = '<details class="sec" open><summary>Shape <span>' + esc(kind(S.k)) + '</span></summary><div class="secBody">' + sliderHtml('kSheet')
+  p.innerHTML = '<details class="sec" open><summary>Shape <span>' + esc(kind(S.k)) + '</span></summary><div class="secBody">' + sliderHtml('kSheet', true)
       + '<p class="fine">Drag, or pick a mark. The slider snaps to the marked proportions. Every length is in units of r = 1.</p></div></details>'
     + '<details class="sec" open><summary>Show <span>' + S.show.size + ' on</span></summary><div class="secBody">'
       + SHOW.map(([k, l]) => '<label class="tog"><input type="checkbox" data-show="' + k + '"' + (S.show.has(k) ? ' checked' : '') + '> ' + esc(l) + '</label>').join('')
       + '<div class="field"><span>Cut away</span><select id="cutSel2"><option value="none">Nothing</option><option value="quarter">A quarter</option><option value="half">The front half</option></select></div></div></details>'
     + '<details class="sec"' + (S.show.has('vill') ? ' open' : '') + '><summary>Villarceau circles</summary><div class="secBody">' + villChips() + '<p class="fine">' + esc(villNote()) + '</p></div></details>'
-    + '<details class="sec"' + (S.show.has('knot') ? ' open' : '') + '><summary>Torus knots</summary><div class="secBody">' + knotChips() + '<p class="fine">' + esc(D.knotText) + '</p><p class="fine">' + esc(knotNote()) + '</p></div></details>'
+    + '<details class="sec"' + (S.show.has('knot') ? ' open' : '') + '><summary>Torus knots <span>' + esc(knotLabel(S.knot)) + '</span></summary><div class="secBody">' + knotChips('fib') + '<p class="fine">' + esc(D.knotText) + '</p><p class="fine knotNote">' + esc(knotNote()) + '</p><p class="fine"><button type="button" data-open="knots">More knots, and your own p and q ›</button></p></div></details>'
     + '<details class="sec"' + (S.show.has('flow') || S.show.has('roll') ? ' open' : '') + '><summary>Flow</summary><div class="secBody">' + flowChips() + '<p class="fine">Round the tube the points rise through the middle and fall down the outside; round the axis they turn clockwise, seen from above. Rings rolling round the tube move the lines of the surface the same way; the torus itself keeps its shape.</p></div></details>'
     + '<details class="sec"' + (S.dual ? ' open' : '') + '><summary>Dual tori <span>' + (S.dual ? esc(D.duals.find((d) => d.id === S.dual).name) : 'off') + '</span></summary><div class="secBody">' + dualChips() + dualNote() + '<p class="fine">Pick the lit one again to go back to the single torus.</p></div></details>'
     + '<details class="sec"><summary>Look</summary><div class="secBody"><div class="field"><span>Style</span><select id="style2"><option value="glass">Glass</option><option value="solid">Solid</option><option value="lines">Lines only</option></select></div>'
@@ -445,11 +464,11 @@ function setStyle(s) { S.style = s; $('#style').value = s; const s2 = $('#style2
 
 // Golden tab
 function renderGolden() {
-  $('#pane-golden').innerHTML = '<h2>Golden tori</h2><p>Proportions where two of the widths stand in a golden ratio. Lengths are in units of the tube\'s radius r = 1; W is the outer width, T the tube\'s width, H the hole\'s and h the height. The list holds the ones found so far.</p>'
+  $('#pane-golden').innerHTML = '<h2>Golden tori</h2><p>Proportions where two of the widths stand in a golden ratio. Lengths are in units of the tube\'s radius r = 1; W is the outer width, T the tube\'s width, H the hole\'s and h the height. The list holds the ones found so far.</p><div class="box">' + esc(D.limitless.tori) + '</div>'
     + D.golden.map((g) => '<div class="gcard' + (g.id === S.golden ? ' on' : '') + '" id="g-' + esc(g.id) + '"><button type="button" data-golden="' + esc(g.id) + '" aria-pressed="' + (g.id === S.golden) + '"><b>' + esc(g.name) + '</b><small>' + esc(g.line) + '</small></button>'
       + '<p>' + esc(g.text) + '</p><ul class="readout">' + g.ratios.map((r) => '<li style="--c:#b8860b">' + r.a + ' : ' + r.b + ' = <b>' + esc(r.is) + '</b> <span class="fine">≈ ' + fx(exv(r.is), 6) + '</span></li>').join('') + '</ul><p class="fine">' + esc(g.tilt) + '</p></div>').join('')
     + '<h3>A family</h3><p class="fine">' + esc(D.family) + '</p>'
-    + '<h3>Fibonacci knots</h3><p class="fine">' + esc(D.knotText) + '</p>' + knotChips()
+    + '<h3>Fibonacci knots</h3><p class="fine">' + esc(D.knotText) + '</p>' + knotChips('fib') + '<p class="fine knotNote">' + esc(knotNote()) + '</p><p class="fine"><button type="button" data-open="knots">More knots, and your own p and q ›</button></p>'
     + '<p class="fine">Each value is worked out exactly in the data, recomputed here to 1e-12, and checked in SymPy by tools/check-torus.py.</p>';
   bindChips($('#pane-golden'));
 }
@@ -458,6 +477,80 @@ function selectGolden(id) {
   S.golden = id; S.dual = null; S.morph = null; S.show.add('surface'); S.show.add('marks'); S.k = exv(g.k);
   build(); syncShape(); renderTour(); renderExplore(); if ($('#tab-golden').getAttribute('aria-selected') === 'true') renderGolden();
   V.setSpin(false); V.fitTo(fitR(), false, [0, 0.12, 1]); setHash('golden-' + id);
+}
+
+// Knots tab: presets by family, your own p and q, what is known about the line, and Dan Winter's seven and five
+function selectKnot(K) {
+  if (!K) return;
+  S.knot = K; S.show.add('surface'); S.show.add('knot'); S.dual = null;
+  refresh(); setHash('knot-' + knotKey(K));
+}
+// your own p and q: while typing or dragging only the line is rebuilt (no draw-on, the rest of the page stays put)
+function setCustomKnot(p, q, rev) {
+  const K = { p, q, rev: !!rev }, full = S.dual || !S.show.has('knot') || S.knot.golden;
+  S.knot = K; S.show.add('surface'); S.show.add('knot'); S.dual = null;
+  if (full) refresh(); else { build(true); syncShape(); }
+  setHash('knot-' + knotKey(K));
+}
+function knotReadHtml() {
+  const K = S.knot;
+  if (K.golden) return '<p><b>Golden winding.</b> The line turns Φ times round the tube for each turn round the axis. Φ is not a ratio of whole numbers, so the line never closes: it is no knot or link, but an endless line that comes as close as you like to any point of the surface (a line of irrational slope on a torus is dense). Drawn here for 21 turns round the axis.</p>';
+  const I = knotInfo(K.p, K.q), known = (D.knots.find((x) => x.id === knotKey(K)) || {}).known;
+  const head = I.unknot ? 'A plain circle.' : I.g === 1 ? 'A knot' + (known ? ': ' + known + '.' : '.') : 'A link of ' + I.g + ' rings' + (known ? ': ' + known : '') + '.';
+  const li = [];
+  li.push('<b>Turns:</b> p = ' + K.p + ' round the axis, q = ' + K.q + ' round the tube' + (K.rev ? ', the other way round the tube (the mirror image)' : '') + '.');
+  li.push('<b>Counts:</b> the line crosses the outer rim ' + K.q + (K.q === 1 ? ' time' : ' times') + ' and any cross-section of the tube ' + K.p + (K.p === 1 ? ' time' : ' times') + '.');
+  li.push('<b>Turn ratio:</b> ' + knotNote().replace(/^Turn ratio /, ''));
+  li.push('<b>Lists:</b> ' + (I.seq ? 'neighboring ' + I.seq + ' numbers.' : 'not neighbors in the Fibonacci or Lucas lists, so not one of the golden pairs.'));
+  if (I.unknot) li.push('With p or q equal to 1 the line can be loosened into a plain circle: it is the unknot.');
+  else if (I.g === 1) li.push('<b>Crossings:</b> at least ' + I.crossings + ' in any drawing of this knot (the formula pq − max(p, q), from Murasugi), and the braid drawing has ' + I.drawn + '. <b>Genus:</b> ' + I.genus + ' (the surface the knot bounds has that many handles).');
+  else li.push('<b>Rings:</b> each is a ' + (I.a === 1 || I.b === 1 ? 'plain circle' : '(' + I.a + ', ' + I.b + ') torus knot') + ', and any two link ' + I.linking + (I.linking === 1 ? ' time' : ' times') + '. The braid drawing has ' + I.drawn + ' crossings.');
+  if (K.p !== K.q) li.push('(' + K.q + ', ' + K.p + ') is the same ' + (I.g === 1 ? 'knot' : 'link') + ', drawn with the turns swapped.');
+  const note = (D.knots.find((x) => x.id === knotKey(K)) || {}).note;
+  return '<p><b>' + esc(head) + '</b></p><ul class="plain">' + li.map((x) => '<li>' + x.replace(/&/g, '&amp;') + '</li>').join('') + '</ul>' + (note ? '<p class="fine">' + esc(note) + '</p>' : '');
+}
+function syncKnots() {
+  $$('.knotNote').forEach((el) => el.textContent = knotNote());
+  $$('#exploreBody .sec summary span').forEach((el) => { if (el.parentElement.textContent.startsWith('Torus knots')) el.textContent = knotLabel(S.knot); });
+  if (!$('#knotRead')) return;
+  const K = S.knot, act = document.activeElement;
+  for (const [id, v] of [['kP', K.golden ? 1 : K.p], ['kQ', K.golden ? 2 : K.q]]) { const n = $('#' + id), r = $('#' + id + 'R'); if (act !== n && !K.golden) n.value = v; if (act !== r && !K.golden) r.value = v; }
+  $('#kRev').checked = !!K.rev; $('#kIO').checked = S.knotIO; $('#kCount').checked = S.knotCount && !K.golden; $('#kCount').disabled = !!K.golden;
+  $('#knotRead').innerHTML = knotReadHtml();
+}
+function renderKnots() {
+  const pane = $('#pane-knots'); if (!D) return;
+  if ($('#knotRead')) { syncKnots(); return; }
+  const max = D.knotMax || KNOT_MAX, W = D.winter, v = 7 * Math.PI / (5 * Math.E);
+  const spin = (id, sym, label) => '<div class="spin"><label for="' + id + '">' + label + ', <b>' + sym + '</b></label><div class="spinRow">'
+    + '<input type="number" id="' + id + '" min="1" max="' + max + '" step="1" inputmode="numeric" value="1" aria-describedby="knotHint">'
+    + '<input type="range" id="' + id + 'R" min="1" max="' + max + '" step="1" value="1" aria-label="' + esc(label) + ' (slider)"></div></div>';
+  pane.innerHTML = '<h2>Torus knots</h2><p>' + esc(D.knotLead) + '</p><div class="box">' + esc(D.limitless.knots) + '</div>'
+    + '<h3>Make your own</h3><p class="fine">Whole numbers from 1 to ' + max + '. Type one, drag, or use the arrow keys; the line redraws as you go.</p>'
+    + spin('kP', 'p', 'Turns round the axis') + spin('kQ', 'q', 'Turns round the tube')
+    + '<label class="tog"><input type="checkbox" id="kRev"> Mirror image: turn the other way round the tube</label>'
+    + '<div class="row"><button type="button" id="kSwap">Swap p and q</button></div><p class="fine" id="knotHint" role="status"></p>'
+    + '<div class="knotRead" id="knotRead" aria-live="polite"></div>'
+    + '<label class="tog"><input type="checkbox" id="kIO"> Color by where the line runs: toward the hole (blue) or away from it (red)</label>'
+    + '<label class="tog"><input type="checkbox" id="kCount"> Count the crossings: the outer rim (gold) and one cross-section (violet)</label>'
+    + '<h3>Presets</h3><p class="fine">' + esc(D.knotText) + '</p>'
+    + D.knotGroups.map((g) => '<h4>' + esc(g.name) + '</h4><p class="fine">' + esc(g.text) + '</p>' + knotChips(g.id)).join('')
+    + '<details class="sec"' + (S.knot.p === 5 && S.knot.q === 7 ? ' open' : '') + '><summary>' + esc(W.name) + ' <span>as his claim</span></summary><div class="secBody">'
+      + W.text.map((t, i) => '<p class="fine">' + esc(t) + (i === 2 ? ' 7π ÷ 5e = ' + fx(v, 6) + ' and Φ = ' + fx(PHI, 6) + '; they differ by ' + fx(Math.abs(v - PHI), 6) + ', about ' + fx(Math.abs(v - PHI) / PHI * 100, 3) + '%.' : '') + '</p>').join('')
+      + '<ul class="plain">' + W.sources.map((x) => '<li><a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.title) + '</a> <span class="fine">· ' + esc(x.by) + '</span></li>').join('') + '</ul></div></details>';
+  const num = (id, key) => {
+    const n = $('#' + id), r = $('#' + id + 'R'), other = () => (key === 'p' ? (S.knot.golden ? 2 : S.knot.q) : (S.knot.golden ? 1 : S.knot.p));   // the other number is the knot's own, not a half-typed box
+    const take = (raw) => { const x = Number(raw); if (!Number.isInteger(x) || x < 1 || x > max) { $('#knotHint').textContent = 'Whole numbers from 1 to ' + max + '.'; return; }
+      $('#knotHint').textContent = ''; r.value = x; n.value = raw === '' ? '' : x; const rev = $('#kRev').checked; setCustomKnot(key === 'p' ? x : other(), key === 'q' ? x : other(), rev); };
+    n.oninput = () => { if (n.value !== '') take(n.value); }; n.onchange = () => { if (n.value === '' || !Number.isInteger(+n.value)) { $('#knotHint').textContent = ''; syncKnots(); } };
+    r.oninput = () => take(r.value);
+  };
+  num('kP', 'p'); num('kQ', 'q');
+  $('#kRev').onchange = (e) => { if (S.knot.golden) return; setCustomKnot(S.knot.p, S.knot.q, e.target.checked); };
+  $('#kSwap').onclick = () => { if (!S.knot.golden) setCustomKnot(S.knot.q, S.knot.p, S.knot.rev); };
+  $('#kIO').onchange = (e) => { S.knotIO = e.target.checked; build(true); };
+  $('#kCount').onchange = (e) => { S.knotCount = e.target.checked; S.show.add('knot'); build(true); };
+  bindChips(pane); syncKnots(); syncChips();
 }
 
 // Numbers tab: the checker
@@ -475,7 +568,7 @@ function renderNumbers() {
   const pairs = [['W', 'T'], ['W', 'H'], ['T', 'H'], ['H', 'T'], ['W', 'h']].filter(([a, b]) => f[a] > 1e-9 && f[b] > 1e-9);
   const pw = [[PHI ** 3, 'Φ³'], [PHI ** 2, 'Φ²'], [PHI, 'Φ'], [phi, 'φ'], [phi ** 2, 'φ²'], [Math.sqrt(5), '√5'], [2 * PHI, '2Φ'], [2 * phi, '2φ'], [PHI * Math.sqrt(5), 'Φ√5'], [2 * PHI ** 2, '2Φ²']];
   const rr = pairs.map(([a, b]) => { const v = f[a] / f[b], m = pw.find(([x]) => Math.abs(x - v) < 1e-9); return '<li style="--c:' + (m ? '#b8860b' : 'var(--line)') + '">' + a + ' : ' + b + ' = ' + fx(v, 6) + (m ? ' = <b>' + m[1] + '</b>' : '') + '</li>'; }).join('');
-  if (!$('#numBody')) { pane.innerHTML = '<h2>Checker</h2><p>The measures of the torus on the slider, in units of the tube\'s radius r = 1 (areas in r², volumes in r³). On a golden torus the exact values come from the data and are recomputed here; elsewhere move the slider to a mark for them.</p>' + sliderHtml('kNum') + '<div id="numBody"></div>'; bindSlider(pane); }
+  if (!$('#numBody')) { pane.innerHTML = '<h2>Checker</h2><p>The measures of the torus on the slider, in units of the tube\'s radius r = 1 (areas in r², volumes in r³). On a golden torus the exact values come from the data and are recomputed here; elsewhere move the slider to a mark for them.</p>' + sliderHtml('kNum', true) + '<div id="numBody"></div>'; bindSlider(pane); }
   $('#numBody').innerHTML = (g ? '<p class="fine">This is a golden torus: <b>' + esc(g.name) + '</b>.</p>' : '')
     + '<div class="scroll"><table><thead><tr><th>Measure</th><th>Exact</th><th class="num">Value</th></tr></thead><tbody>' + tr + '</tbody></table></div>'
     + (checked ? '<p class="fine">' + checked + ' exact values recomputed; largest difference ' + worst.toExponential(1) + (worst < 1e-12 ? ', within 1e-12.' : '.') + '</p>' : '')
@@ -499,7 +592,8 @@ function renderSources() {
   bindChips($('#pane-sources'));
 }
 
-// ---------- hash: #step-n, #golden-<id>, #knot-<id>, #dual-<id>, #numbers, #golden, #sources ----------
+const TABS = ['explore', 'golden', 'knots', 'numbers', 'sources'];
+// ---------- hash: #step-n, #golden-<id>, #knot-<p>-<q>[m], #knot-golden, #dual-<id>, #explore, #golden, #knots, #numbers, #sources ----------
 let hashBusy = false;
 function setHash(h) { hashBusy = true; try { history.replaceState(null, '', h ? '#' + h : location.pathname + location.search); } catch (e) {} setTimeout(() => hashBusy = false, 0); }
 function setHashFromState() { const g = goldOf(S.k); if (g && S.show.has('marks')) setHash('golden-' + g.id); }
@@ -507,9 +601,9 @@ function fromHash() {
   const h = decodeURIComponent(location.hash.slice(1)); let m;
   if ((m = /^step-(\d+)$/.exec(h))) return go(+m[1] - 1);
   if ((m = /^golden-([\w-]+)$/.exec(h))) { go(-1); return selectGolden(m[1]); }
-  if ((m = /^knot-([\w-]+)$/.exec(h))) { go(6); S.knot = m[1]; refresh(); return setHash(h); }
+  if ((m = /^knot-([\w-]+)$/.exec(h)) && knotFromId(m[1])) { go(6); S.knot = knotFromId(m[1]); refresh(); return setHash(h); }
   if ((m = /^dual-(\w+)$/.exec(h))) { go(9); S.dual = m[1]; refresh(); V.fitTo(fitR()); return setHash(h); }
-  if (['numbers', 'golden', 'sources', 'explore'].includes(h)) { setSheet(true); return setTab(h); }
+  if (TABS.includes(h)) { go(-1); setSheet(true); setTab(h); return setHash(h); }   // go(-1) first: the info card must show its opening text
   go(-1); opening();
 }
 
@@ -522,9 +616,9 @@ function views(v) {
   else V.fitTo(fitR(), false, v === 'fit' ? null : [0.5, 0.45, 0.8]);
 }
 async function main() {
-  try { const r = await fetch(new URL('../data/torus.json?v=3', import.meta.url)); if (!r.ok) throw new Error(r.status); D = await r.json(); }
+  try { const r = await fetch(new URL('../data/torus.json?v=4', import.meta.url)); if (!r.ok) throw new Error(r.status); D = await r.json(); }
   catch (e) { console.error('Torus data not loaded:', e); $('#dataNote').hidden = false; $('#dataRetry').onclick = () => location.reload(); loaded('__toReady'); return; }
-  ({ setSheet, setTab } = bindShell(V, { tabs: ['explore', 'golden', 'numbers', 'sources'], fitR, onTab: (t) => { if (t === 'golden') renderGolden(); if (t === 'numbers') renderNumbers(); if (t === 'sources') renderSources(); } }));
+  ({ setSheet, setTab } = bindShell(V, { tabs: TABS, fitR, onTab: (t) => { if (t === 'golden') renderGolden(); if (t === 'knots') { if (!S.show.has('knot') || S.dual) { S.show.add('surface'); S.show.add('knot'); S.dual = null; refresh(); } renderKnots(); } if (t === 'numbers') renderNumbers(); if (t === 'sources') renderSources(); } }));
   const dl = document.createElement('datalist'); dl.id = 'kmarks'; dl.innerHTML = D.marks.map((m) => '<option value="' + exv(m.k) + '">').join(''); document.body.appendChild(dl);
   $$('#views button').forEach((b) => b.onclick = () => views(b.dataset.v));
   $('#cutSel').onchange = (e) => setCut(e.target.value);
@@ -537,4 +631,4 @@ async function main() {
   V.fitTo(fitR(), true); V.start(); loaded('__toReady');
 }
 main();
-window.__to = { S, exv, facts, go, selectGolden, setK, build, get D() { return D; } };
+window.__to = { S, exv, facts, go, selectGolden, selectKnot, setCustomKnot, knotInfo, setK, build, get D() { return D; } };

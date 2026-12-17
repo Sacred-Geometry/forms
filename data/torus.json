@@ -241,32 +241,128 @@
    "id": "2-3",
    "p": 2,
    "q": 3,
-   "name": "(2, 3), the trefoil"
+   "name": "(2, 3), the trefoil",
+   "group": "fib",
+   "known": "the trefoil, 3₁ in the Rolfsen table"
   },
   {
    "id": "3-5",
    "p": 3,
    "q": 5,
-   "name": "(3, 5)"
+   "name": "(3, 5)",
+   "group": "fib",
+   "known": "10₁₂₄ in the Rolfsen table"
   },
   {
    "id": "5-8",
    "p": 5,
    "q": 8,
-   "name": "(5, 8)"
+   "name": "(5, 8)",
+   "group": "fib"
   },
   {
    "id": "8-13",
    "p": 8,
    "q": 13,
-   "name": "(8, 13)"
+   "name": "(8, 13)",
+   "group": "fib"
   },
   {
    "id": "golden",
    "p": 1,
    "q": "Φ",
    "turns": 21,
-   "name": "Golden winding"
+   "name": "Golden winding",
+   "group": "fib"
+  },
+  {
+   "id": "3-4",
+   "p": 3,
+   "q": 4,
+   "name": "(3, 4)",
+   "group": "lucas",
+   "known": "8₁₉ in the Rolfsen table"
+  },
+  {
+   "id": "4-7",
+   "p": 4,
+   "q": 7,
+   "name": "(4, 7)",
+   "group": "lucas"
+  },
+  {
+   "id": "7-11",
+   "p": 7,
+   "q": 11,
+   "name": "(7, 11)",
+   "group": "lucas"
+  },
+  {
+   "id": "2-5",
+   "p": 2,
+   "q": 5,
+   "name": "(2, 5), the cinquefoil",
+   "group": "balanced",
+   "known": "the cinquefoil, 5₁ in the Rolfsen table"
+  },
+  {
+   "id": "4-5",
+   "p": 4,
+   "q": 5,
+   "name": "(4, 5)",
+   "group": "balanced"
+  },
+  {
+   "id": "5-6",
+   "p": 5,
+   "q": 6,
+   "name": "(5, 6)",
+   "group": "balanced"
+  },
+  {
+   "id": "5-7",
+   "p": 5,
+   "q": 7,
+   "name": "(5, 7): 5 round the axis, 7 round the tube",
+   "group": "winter",
+   "note": "One reading of Winter's seven outside and five inside: this line crosses the torus's outer rim 7 times and any cross-section of the tube 5 times. It is an illustration, not his definition."
+  },
+  {
+   "id": "7-5",
+   "p": 7,
+   "q": 5,
+   "name": "(7, 5): 7 round the axis, 5 round the tube",
+   "group": "winter",
+   "note": "The same knot type drawn the other way round. A (p, q) and a (q, p) torus knot are the same knot; here the line crosses the outer rim 5 times and any cross-section of the tube 7 times."
+  },
+  {
+   "id": "2-2",
+   "p": 2,
+   "q": 2,
+   "name": "(2, 2), the Hopf link",
+   "group": "links",
+   "known": "the Hopf link"
+  },
+  {
+   "id": "3-3",
+   "p": 3,
+   "q": 3,
+   "name": "(3, 3)",
+   "group": "links"
+  },
+  {
+   "id": "2-4",
+   "p": 2,
+   "q": 4,
+   "name": "(2, 4)",
+   "group": "links"
+  },
+  {
+   "id": "4-6",
+   "p": 4,
+   "q": 6,
+   "name": "(4, 6): two linked trefoils",
+   "group": "links"
   }
  ],
  "knotText": "A (p, q) torus knot goes p times round the axis while it goes q times round the tube; p and q are whole numbers with no common factor, as neighboring Fibonacci numbers always are. With neighboring Fibonacci numbers the turn ratio q ÷ p is 3/2, 5/3, 8/5, 13/8, closing in on Φ. With the ratio Φ itself the line never closes: it is drawn here for 21 turns round the axis.",
@@ -409,7 +505,7 @@
     ],
     "knot": "5-8"
    },
-   "text": "A (p, q) torus knot winds p times round the axis and q times round the tube. Fibonacci pairs (2, 3), (3, 5), (5, 8) close in on Φ; the golden winding never closes."
+   "text": "A (p, q) torus knot winds p times round the axis and q times round the tube. Fibonacci pairs (2, 3), (3, 5), (5, 8) close in on Φ; the golden winding never closes. More knots, and your own p and q, are in the Knots tab."
   },
   {
    "title": "Flow round the tube and round the axis",
@@ -491,6 +587,16 @@
    "title": "Article 118: Aether, Haramein, Winter and phi",
    "by": "Cosmic Core",
    "url": "https://www.cosmic-core.org/free/article-118-physics-aether-haramein-winter-phi/"
+  },
+  {
+   "title": "Heart of the Sun: Perfecting 7/5 Turning Inside Out Solar Heart Symmetry",
+   "by": "Dan Winter, goldenmean.info",
+   "url": "https://goldenmean.info/heartsun/HeartofSun.html"
+  },
+  {
+   "title": "Torus poster",
+   "by": "Geometric Models",
+   "url": "https://geometricmodels.org/torus-poster"
   }
  ],
  "intro": {
@@ -498,7 +604,7 @@
   "val": "R : r sets the shape; Φ makes it golden",
   "text": [
    "A torus is a circle turned round an axis. This page turns it, cuts it open, winds knots and flows over it, and lists the proportions found so far where its widths fall in golden ratios.",
-   "Every length is in units of the tube's radius, r = 1. The tour runs through ten steps; the slider, switches and the checker are under Explore & numbers."
+   "These are some of the tori, not all of them: every R : r makes a different one (type your own under the slider), and the golden ones listed are the ones found so far. Every length is in units of the tube's radius, r = 1. The tour runs through ten steps; the slider, switches and the checker are under Explore & numbers, and the Knots tab has presets and your own p and q."
   ]
  },
  "sourceNote": "The Cosmic Core articles are background reading. Where a view below follows one of their pictures it says so; the page reports what the articles say as their claim and makes no claim from them.",
@@ -542,5 +648,59 @@
     "ve"
    ]
   }
- ]
+ ],
+ "knotGroups": [
+  {
+   "id": "fib",
+   "name": "Fibonacci pairs",
+   "text": "Neighboring Fibonacci numbers: the turn ratio 3/2, 5/3, 8/5, 13/8 closes in on Φ, alternating below and above it. The golden winding is where they are heading: ratio Φ itself, which never closes."
+  },
+  {
+   "id": "lucas",
+   "name": "Lucas pairs",
+   "text": "Lucas numbers run 1, 3, 4, 7, 11, 18 by the same rule as Fibonacci's, each the sum of the two before. Their neighboring ratios 4/3, 7/4, 11/7 also close in on Φ."
+  },
+  {
+   "id": "balanced",
+   "name": "Balanced",
+   "text": "When p and q are close the line winds almost as often round the axis as round the tube, and the knot looks evenly rounded."
+  },
+  {
+   "id": "winter",
+   "name": "Winter's seven and five",
+   "text": "Seven and five, drawn as torus knots. Read the note below before taking them as his geometry."
+  },
+  {
+   "id": "links",
+   "name": "Several rings",
+   "text": "When p and q share a factor g, the line falls into g closed rings that link one another. (2, 2) is the Hopf link: two rings, each passing once through the other."
+  }
+ ],
+ "knotMax": 34,
+ "limitless": {
+  "tori": "These are some tori, not all of them. Every R : r above zero gives a different torus, so there are infinitely many shapes. The golden ones listed here are the ones found so far, and the list can grow. Type any R : r under the slider to try your own.",
+  "knots": "These are some torus knots, not all of them. Every pair of whole numbers p and q makes one: when they share no factor it is a knot, otherwise a link of several rings. There are infinitely many. Pick a preset or enter your own p and q."
+ },
+ "winter": {
+  "name": "Dan Winter's seven and five",
+  "text": [
+   "Dan Winter writes (on goldenmean.info) about what he calls the physics of implosion. On his page “Heart of the Sun: Perfecting 7/5 Turning Inside Out Solar Heart Symmetry” he describes seven spins outside and five spins inside as the spin geometry of implosion, and writes that seven spins outside over five inside make “the perfect slip knot”. He ties the seven to the symmetry of the tetrahedron and the five to a cube set inside a dodecahedron.",
+   "What that page counts is spins and spin axes. It does not define a winding on a torus, and it does not say five turns one way and seven the other. So the picture here is one reading, not his definition: the (5, 7) torus knot, which crosses the torus's outer rim 7 times and any cross-section of the tube 5 times (switch on Count the crossings). 5 is a Fibonacci number and 7 a Lucas number, but they are not neighbors in either list, so (5, 7) is not one of the golden pairs: its turn ratio is 7 ÷ 5 = 1.4.",
+   "He also writes Φ = 7/5 · π/e. The page recomputes it below: a close numerical match, not an equality.",
+   "His wider claims, that this geometry makes energy implode in an orderly, negentropic way and links DNA, the heart and the Sun, are his own. They are not tested here and the page makes no claim from them. Implosion here means a collapse inward; negentropy, a word for order growing where it would usually fade."
+  ],
+  "sources": [
+   {
+    "title": "Heart of the Sun: Perfecting 7/5 Turning Inside Out Solar Heart Symmetry",
+    "by": "Dan Winter, goldenmean.info",
+    "url": "https://goldenmean.info/heartsun/HeartofSun.html"
+   },
+   {
+    "title": "Torus poster",
+    "by": "Geometric Models",
+    "url": "https://geometricmodels.org/torus-poster"
+   }
+  ]
+ },
+ "knotLead": "A (p, q) torus knot goes p times round the axis while it goes q times round the tube."
 }

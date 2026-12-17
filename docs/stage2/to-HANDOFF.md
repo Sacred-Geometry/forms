@@ -1,24 +1,21 @@
 # Handoff · Torus (Stage 2)
-Updated 17 Dec 2026, after S8 (outside audit: GPT).
+Updated 17 Dec 2026, after the Knots tab and hub card prep (owner allowed pushes to `main` for Torus work).
 
 ## State
-Torus page on `main`: `torus/index.html`, `js/torus.js`, `css/torus.css`, `data/torus.json`. Live at https://sacred-geometry.github.io/forms/torus/, not on the hub (no release yet). S6 (PR 24) is merged.
+Torus page on `main`: `torus/index.html`, `js/torus.js`, `js/torus-math.js` (new: pure math, Node imports it), `css/torus.css`, `data/torus.json`. Live at https://sacred-geometry.github.io/forms/torus/. Hub entry is in `data/pages.json` with `"status": "draft"`: the card renders (checked with the entry forced live in the browser). Going live is one word in that file, after the owner signs off (S7).
 
-## S8 changed (draft PR 25, into `main`)
-- Step 9 and its switch renamed "Rings rolling round the tube"; the text says the lines move over an unchanged surface (no eversion).
-- Seed of life picture draws the ring of centers too: seven circles at R = r.
-- Family sentence says its values are R : r; knot text says p, q have no common factor; Checker gives areas in r², volumes in r³.
-- Slider `aria-valuetext` (value, golden, ring/horn/spindle); data-load failure: `role="alert"`, Try again button, console error.
-- Checks: `validate`, `check-torus-draw` (138), `check-torus.py`, `smoke torus` pass. Double torus mesh checked outside the repo: one closed manifold, χ = −2.
-
-## Outside audits
-- GPT (pasted by the owner): math all verified; 2 corrections and 5 small notes fixed; the rest dismissed (see the S8 session log in the ledger).
-- NVIDIA and OpenRouter: both returned HTTP 401 from curl this session (no key added by the proxy); no reading.
+## Changed
+- Bug: chips on the Golden tab (and any tab) now follow the state (`syncChips()`); before, only the tour and Explore refreshed.
+- Knots tab: 17 listed knots and links in groups (Fibonacci, Lucas, balanced, Winter's 5 and 7, links); your own p and q (number box, slider, arrow keys, swap, mirror); readout of crossings, genus, rings and linking; inside/outside coloring; crossing counts on the rim and cross-section. Hash `#knot-<p>-<q>[m]`.
+- "Some tori, not all" boxes (Golden tab, Knots tab); typed R : r under the sliders (`Φ`, `√5`, `2Φ` accepted).
+- Winter's recipe is shown as a (5, 7) knot, said as one reading of his page, not his definition; 7π/(5e) is shown as a near match to Φ, not equal.
+- Fixed: link rings drawn twice (ring offset 2π·part/p); I6 (info card empty after a hash route); I9 (math module); I5 (flow claim now checked).
+- Share card and Open Graph image redrawn with the (5, 7) knot.
+- Checks pass: `validate`, `check-torus-draw` (518), `check-torus.py`, `smoke torus`.
 
 ## Known problems
-- Info card shows empty after opening a hash route (e.g. `#sources`) and picking a picture; same on `main`.
-- Shared viewer: no WebGL context-loss handling and no keyboard orbit help.
-- The "flow both" claim is a description, not checked by `check-torus.py`.
+- Shared viewer: no keyboard orbit help (the viewer toasts on WebGL context loss).
+- Outside audit calls (NVIDIA, OpenRouter) returned 401 last time; not retried.
 
 ## Next
-S7 Confirm Torus is ready for the release (owner, Platonic Solids S8).
+S7 owner sign-off, then `"status": "live"` in `data/pages.json` for `torus`.

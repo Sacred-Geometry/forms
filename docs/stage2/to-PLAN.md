@@ -14,6 +14,9 @@ Mirrors the public steps in the owner's Stage 2 ledger. One Code step is one ses
 - [x] S5 Exact checks: tools/check-torus.py (Sonnet · high)
 - [x] S6 README section, share card and no-WebGL fallback for Torus (Haiku · low)
 
+## Phase 2b · Knots and hub card
+- [x] S9 Knots tab (own p, q; Fibonacci, Lucas, balanced, Winter's 5 and 7), chip fix, hub card draft (Sonnet · medium)
+
 ## Phase 3 · Release
 - [ ] S7 Confirm Torus is ready for the release (Platonic Solids S8) (owner)
 

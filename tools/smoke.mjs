@@ -183,7 +183,29 @@ for (const path of paths) {
         for (const v of ['solid', 'lines', 'glass']) await p.selectOption('#style', v);
         for (const v of ['top', 'side', 'fit', 'free']) await p.$eval(`#views [data-v=${v}]`, (b) => b.click());
       });
-      for (const tab of ['golden', 'numbers', 'sources']) {
+      // the knot chips keep their state in every pane (the Golden tab once kept (3, 5) lit), your own p and q redraw and read out, a typed R : r sets the shape
+      await step('knot chips and your own p, q', async () => {
+        const must = (ok, m) => { if (!ok) throw new Error(m); };
+        const lit = (sel) => p.$$eval(sel + ' [data-knot]', (bs) => bs.filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.knot));
+        await openSheet('golden');
+        for (const id of ['2-3', '8-13', '3-5']) { await p.click(`#pane-golden [data-knot="${id}"]`); const on = await lit('#pane-golden'); must(on.length === 1 && on[0] === id, `Golden tab: chip ${id} should be the only one lit, got ${on}`); }
+        await openSheet('knots');
+        must((await lit('#pane-knots')).join() === '3-5', 'Knots tab: the chip picked in the Golden tab is lit');
+        await p.fill('#kP', '5'); await p.fill('#kQ', '7');
+        must(await p.evaluate(() => { const K = window.__to.S.knot; return K.p === 5 && K.q === 7 && !K.rev; }), 'typing p and q sets the knot');
+        must(/at least 28 in any drawing/.test(await p.textContent('#knotRead')), 'the readout gives the 5, 7 knot 28 crossings');
+        must((await lit('#pane-knots')).join() === '5-7', 'the (5, 7) preset lights when p and q are typed');
+        await p.check('#kCount'); await p.check('#kIO'); await p.check('#kRev');
+        must(await p.evaluate(() => window.__to.S.knot.rev === true), 'the mirror box sets rev');
+        await p.fill('#kP', '4'); await p.fill('#kQ', '6');
+        must(/link of 2 rings/.test(await p.textContent('#knotRead')), '(4, 6) reads as a link of 2 rings');
+        await p.fill('#kP', '99');
+        must(/from 1 to 34/.test(await p.textContent('#knotHint')) && await p.evaluate(() => window.__to.S.knot.p === 4), 'an out-of-range p is refused and the knot stays');
+        await p.uncheck('#kCount'); await p.uncheck('#kIO'); await p.uncheck('#kRev');
+        await openSheet('explore'); await p.fill('#kSheetT', 'Φ²'); await p.press('#kSheetT', 'Enter');
+        must(await p.evaluate(() => Math.abs(window.__to.S.k - (1 + Math.sqrt(5)) ** 2 / 4) < 1e-9), 'typing Φ² under the slider sets R : r');
+      });
+      for (const tab of ['golden', 'knots', 'numbers', 'sources']) {
         await step(`${tab} tab`, async () => {
           await openSheet(tab);
           await p.waitForTimeout(100);

@@ -14,3 +14,15 @@
 .tag.tagGen{background:#7a4fc9;color:#fff}
 #tour .chips{margin-top:4px}
 @media (pointer:coarse){.ticks{height:44px}.ticks button{min-height:40px}}
+.ktype{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 6px}
+.ktype label{font-size:14px}
+.kty,.spinRow input[type=number]{min-height:42px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--chip);color:var(--ink);padding:0 10px}
+.kty{width:9.5em}
+.spin{margin:0 0 6px}.spin label{display:block;font-size:14px;margin:0 0 2px}.spin label b{font-family:var(--serif);font-size:17px;color:var(--bronze)}
+.spinRow{display:flex;align-items:center;gap:12px}
+.spinRow input[type=number]{width:5.5em;font-size:18px;text-align:center}
+.spinRow input[type=range]{flex:1;min-height:36px;accent-color:#8a5a2b;margin:0}
+.knotRead{background:var(--chip);border-left:3px solid var(--bronze);border-radius:0 10px 10px 0;padding:8px 12px;margin:6px 0 12px}
+.knotRead p,.knotRead ul{margin:0 0 6px;font-size:14px}.knotRead li{margin:0 0 3px}
+#pane-knots .chips{margin-bottom:6px}
+#sheet h4{font:600 14px var(--sans);margin:12px 0 2px;color:var(--bronze)}
