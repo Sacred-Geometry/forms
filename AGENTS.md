@@ -80,3 +80,7 @@ The owner sets these before pasting the brief. Opus 5.5 · high: a new 3D page's
 ## Uploads
 
 Changes to two or more files from chat arrive as a zip. `.github/workflows/unpack-zip.yml` unpacks any `*.zip` pushed to the root of `main` into the repo, then deletes it.
+
+## Stage 2 · 3D pages
+
+The 3D pages (Platonic Solids, Torus, Human Body, Cosmic Planes) are planned in a second private ledger. For any Stage 2 step, read `docs/stage2/AGENTS-3D.md` first; where it differs for a 3D page, it wins.

@@ -1,0 +1,18 @@
+# Build plan · Torus (Stage 2, key `to`)
+
+Mirrors the public steps in the owner's Stage 2 ledger. One Code step is one session and one PR into `stage2`. Status: `[ ]` to do, `[x]` done, `[~]` ongoing.
+
+## Phase 0 · Artifact in chat
+- [x] S1 Build the Torus artifact on the Platonic Solids viewer (in chat)
+- [x] S2 Review the Torus artifact and send notes (owner)
+- [x] S3 Settle the artifact, then push drafts/torus.html to stage2 (in chat)
+
+## Phase 1 · Port to the repo
+- [x] S4 Port Torus onto the shared 3D viewer (Sonnet · medium)
+
+## Phase 2 · Checks and polish
+- [ ] S5 Exact checks: tools/check-torus.py (Sonnet · high)
+- [ ] S6 README section, share card and no-WebGL fallback for Torus (Haiku · low)
+
+## Phase 3 · Release
+- [ ] S7 Confirm Torus is ready for the release (Platonic Solids S8) (owner)

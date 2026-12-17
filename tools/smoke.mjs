@@ -4,7 +4,7 @@
 // one other nest is picked, every Golden row is lit, a color is picked and kept, the cards are closed and opened, the unit is switched, and the Numbers and Make it tabs are opened.
 // Any console error, page error or failed request (other than the CDN checks below) fails the run.
 //
-//   node tools/smoke.mjs [platonic-solids ...]    needs Playwright and Chromium (not run in CI)
+//   node tools/smoke.mjs [platonic-solids torus ...]    needs Playwright and Chromium (not run in CI)
 //   CHROME=/usr/bin/google-chrome node tools/smoke.mjs     to use another browser binary
 //
 // The repo is served from disk with page.route (https://site.test/), so no local server is needed. three.js is
@@ -59,7 +59,7 @@ for (const path of paths) {
       const seen = new Set([await text()]);
       for (let k = 0; k < 30; k++) {
         const next = await p.$('#tour #next');
-        if (!next || /Show all/.test(await next.textContent())) break;
+        if (!next || /Show all|Explore/.test(await next.textContent())) break;
         await next.click();
         await p.waitForTimeout(40);
         seen.add(await text());
@@ -68,6 +68,7 @@ for (const path of paths) {
     });
 
     // On a phone the side panel covers the page; open it to reach the controls.
+    const torus = path === 'torus';
     const openSheet = async (tab) => {
       if (!(await p.isVisible('#sheet'))) await p.click('#sheetBtn');
       await p.click(`#tab-${tab}`);
@@ -75,6 +76,7 @@ for (const path of paths) {
     };
 
     await step('nest', async () => {
+      if (torus) return;
       await openSheet('explore');
       const btns = await p.$$('#nests button[data-n]');
       const other = (await Promise.all(btns.map(async (b) => ((await b.getAttribute('aria-pressed')) === 'false' ? b : null)))).find(Boolean);
@@ -86,6 +88,7 @@ for (const path of paths) {
 
     // Every Golden row (and each of its cuts) must leave the camera at a finite place: a line through the center once gave it NaN and the model vanished until a refresh.
     await step('golden rows', async () => {
+      if (torus) return;
       if (!(await p.$('#tab-golden')) || !(await p.evaluate(() => !!window.__ps))) return;
       const reopen = async () => { if (await p.$eval('#sheet', (e) => e.classList.contains('off'))) await p.click('#sheetBtn'); await p.click('#tab-golden'); };   // on a phone a row closes the sheet (it slides off, so it still counts as visible)
       await reopen();
@@ -106,6 +109,7 @@ for (const path of paths) {
 
     // Colors and cards: a picked layer color and a picked Φ color reach the model and survive a reload; the title and info cards close and open on their own, and Clear the highlight works from the bar.
     await step('colors and cards', async () => {
+      if (torus) return;
       if (!(await p.$('#colorEdit'))) return;
       const pick = (sel, v) => p.$eval(sel, (e, x) => { e.value = x; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, v);
       const must = (ok, m) => { if (!ok) throw new Error(m); };
@@ -149,6 +153,7 @@ for (const path of paths) {
     });
 
     await step('unit', async () => {
+      if (torus) return;
       await openSheet('explore');
       const before = await p.inputValue('#unitSel');
       const vals = await p.$$eval('#unitSel option', (o) => o.map((x) => x.value));
@@ -159,7 +164,36 @@ for (const path of paths) {
       if ((await p.inputValue('#unitSel')) !== to) throw new Error('unit did not change');
     });
 
-    for (const tab of ['numbers', 'make']) {
+    // Torus: the slider and golden chips change the shape, a knot and a dual torus build, the cut and style switch, and the four tabs fill.
+    if (torus) {
+      await step('torus controls', async () => {
+        const must = (ok, m) => { if (!ok) throw new Error(m); };
+        must(await p.evaluate(() => !!window.__to && window.__to.D.golden.length > 3), 'window.__to or its data is missing');
+        await p.evaluate(() => { window.__to.setK(1.5); });
+        must(await p.evaluate(() => window.__to.S.k === 1.5), 'setK did not set k');
+        for (const g of await p.evaluate(() => window.__to.D.golden.map((x) => x.id))) {
+          await p.evaluate((i) => window.__to.selectGolden(i), g);
+          const ok = await p.evaluate(() => { const c = window.__to.S.k; return Number.isFinite(c) && c > 0; });
+          must(ok, `golden torus ${g}: k is not a finite number`);
+        }
+        for (let i = 0; i < await p.evaluate(() => window.__to.D.steps.length); i++) { await p.evaluate((n) => window.__to.go(n), i); await p.waitForTimeout(30); }
+        await p.evaluate(() => window.__to.go(-1));
+        await openSheet('explore');
+        await p.selectOption('#cutSel', 'half'); await p.selectOption('#cutSel', 'quarter'); await p.selectOption('#cutSel', 'none');
+        for (const v of ['solid', 'lines', 'glass']) await p.selectOption('#style', v);
+        for (const v of ['top', 'side', 'fit', 'free']) await p.$eval(`#views [data-v=${v}]`, (b) => b.click());
+      });
+      for (const tab of ['golden', 'numbers', 'sources']) {
+        await step(`${tab} tab`, async () => {
+          await openSheet(tab);
+          await p.waitForTimeout(100);
+          const n = await p.evaluate((t) => document.querySelector(`#pane-${t}`).textContent.trim().length, tab);
+          if (n < 100) throw new Error('pane is nearly empty');
+        });
+      }
+    }
+
+    for (const tab of torus ? [] : ['numbers', 'make']) {
       await step(`${tab} tab`, async () => {
         await openSheet(tab);
         await p.waitForTimeout(100);
