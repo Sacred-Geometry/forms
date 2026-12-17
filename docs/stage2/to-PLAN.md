@@ -11,7 +11,7 @@ Mirrors the public steps in the owner's Stage 2 ledger. One Code step is one ses
 - [x] S4 Port Torus onto the shared 3D viewer (Sonnet · medium)
 
 ## Phase 2 · Checks and polish
-- [ ] S5 Exact checks: tools/check-torus.py (Sonnet · high)
+- [x] S5 Exact checks: tools/check-torus.py (Sonnet · high)
 - [ ] S6 README section, share card and no-WebGL fallback for Torus (Haiku · low)
 
 ## Phase 3 · Release
