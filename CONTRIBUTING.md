@@ -17,6 +17,10 @@ To look for more golden aspects: `python3 tools/find-golden.py duals:dodeca five
 3. Add the script to `DOC` in `tools/validate.mjs`, and a checker for the data's claims under `tools/` with a step in `.github/workflows/validate.yml`.
 4. Add `favicon.svg`, `og-image.png` (2400 × 1260) and `card.png` (1600 × 1200, shown at 800 × 600), and an entry to `data/pages.json` with `"status": "draft"` until the release.
 
+## Links to a view of the Torus page (the hash)
+
+`#step-<n>` (tour step, 1 to 10), `#golden-<id>` (a golden torus: `phi`, … as in `golden[].id`), `#knot-<id>` (a Fibonacci torus knot, `knots[].id`), `#dual-<id>` (a dual-torus view, `duals[].id`), and `#explore`, `#golden`, `#numbers`, `#sources` (open that tab). No other settings are in the link.
+
 ## Links to a view of the Platonic Solids page (the hash)
 
 `#<route>&<setting>&<setting>…`. The route is one of the old forms and still works alone: a nest or fill key (`#kepler`, `#fill-cubes`), `#step-<n>`, `#step-in-<n>`, `#make`, `#golden`, `#golden-<aspect id>`. Settings (each `key=value`, all optional, written only when they differ from the default; a missing or invalid one is ignored, so old links open as before):
@@ -60,3 +64,22 @@ Every number the Platonic Solids page states lives here as exact text (Φ, φ, �
 | `goldenRectangles` | `corners`: one generator per rectangle (a zero in the coordinate it is perpendicular to), `short`, `long`, `ratio`. |
 
 The checker evaluates exact expressions to 30 digits and compares at 1e-25; lattice counts are integer enumeration; the dodecahedra and icosahedra parts are floating point to 1e-9 (about 20 seconds).
+
+## `data/torus.json` (the Torus page's text and exact values)
+
+Everything the Torus page says or computes from lives here; the page reads exact text (Φ, φ, √, π, ², ³: `exv` in `js/torus.js`) and draws in floating point. Lengths are in units of the tube's radius, r = 1; R is the ring radius, `k` = R : r.
+
+| block | meaning |
+| --- | --- |
+| `version`, `unit`, `note` | Format version, the unit, and how the exact text is read (W outer width 2(R + r), T tube width 2r, H hole width 2(R − r), h height 2r). |
+| `range` | `min`, `max` of the k slider and its `start` (exact text). |
+| `marks[]` | `k` (exact text) and `label`: the proportions the slider snaps to and marks. |
+| `golden[]` | One golden torus: `id` (the hash `#golden-<id>`), `name`, `k`, `line` (one-line claim), `text`, `values` (exact W, T, H, h, surface A, volume V, and `sin` of the Villarceau tilt), `ratios[]` (`a`, `b`, `is`: the ratio of two of the widths, exact), `tilt` (prose). |
+| `knots[]`, `knotText` | Torus knots: `id`, `p` (turns round the axis), `q` (turns round the tube), `name`; the explanation. The `golden` knot has no p, q (ratio Φ, never closes). |
+| `flows[]` | `id`, `name`, `axis` and `tube` (relative speeds, exact text or numbers) of the points that flow over the surface. |
+| `duals[]` | Dual tori: `id`, `name`, `text`. |
+| `steps[]` | The tour: `title`, `text`, and `set`: the state it applies (`k`, `cut`, `show[]` of surface, grid, gen, axis, marks, knot…, `sweep`, `morph[]`, `golden`, `vill`, `knot`, `flow`, `dual`). |
+| `intro` | The opening card: `title`, `val`, `text[]`. |
+| `sources[]`, `sourceNote`, `pictures[]` | Outside sources (`title`, `by`, `url`), what the page says of them, and the views that follow a source's picture (`id`, `name`, `text`, `dual`). Reported as the source's claim. |
+
+`python3 tools/check-torus.py` (SymPy) checks the claims in exact arithmetic. `node tools/smoke.mjs torus` loads the page at 1280 and 375 px, steps the tour, sets golden tori, cuts, styles, views and opens the tabs.

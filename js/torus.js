@@ -520,7 +520,7 @@ function views(v) {
   else V.fitTo(fitR(), false, v === 'fit' ? null : [0.5, 0.45, 0.8]);
 }
 async function main() {
-  try { const r = await fetch(new URL('../data/torus.json?v=1', import.meta.url)); if (!r.ok) throw new Error(r.status); D = await r.json(); }
+  try { const r = await fetch(new URL('../data/torus.json?v=2', import.meta.url)); if (!r.ok) throw new Error(r.status); D = await r.json(); }
   catch (e) { $('#dataNote').hidden = false; loaded('__toReady'); return; }
   ({ setSheet, setTab } = bindShell(V, { tabs: ['explore', 'golden', 'numbers', 'sources'], fitR, onTab: (t) => { if (t === 'golden') renderGolden(); if (t === 'numbers') renderNumbers(); if (t === 'sources') renderSources(); } }));
   const dl = document.createElement('datalist'); dl.id = 'kmarks'; dl.innerHTML = D.marks.map((m) => '<option value="' + exv(m.k) + '">').join(''); document.body.appendChild(dl);

@@ -150,7 +150,7 @@
    "name": "R : r = √5",
    "k": "√5",
    "line": "The outer rim is Φ² times the inner rim",
-   "text": "The ring radius is √5 times the tube's radius. The outer rim is Φ² times the rim of the hole, the outer width is 2Φ tube radii and the hole 2φ.",
+   "text": "The ring radius is √5 times the tube's radius. The outer rim is Φ² times the rim of the hole, the outer width is 4Φ tube radii and the hole 4φ.",
    "values": {
     "W": "4Φ",
     "T": "2",
