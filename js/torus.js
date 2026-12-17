@@ -1,6 +1,6 @@
 // torus.js · the Torus page of the Forms site, on the shared viewer (js/viewer3d.js).
 // One torus in units of its tube's radius r = 1, with k = R : r from a slider: ring, horn and spindle tori, a cut-away,
-// the golden tori of data/torus.json, Villarceau circles, torus knots, flows over the surface, the surface turning inside out,
+// the golden tori of data/torus.json, Villarceau circles, torus knots, flows over the surface, rings rolling round the tube,
 // dual tori (nested, a horn pair, the two-holed surface) and the pictures from the sources. All text and exact values live in the data.
 import { createViewer, bindShell, toast, loaded, THREE, CSS2DObject } from './viewer3d.js?v=6';
 import { MarchingCubes } from 'three/addons/objects/MarchingCubes.js';
@@ -96,7 +96,7 @@ function tag(text, pos, cls = '') { const d = document.createElement('div'); d.c
 const onTorus = (k, a, u, v, lift = 0) => { const rho = k + (a + lift) * Math.cos(v); return [rho * Math.cos(u), (a + lift) * Math.sin(v), rho * Math.sin(u)]; };
 const circleXZ = (rad, y = 0, n = 128) => Array.from({ length: n }, (_, i) => { const t = i / n * TAU; return [rad * Math.cos(t), y, rad * Math.sin(t)]; });
 
-// grid lines: meridians (round the tube) and parallels (round the axis); the parallels roll when the torus turns inside out
+// grid lines: meridians (round the tube) and parallels (round the axis); the parallels roll round the tube while the surface stays put
 const gridLines = new THREE.LineSegments(new THREE.BufferGeometry(), lineMat(COL().grid, 0.55)); G.add(gridLines);
 function shapeGrid(k, phase) {
   const NM = 24, NP = S.show.has('roll') ? 16 : 12, SEG = 96, out = [];
@@ -250,8 +250,9 @@ function buildVortex() {   // eight golden spirals in the middle plane, growing 
     grp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineMat(COL().vortex, 0.95, false))); }
   O.add(grp);
 }
-function buildSeed() {   // circles of radius r with centers on the ring of radius R, in the middle plane
+function buildSeed() {   // circles of radius r with centers on the ring of radius R, and that ring, in the middle plane (at R = r with six: the seed of life's seven)
   const k = S.dual === 'horn' ? 1 : S.k, n = S.seedN, grp = new THREE.Group();
+  grp.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(circleXZ(k, 0.004, 192).map((p) => new THREE.Vector3(...p))), lineMat(COL().seed, 0.9, false)));
   for (let i = 0; i < n; i++) { const a = i / n * TAU, c = [k * Math.cos(a), k * Math.sin(a)];
     grp.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 96 }, (_, j) => { const t = j / 96 * TAU; return new THREE.Vector3(c[0] + Math.cos(t), 0.004, c[1] + Math.sin(t)); })), lineMat(COL().seed, 0.9, false))); }
   O.add(grp);
@@ -317,10 +318,11 @@ V.onFrame((now) => {
 // ---------- the panels ----------
 const sw = (c) => '<span class="sw" style="background:' + c + '"></span>';
 const chips = (label, items, attr, cur) => '<div class="chips" role="group" aria-label="' + esc(label) + '">' + items.map(([id, name]) => '<button type="button" data-' + attr + '="' + esc(id) + '" aria-pressed="' + (id === cur) + '">' + esc(name) + '</button>').join('') + '</div>';
+const kText = (k) => 'R : r = ' + fx(k, 3) + ', ' + (goldOf(k) ? 'golden ' : '') + kind(k) + ' torus';   // the slider's aria-valuetext
 const kLabel = (k) => { const m = D.marks.find((m) => Math.abs(exv(m.k) - k) < 1e-9); return fx(k, 3) + (m && m.label !== '1' ? ' (' + m.label + ')' : ''); };
 function sliderHtml(id) {
   return '<div class="kslide"><label for="' + id + '">R : r = <b class="kval">' + kLabel(S.k) + '</b> · <span class="kkind">' + kind(S.k) + ' torus</span></label>'
-    + '<input type="range" id="' + id + '" class="kin" min="' + D.range.min + '" max="' + D.range.max + '" step="0.001" value="' + S.k + '" list="kmarks">'
+    + '<input type="range" id="' + id + '" class="kin" min="' + D.range.min + '" max="' + D.range.max + '" step="0.001" value="' + S.k + '" aria-valuetext="' + esc(kText(S.k)) + '" list="kmarks">'
     + '<div class="ticks" aria-hidden="true">' + D.marks.map((m) => '<button type="button" tabindex="-1" data-k="' + esc(m.k) + '" style="left:' + ((exv(m.k) - D.range.min) / (D.range.max - D.range.min) * 100) + '%">' + esc(m.label) + '</button>').join('') + '</div></div>';
 }
 function bindSlider(root) {
@@ -332,7 +334,7 @@ function bindSlider(root) {
 }
 function setK(k, light) { S.k = k; S.morph = null; S.golden = (goldOf(k) || {}).id || null; syncShape(); build(light); }
 function syncShape() {
-  $$('.kin').forEach((el) => { if (+el.value !== S.k && document.activeElement !== el) el.value = S.k; });
+  $$('.kin').forEach((el) => { if (+el.value !== S.k && document.activeElement !== el) el.value = S.k; el.setAttribute('aria-valuetext', kText(S.k)); });
   $$('.kval').forEach((el) => el.textContent = kLabel(S.k)); $$('.kkind').forEach((el) => el.textContent = kind(S.k) + ' torus');
   $$('[data-golden]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.golden === S.golden)));
   renderNumbers(); renderTitleLine();
@@ -411,7 +413,7 @@ function opening() { S.i = -1; apply({ k: 'Φ', show: ['surface', 'grid', 'gen',
 
 // Explore pane
 const SHOW = [['surface', 'Surface'], ['grid', 'Lines round the tube and the axis'], ['gen', 'The circle that sweeps it, R and r'], ['axis', 'The axis and the ring of centers'], ['marks', 'Width bars (W, T, H)'],
-  ['vill', 'Villarceau circles'], ['knot', 'Torus knot'], ['flow', 'Flow over the surface'], ['roll', 'Turning inside out']];
+  ['vill', 'Villarceau circles'], ['knot', 'Torus knot'], ['flow', 'Flow over the surface'], ['roll', 'Rings rolling round the tube']];
 function renderExplore() {
   const p = $('#exploreBody');
   p.innerHTML = '<details class="sec" open><summary>Shape <span>' + esc(kind(S.k)) + '</span></summary><div class="secBody">' + sliderHtml('kSheet')
@@ -421,7 +423,7 @@ function renderExplore() {
       + '<div class="field"><span>Cut away</span><select id="cutSel2"><option value="none">Nothing</option><option value="quarter">A quarter</option><option value="half">The front half</option></select></div></div></details>'
     + '<details class="sec"' + (S.show.has('vill') ? ' open' : '') + '><summary>Villarceau circles</summary><div class="secBody">' + villChips() + '<p class="fine">' + esc(villNote()) + '</p></div></details>'
     + '<details class="sec"' + (S.show.has('knot') ? ' open' : '') + '><summary>Torus knots</summary><div class="secBody">' + knotChips() + '<p class="fine">' + esc(D.knotText) + '</p><p class="fine">' + esc(knotNote()) + '</p></div></details>'
-    + '<details class="sec"' + (S.show.has('flow') || S.show.has('roll') ? ' open' : '') + '><summary>Flow</summary><div class="secBody">' + flowChips() + '<p class="fine">Round the tube the points rise through the middle and fall down the outside; round the axis they turn clockwise, seen from above. Turning inside out rolls the rings of the surface the same way.</p></div></details>'
+    + '<details class="sec"' + (S.show.has('flow') || S.show.has('roll') ? ' open' : '') + '><summary>Flow</summary><div class="secBody">' + flowChips() + '<p class="fine">Round the tube the points rise through the middle and fall down the outside; round the axis they turn clockwise, seen from above. Rings rolling round the tube move the lines of the surface the same way; the torus itself keeps its shape.</p></div></details>'
     + '<details class="sec"' + (S.dual ? ' open' : '') + '><summary>Dual tori <span>' + (S.dual ? esc(D.duals.find((d) => d.id === S.dual).name) : 'off') + '</span></summary><div class="secBody">' + dualChips() + dualNote() + '<p class="fine">Pick the lit one again to go back to the single torus.</p></div></details>'
     + '<details class="sec"><summary>Look</summary><div class="secBody"><div class="field"><span>Style</span><select id="style2"><option value="glass">Glass</option><option value="solid">Solid</option><option value="lines">Lines only</option></select></div>'
       + '<div class="crow" id="colorRow"><span class="cname">Torus color</span><button type="button" class="creset" id="colorReset" aria-label="Back to the default color" title="Back to the default">↺</button></div>'
@@ -473,7 +475,7 @@ function renderNumbers() {
   const pairs = [['W', 'T'], ['W', 'H'], ['T', 'H'], ['H', 'T'], ['W', 'h']].filter(([a, b]) => f[a] > 1e-9 && f[b] > 1e-9);
   const pw = [[PHI ** 3, 'Φ³'], [PHI ** 2, 'Φ²'], [PHI, 'Φ'], [phi, 'φ'], [phi ** 2, 'φ²'], [Math.sqrt(5), '√5'], [2 * PHI, '2Φ'], [2 * phi, '2φ'], [PHI * Math.sqrt(5), 'Φ√5'], [2 * PHI ** 2, '2Φ²']];
   const rr = pairs.map(([a, b]) => { const v = f[a] / f[b], m = pw.find(([x]) => Math.abs(x - v) < 1e-9); return '<li style="--c:' + (m ? '#b8860b' : 'var(--line)') + '">' + a + ' : ' + b + ' = ' + fx(v, 6) + (m ? ' = <b>' + m[1] + '</b>' : '') + '</li>'; }).join('');
-  if (!$('#numBody')) { pane.innerHTML = '<h2>Checker</h2><p>The measures of the torus on the slider, in units of the tube\'s radius r = 1. On a golden torus the exact values come from the data and are recomputed here; elsewhere move the slider to a mark for them.</p>' + sliderHtml('kNum') + '<div id="numBody"></div>'; bindSlider(pane); }
+  if (!$('#numBody')) { pane.innerHTML = '<h2>Checker</h2><p>The measures of the torus on the slider, in units of the tube\'s radius r = 1 (areas in r², volumes in r³). On a golden torus the exact values come from the data and are recomputed here; elsewhere move the slider to a mark for them.</p>' + sliderHtml('kNum') + '<div id="numBody"></div>'; bindSlider(pane); }
   $('#numBody').innerHTML = (g ? '<p class="fine">This is a golden torus: <b>' + esc(g.name) + '</b>.</p>' : '')
     + '<div class="scroll"><table><thead><tr><th>Measure</th><th>Exact</th><th class="num">Value</th></tr></thead><tbody>' + tr + '</tbody></table></div>'
     + (checked ? '<p class="fine">' + checked + ' exact values recomputed; largest difference ' + worst.toExponential(1) + (worst < 1e-12 ? ', within 1e-12.' : '.') + '</p>' : '')
@@ -520,8 +522,8 @@ function views(v) {
   else V.fitTo(fitR(), false, v === 'fit' ? null : [0.5, 0.45, 0.8]);
 }
 async function main() {
-  try { const r = await fetch(new URL('../data/torus.json?v=2', import.meta.url)); if (!r.ok) throw new Error(r.status); D = await r.json(); }
-  catch (e) { $('#dataNote').hidden = false; loaded('__toReady'); return; }
+  try { const r = await fetch(new URL('../data/torus.json?v=3', import.meta.url)); if (!r.ok) throw new Error(r.status); D = await r.json(); }
+  catch (e) { console.error('Torus data not loaded:', e); $('#dataNote').hidden = false; $('#dataRetry').onclick = () => location.reload(); loaded('__toReady'); return; }
   ({ setSheet, setTab } = bindShell(V, { tabs: ['explore', 'golden', 'numbers', 'sources'], fitR, onTab: (t) => { if (t === 'golden') renderGolden(); if (t === 'numbers') renderNumbers(); if (t === 'sources') renderSources(); } }));
   const dl = document.createElement('datalist'); dl.id = 'kmarks'; dl.innerHTML = D.marks.map((m) => '<option value="' + exv(m.k) + '">').join(''); document.body.appendChild(dl);
   $$('#views button').forEach((b) => b.onclick = () => views(b.dataset.v));

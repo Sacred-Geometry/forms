@@ -235,7 +235,7 @@
    "tilt": "A spindle torus has no Villarceau circles: they need the axis outside the tube."
   }
  ],
- "family": "Outer width : hole width = Φⁿ when R : r = (Φⁿ + 1)/(Φⁿ − 1): Φ³ for n = 1, √5 for n = 2, Φ for n = 3, 3/√5 for n = 4, and so on toward a horn torus.",
+ "family": "Outer width : hole width = Φⁿ when R : r = (Φⁿ + 1)/(Φⁿ − 1). So R : r is Φ³ for n = 1, √5 for n = 2, Φ for n = 3 and 3/√5 for n = 4, and falls toward 1, a horn torus, as n grows.",
  "knots": [
   {
    "id": "2-3",
@@ -269,7 +269,7 @@
    "name": "Golden winding"
   }
  ],
- "knotText": "A (p, q) torus knot goes p times round the axis while it goes q times round the tube. With neighboring Fibonacci numbers the turn ratio q ÷ p is 3/2, 5/3, 8/5, 13/8, closing in on Φ. With the ratio Φ itself the line never closes: it is drawn here for 21 turns round the axis.",
+ "knotText": "A (p, q) torus knot goes p times round the axis while it goes q times round the tube; p and q are whole numbers with no common factor, as neighboring Fibonacci numbers always are. With neighboring Fibonacci numbers the turn ratio q ÷ p is 3/2, 5/3, 8/5, 13/8, closing in on Φ. With the ratio Φ itself the line never closes: it is drawn here for 21 turns round the axis.",
  "flows": [
   {
    "id": "tube",
@@ -425,7 +425,7 @@
    "text": "Points flowing on the surface: round the tube (up through the middle, down the outside), round the axis (clockwise, seen from above), or both at once, here turning Φ times round the tube for each turn round the axis."
   },
   {
-   "title": "Turning inside out",
+   "title": "Rings rolling round the tube",
    "set": {
     "k": "Φ",
     "cut": "half",
@@ -435,7 +435,7 @@
      "roll"
     ]
    },
-   "text": "The rings of the surface roll up through the hole and down the outside, so the inside of the tube keeps turning to the outside and back."
+   "text": "The rings drawn on the surface roll up through the hole and down the outside, as in a smoke ring, while the torus keeps its shape: the lines move, not the surface. Turning a torus inside out in the strict sense (an eversion) is a different deformation, in which the surface passes through itself."
   },
   {
    "title": "Dual tori",
@@ -523,7 +523,7 @@
   {
    "id": "seed",
    "name": "Seed of life, turned",
-   "text": "Article 102A says a turning seed or flower of life forms the torus's two-dimensional shape. Drawn here as circles of the tube's radius with their centers on the ring of radius R; at R = r (a horn torus) six of them make the seed of life. Their outline is the torus seen from above.",
+   "text": "Article 102A says a turning seed or flower of life forms the torus's two-dimensional shape. Drawn here as circles of the tube's radius with their centers on the ring of radius R, and that ring itself; at R = r (a horn torus) the ring has the tube's radius too, and it and six circles make the seed of life's seven. Their outline is the torus seen from above.",
    "k": "1",
    "show": [
     "surface",

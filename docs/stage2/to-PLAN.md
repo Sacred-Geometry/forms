@@ -16,3 +16,6 @@ Mirrors the public steps in the owner's Stage 2 ledger. One Code step is one ses
 
 ## Phase 3 · Release
 - [ ] S7 Confirm Torus is ready for the release (Platonic Solids S8) (owner)
+
+## Ongoing
+- [~] S8 Outside audit calls (NVIDIA · OpenRouter free) at milestones and before the release (Sonnet · medium)

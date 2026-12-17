@@ -39,7 +39,7 @@
     <h1>Torus</h1>
     <p class="sub">Ring, horn, spindle and golden tori · <b id="kLine">R : r = Φ</b></p>
     <p class="sub start"><b>Start here:</b> drag to turn, scroll to zoom, use the tour below, or open Explore for the slider and switches.</p>
-    <p class="sub" id="dataNote" hidden style="color:#e0553f">The page's data (data/torus.json) could not be loaded, so the tour and the numbers are missing. Reload to try again.</p>
+    <p class="sub" id="dataNote" hidden role="alert" style="color:#e0553f">The page's data (data/torus.json) could not be loaded, so the tour and the numbers are missing. <button type="button" id="dataRetry">Try again</button></p>
   </header>
   <div id="titleBar" class="glass" hidden><button type="button" id="titleShow">Open title</button></div>
   <div id="tourBox" class="glass">
@@ -90,6 +90,6 @@
 setTimeout(function(){ if(!window.__toReady){ var m=document.getElementById('loadMsg'); if(m) m.textContent='Still loading. The viewer needs WebGL and access to cdn.jsdelivr.net.'; } }, 15000);
 setTimeout(function(){ if(!window.__toReady){ var n=document.getElementById('noGL'); if(n) n.hidden=false; } }, 30000);
 </script>
-<script type="module" src="../js/torus.js?v=2"></script>
+<script type="module" src="../js/torus.js?v=3"></script>
 </body>
 </html>
