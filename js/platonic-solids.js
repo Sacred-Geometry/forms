@@ -11,7 +11,7 @@ $('#loadBar i').style.width = '45%'; $('#loadMsg').textContent = 'Building the n
 
 // ---------- exact data: data/platonic-solids.json (tools/check-solids.py checks every claim in it) ----------
 let DATA = null;
-try { const r = await fetch('../data/platonic-solids.json?v=6'); if (!r.ok) throw new Error('HTTP ' + r.status); DATA = await r.json(); } catch (e) { DATA = null; }
+try { const r = await fetch('../data/platonic-solids.json?v=7'); if (!r.ok) throw new Error('HTTP ' + r.status); DATA = await r.json(); } catch (e) { DATA = null; }
 const dv = (path) => path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), DATA);
 // Fallbacks, used only when the data file does not load. Each is a copy of the field named by its key in data/platonic-solids.json
 // (checked there by tools/check-solids.py): the lists the fill nests need, the cycle factors, the corner and edge counts, Kepler's order and the planets.
