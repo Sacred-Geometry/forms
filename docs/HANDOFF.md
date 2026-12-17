@@ -1,6 +1,6 @@
 # Handoff · Forms
 
-Updated 17 Dec 2026, after the Platonic Solids audit session (outside audit, repo, plan and ledger housekeeping). Branch `claude/tender-curie-fnj9kb`, no PR opened.
+Updated 17 Dec 2026, after the Platonic Solids audit session (outside audit, repo, plan and ledger housekeeping). Merged as [forms#27](https://github.com/Sacred-Geometry/forms/pull/27).
 
 ## What the site does now
 - Hub plus Platonic Solids (`platonic-solids/`) on the shared viewer (`js/viewer3d.js`, `css/viewer3d.css`) and pure geometry (`js/polyhedra.js`): unit switch, sphere checker with the Nine Square ruler, nets and STL, Golden tab (22 rows), nests and fills, your own colors, contrast tones. Details in `AGENTS.md`. Torus is a draft on `main` (`"status": "draft"`, off the hub).
@@ -11,7 +11,7 @@ Updated 17 Dec 2026, after the Platonic Solids audit session (outside audit, rep
 - Outside audit, two free readings (NVIDIA nemotron-3.5-lightning, OpenRouter nemotron-3.5-super-vl:free, `--think=off`): about 60 notes, every one dismissed after a hand check except one wording slip (Nine Square `note`: "radius √10/2, or 2"), now fixed. Both read each solid's edge as 1 instead of the nest's units. Details under Outside audits in `AGENTS.md`.
 - Share card (`og-image.png`) kicker now says FORMS, not GOLDEN SECTION.
 - No-WebGL fallback (`#noGL`) has a table of the nine steps, recomputed from the data by `tools/validate.mjs` (I33).
-- `tools/check-live.mjs` and `.github/workflows/check-live.yml`: after each Pages deploy, the published files must match the commit (I35). Not yet run in Actions.
+- `tools/check-live.mjs` and `.github/workflows/check-live.yml`: after each Pages deploy, the published files must match the commit (I35). A manual run in Actions and a local run against the live site passed on 17 Dec; the automatic run after a deploy is not yet seen, so check that the next deploy of `main` starts "Check deployed site".
 
 ## Known problems
 - Labels on the center line can overlap when it points at the camera; the ruler is drawn only on the grid nearest the center.
