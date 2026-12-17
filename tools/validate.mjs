@@ -24,7 +24,7 @@ for (const p of pages) {
   ok(html.includes('<meta property="og:url" content="' + SITE + p.path + '">'), p.id + ': og:url should be ' + SITE + p.path);
 }
 
-const DOC = { 'js/hub.js': '', 'js/platonic-solids.js': 'platonic-solids' };   // add a line for each new page script
+const DOC = { 'js/hub.js': '', 'js/platonic-solids.js': 'platonic-solids', 'js/torus.js': 'torus' };   // add a line for each new page script
 const local = (u) => u && !/^(https?:|mailto:|data:|#|javascript:)/.test(u) && !u.startsWith('//');
 for (const f of files.filter((f) => /\.(html|js|mjs|css)$/.test(f) && !rel(f).startsWith('tools/'))) {
   const t = fs.readFileSync(f, 'utf8'), base = path.dirname(f), refs = [];

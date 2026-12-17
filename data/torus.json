@@ -1,0 +1,546 @@
+{
+ "version": 1,
+ "unit": "the tube's radius r = 1",
+ "note": "Exact text uses Φ, φ, √, π and ², ³ (read by exv in js/torus.js and by tools/check-torus.py). R is the radius of the circle through the tube's center, r the tube's radius. W outer width 2(R + r), T tube width 2r, H hole width 2(R − r), h height 2r.",
+ "range": {
+  "min": 0.3,
+  "max": 4.5,
+  "start": "Φ"
+ },
+ "marks": [
+  {
+   "k": "φ",
+   "label": "φ"
+  },
+  {
+   "k": "1",
+   "label": "1"
+  },
+  {
+   "k": "Φ",
+   "label": "Φ"
+  },
+  {
+   "k": "√5",
+   "label": "√5"
+  },
+  {
+   "k": "Φ²",
+   "label": "Φ²"
+  },
+  {
+   "k": "2Φ",
+   "label": "2Φ"
+  },
+  {
+   "k": "Φ³",
+   "label": "Φ³"
+  }
+ ],
+ "golden": [
+  {
+   "id": "phi",
+   "name": "R : r = Φ",
+   "k": "Φ",
+   "line": "Outer width, tube and hole run Φ³ : Φ : 1",
+   "text": "The ring radius is Φ times the tube's radius. Then the tube is Φ times as wide as the hole and the outer width is Φ² times the tube's, so outer : tube : hole = Φ³ : Φ : 1. Seen from the side, the torus fills a Φ² rectangle.",
+   "values": {
+    "W": "2Φ²",
+    "T": "2",
+    "H": "2φ",
+    "h": "2",
+    "A": "4π²Φ",
+    "V": "2π²Φ",
+    "sin": "φ"
+   },
+   "ratios": [
+    {
+     "a": "W",
+     "b": "H",
+     "is": "Φ³"
+    },
+    {
+     "a": "W",
+     "b": "T",
+     "is": "Φ²"
+    },
+    {
+     "a": "T",
+     "b": "H",
+     "is": "Φ"
+    },
+    {
+     "a": "W",
+     "b": "h",
+     "is": "Φ²"
+    }
+   ],
+   "tilt": "The Villarceau planes tilt by the angle whose sine is φ, about 38.17°."
+  },
+  {
+   "id": "phi2",
+   "name": "R : r = Φ²",
+   "k": "Φ²",
+   "line": "The hole is Φ times the tube",
+   "text": "The ring radius is Φ² times the tube's radius. The hole is then Φ times as wide as the tube, and the outer width is √5 times the hole's.",
+   "values": {
+    "W": "2Φ√5",
+    "T": "2",
+    "H": "2Φ",
+    "h": "2",
+    "A": "4π²Φ²",
+    "V": "2π²Φ²",
+    "sin": "φ²"
+   },
+   "ratios": [
+    {
+     "a": "H",
+     "b": "T",
+     "is": "Φ"
+    },
+    {
+     "a": "W",
+     "b": "H",
+     "is": "√5"
+    },
+    {
+     "a": "W",
+     "b": "T",
+     "is": "Φ√5"
+    }
+   ],
+   "tilt": "The Villarceau planes tilt by the angle whose sine is φ², about 22.46°."
+  },
+  {
+   "id": "phi3",
+   "name": "R : r = Φ³",
+   "k": "Φ³",
+   "line": "The outer rim is Φ times the inner rim",
+   "text": "The ring radius is Φ³ = 2 + √5 times the tube's radius. The two rims seen from above, the outer edge and the edge of the hole, are then circles in the ratio Φ : 1.",
+   "values": {
+    "W": "4Φ²",
+    "T": "2",
+    "H": "4Φ",
+    "h": "2",
+    "A": "4π²Φ³",
+    "V": "2π²Φ³",
+    "sin": "φ³"
+   },
+   "ratios": [
+    {
+     "a": "W",
+     "b": "H",
+     "is": "Φ"
+    },
+    {
+     "a": "H",
+     "b": "T",
+     "is": "2Φ"
+    },
+    {
+     "a": "W",
+     "b": "T",
+     "is": "2Φ²"
+    }
+   ],
+   "tilt": "The Villarceau planes tilt by the angle whose sine is φ³, about 13.65°."
+  },
+  {
+   "id": "root5",
+   "name": "R : r = √5",
+   "k": "√5",
+   "line": "The outer rim is Φ² times the inner rim",
+   "text": "The ring radius is √5 times the tube's radius. The outer rim is Φ² times the rim of the hole, the outer width is 2Φ tube radii and the hole 2φ.",
+   "values": {
+    "W": "4Φ",
+    "T": "2",
+    "H": "4φ",
+    "h": "2",
+    "A": "4π²√5",
+    "V": "2π²√5",
+    "sin": "√5/5"
+   },
+   "ratios": [
+    {
+     "a": "W",
+     "b": "H",
+     "is": "Φ²"
+    },
+    {
+     "a": "W",
+     "b": "T",
+     "is": "2Φ"
+    },
+    {
+     "a": "H",
+     "b": "T",
+     "is": "2φ"
+    }
+   ],
+   "tilt": "The Villarceau planes tilt by the angle whose sine is 1/√5, about 26.57°."
+  },
+  {
+   "id": "twophi",
+   "name": "R : r = 2Φ",
+   "k": "2Φ",
+   "line": "Villarceau circles tilted by 18°",
+   "text": "The ring radius is 2Φ = 1 + √5 times the tube's radius. The outer width is Φ³ times the tube's, the hole √5 times, and the Villarceau planes tilt by 18°, since sin 18° = φ/2: half the angle at a pentagram's point.",
+   "values": {
+    "W": "2Φ³",
+    "T": "2",
+    "H": "2√5",
+    "h": "2",
+    "A": "8π²Φ",
+    "V": "4π²Φ",
+    "sin": "φ/2"
+   },
+   "ratios": [
+    {
+     "a": "W",
+     "b": "T",
+     "is": "Φ³"
+    },
+    {
+     "a": "H",
+     "b": "T",
+     "is": "√5"
+    }
+   ],
+   "tilt": "The Villarceau planes tilt by 18° exactly (sin 18° = φ/2)."
+  },
+  {
+   "id": "spindle",
+   "name": "Spindle, R : r = φ",
+   "k": "φ",
+   "line": "Its side view is a golden rectangle",
+   "text": "The ring radius is φ times the tube's radius, so the tube passes through the axis and the torus closes over itself (a spindle torus). Seen from the side it fills a golden rectangle: the outer width is Φ times the height. The surface crosses the axis at heights ±√φ, so the inner lemon is 2√φ tall.",
+   "values": {
+    "W": "2Φ",
+    "T": "2",
+    "h": "2",
+    "lemon": "2√φ"
+   },
+   "ratios": [
+    {
+     "a": "W",
+     "b": "h",
+     "is": "Φ"
+    },
+    {
+     "a": "W",
+     "b": "T",
+     "is": "Φ"
+    }
+   ],
+   "tilt": "A spindle torus has no Villarceau circles: they need the axis outside the tube."
+  }
+ ],
+ "family": "Outer width : hole width = Φⁿ when R : r = (Φⁿ + 1)/(Φⁿ − 1): Φ³ for n = 1, √5 for n = 2, Φ for n = 3, 3/√5 for n = 4, and so on toward a horn torus.",
+ "knots": [
+  {
+   "id": "2-3",
+   "p": 2,
+   "q": 3,
+   "name": "(2, 3), the trefoil"
+  },
+  {
+   "id": "3-5",
+   "p": 3,
+   "q": 5,
+   "name": "(3, 5)"
+  },
+  {
+   "id": "5-8",
+   "p": 5,
+   "q": 8,
+   "name": "(5, 8)"
+  },
+  {
+   "id": "8-13",
+   "p": 8,
+   "q": 13,
+   "name": "(8, 13)"
+  },
+  {
+   "id": "golden",
+   "p": 1,
+   "q": "Φ",
+   "turns": 21,
+   "name": "Golden winding"
+  }
+ ],
+ "knotText": "A (p, q) torus knot goes p times round the axis while it goes q times round the tube. With neighboring Fibonacci numbers the turn ratio q ÷ p is 3/2, 5/3, 8/5, 13/8, closing in on Φ. With the ratio Φ itself the line never closes: it is drawn here for 21 turns round the axis.",
+ "flows": [
+  {
+   "id": "tube",
+   "name": "Round the tube",
+   "axis": 0,
+   "tube": 1
+  },
+  {
+   "id": "axis",
+   "name": "Round the axis",
+   "axis": 1,
+   "tube": 0
+  },
+  {
+   "id": "both",
+   "name": "Both, Φ : 1",
+   "axis": "φ",
+   "tube": 1
+  }
+ ],
+ "duals": [
+  {
+   "id": "nested",
+   "name": "Nested, turning opposite ways",
+   "text": "Two tori on one axis, the inner tube φ times the outer one's, with flows that wind round the axis in opposite directions: clockwise outside, counterclockwise inside, seen from above."
+  },
+  {
+   "id": "horn",
+   "name": "Horn tori, above and below",
+   "text": "Two horn tori, mirror images, one above the other. They meet in a circle on the middle plane; the flow rises through the upper one's center and falls through the lower one's, and the two turn opposite ways round the axis."
+  },
+  {
+   "id": "double",
+   "name": "Double torus, two holes",
+   "text": "One surface with two holes (genus 2), drawn as two tori joined smoothly in the middle."
+  }
+ ],
+ "steps": [
+  {
+   "title": "A circle swept round an axis",
+   "set": {
+    "k": "Φ",
+    "cut": "none",
+    "show": [
+     "surface",
+     "grid",
+     "gen",
+     "axis"
+    ],
+    "sweep": true
+   },
+   "text": "A torus is what a circle traces as it turns round an axis in its own plane. R is the distance from the axis to the circle's center, r the circle's radius. Here R : r = Φ."
+  },
+  {
+   "title": "Ring, horn and spindle",
+   "set": {
+    "k": "2.4",
+    "cut": "quarter",
+    "show": [
+     "surface",
+     "grid",
+     "gen",
+     "axis"
+    ],
+    "morph": [
+     "2.4",
+     "1",
+     "φ",
+     "Φ"
+    ]
+   },
+   "text": "Move the slider. With R greater than r the circle misses the axis and leaves a hole (a ring torus). At R = r the hole closes to a point (a horn torus). With R less than r the circle crosses the axis and the surface closes over itself, with a lemon inside (a spindle torus)."
+  },
+  {
+   "title": "Cut away",
+   "set": {
+    "k": "Φ",
+    "cut": "quarter",
+    "show": [
+     "surface",
+     "gen",
+     "axis",
+     "marks"
+    ]
+   },
+   "text": "A quarter is cut away to show the tube's cross-sections. The bars below measure the outer width W, the tube T and the hole H."
+  },
+  {
+   "title": "The golden torus, R : r = Φ",
+   "set": {
+    "k": "Φ",
+    "cut": "none",
+    "show": [
+     "surface",
+     "grid",
+     "marks"
+    ],
+    "golden": "phi"
+   },
+   "text": "With R : r = Φ the three widths are in a row of golden ratios: outer : tube : hole = Φ³ : Φ : 1."
+  },
+  {
+   "title": "More golden tori",
+   "set": {
+    "k": "Φ²",
+    "cut": "none",
+    "show": [
+     "surface",
+     "grid",
+     "marks"
+    ],
+    "golden": "phi2"
+   },
+   "text": "Other proportions make other pairs golden. Pick one below or in the Golden tab; the list holds those found so far."
+  },
+  {
+   "title": "Villarceau circles",
+   "set": {
+    "k": "Φ",
+    "cut": "none",
+    "show": [
+     "surface",
+     "vill"
+    ],
+    "vill": "pair"
+   },
+   "text": "A plane through the center that touches the torus in two points cuts it in two circles of radius R, the Villarceau circles. On the golden torus the plane tilts by the angle whose sine is φ. Every point of a ring torus lies on two of them."
+  },
+  {
+   "title": "Fibonacci torus knots",
+   "set": {
+    "k": "Φ",
+    "cut": "none",
+    "show": [
+     "surface",
+     "knot"
+    ],
+    "knot": "5-8"
+   },
+   "text": "A (p, q) torus knot winds p times round the axis and q times round the tube. Fibonacci pairs (2, 3), (3, 5), (5, 8) close in on Φ; the golden winding never closes."
+  },
+  {
+   "title": "Flow round the tube and round the axis",
+   "set": {
+    "k": "Φ",
+    "cut": "quarter",
+    "show": [
+     "surface",
+     "flow"
+    ],
+    "flow": "both"
+   },
+   "text": "Points flowing on the surface: round the tube (up through the middle, down the outside), round the axis (clockwise, seen from above), or both at once, here turning Φ times round the tube for each turn round the axis."
+  },
+  {
+   "title": "Turning inside out",
+   "set": {
+    "k": "Φ",
+    "cut": "half",
+    "show": [
+     "surface",
+     "grid",
+     "roll"
+    ]
+   },
+   "text": "The rings of the surface roll up through the hole and down the outside, so the inside of the tube keeps turning to the outside and back."
+  },
+  {
+   "title": "Dual tori",
+   "set": {
+    "k": "Φ",
+    "cut": "none",
+    "show": [
+     "surface",
+     "flow"
+    ],
+    "dual": "nested"
+   },
+   "text": "Three readings of \"dual tori\": two nested tori turning opposite ways, a mirrored pair of horn tori above and below, and the double torus with two holes."
+  }
+ ],
+ "sources": [
+  {
+   "title": "Torus",
+   "by": "Wikipedia",
+   "url": "https://en.wikipedia.org/wiki/Torus"
+  },
+  {
+   "title": "Villarceau circles",
+   "by": "Wikipedia",
+   "url": "https://en.wikipedia.org/wiki/Villarceau_circles"
+  },
+  {
+   "title": "Torus knot",
+   "by": "Wikipedia",
+   "url": "https://en.wikipedia.org/wiki/Torus_knot"
+  },
+  {
+   "title": "Standard tori",
+   "by": "Wolfram MathWorld",
+   "url": "https://mathworld.wolfram.com/StandardTori.html"
+  },
+  {
+   "title": "Article 101A: The Torus & Dan Winter",
+   "by": "Cosmic Core",
+   "url": "https://www.cosmic-core.org/free/article-101a-science-aether-units-part-4-the-torus-dan-winter/"
+  },
+  {
+   "title": "Article 101B: The Torus & Cosmometry",
+   "by": "Cosmic Core",
+   "url": "https://www.cosmic-core.org/free/article-101b-science-aether-units-part-5-the-torus-cosmometry/"
+  },
+  {
+   "title": "Article 102A: The Torus & Nassim Haramein",
+   "by": "Cosmic Core",
+   "url": "https://www.cosmic-core.org/free/article-102a-science-aether-units-part-6-the-torus-nassim-haramein/"
+  },
+  {
+   "title": "Article 118: Aether, Haramein, Winter and phi",
+   "by": "Cosmic Core",
+   "url": "https://www.cosmic-core.org/free/article-118-physics-aether-haramein-winter-phi/"
+  }
+ ],
+ "intro": {
+  "title": "Tori, from ring to spindle",
+  "val": "R : r sets the shape; Φ makes it golden",
+  "text": [
+   "A torus is a circle turned round an axis. This page turns it, cuts it open, winds knots and flows over it, and lists the proportions found so far where its widths fall in golden ratios.",
+   "Every length is in units of the tube's radius, r = 1. The tour runs through ten steps; the slider, switches and the checker are under Explore & numbers."
+  ]
+ },
+ "sourceNote": "The Cosmic Core articles are background reading. Where a view below follows one of their pictures it says so; the page reports what the articles say as their claim and makes no claim from them.",
+ "pictures": [
+  {
+   "id": "stacked",
+   "name": "Two tori stacked, turning opposite ways",
+   "text": "Article 102A describes a double torus as two tori stacked and turning in opposite directions, with energy going in at the poles and out at the equator (crediting Marshall Lefferts, cosmometry.net). Drawn here with the horn tori of Dual tori.",
+   "dual": "horn"
+  },
+  {
+   "id": "vortex",
+   "name": "Phi vortex",
+   "text": "Article 101A pictures a phi vortex (credited to Marshall Lefferts, cosmometry.net), phi spirals repeated round a common center, and calls it the cross-section of a torus. Drawn here as eight golden spirals in the middle plane, each growing by Φ every quarter turn, turning clockwise.",
+   "k": "Φ",
+   "show": [
+    "surface",
+    "vortex"
+   ],
+   "view": "top"
+  },
+  {
+   "id": "seed",
+   "name": "Seed of life, turned",
+   "text": "Article 102A says a turning seed or flower of life forms the torus's two-dimensional shape. Drawn here as circles of the tube's radius with their centers on the ring of radius R; at R = r (a horn torus) six of them make the seed of life. Their outline is the torus seen from above.",
+   "k": "1",
+   "show": [
+    "surface",
+    "seed"
+   ],
+   "view": "top"
+  },
+  {
+   "id": "ve",
+   "name": "Vector equilibrium at the center",
+   "text": "Article 102A shows a toroidal flow field round a vector equilibrium (a cuboctahedron). Drawn here inside the hole of the torus with R : r = Φ², its corners on a sphere just inside the hole's rim.",
+   "k": "Φ²",
+   "show": [
+    "surface",
+    "grid",
+    "ve"
+   ]
+  }
+ ]
+}
