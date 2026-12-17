@@ -8,6 +8,8 @@ node tools/check-nets.mjs      # the Platonic Solids nets fold and their tabs ar
 python3 tools/check-solids.py  # every claim in data/platonic-solids.json, in SymPy (pip install sympy==1.14.0)
 ```
 
+After a deploy, `node tools/check-live.mjs` compares the published files with the checkout (it fails until the change is live; CI runs it after "pages build and deployment").
+
 To look for more golden aspects: `python3 tools/find-golden.py duals:dodeca five-cubes …` (or `all`) prints, for a nest or fill, every line through three or more corners or edge crossings with a golden cut (grouped into copies under the model's turns, each cut marked shown, in the golden nest, or new), the planes holding corners of several layers, and the edges and sphere radii that grow by Φ. `tools/nestmodels.py` builds every nest's and fill's corners exactly in Q(√5), with the page's layer keys; `check-solids.py` uses it too.
 
 ## Adding a page

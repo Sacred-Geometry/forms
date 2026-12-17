@@ -55,5 +55,21 @@ for (const f of files.filter((f) => /\.(html|js|mjs|css)$/.test(f) && !rel(f).st
     for (const c of D.cases) ok(c.grids && c.grids[0] && near(val(c.grids[0].layer), val(c.layer)) && c.grids.every((x) => near(10 * x.grid * x.grid / 4 + val(x.layer) ** 2, val(x.radiusSquared))), 'nineSquare.cases ' + (c.model + ' ' + (c.n || c.f)) + ': grids must start with the shown grid and each radiusSquared = 10g²/4 + layer²');
   }
 }
+// the no-WebGL fallback's table (platonic-solids/index.html, #noGL): one row per step of data/platonic-solids.json, same solid, same exact length, decimal to 3 places
+{
+  const PHI = (1 + Math.sqrt(5)) / 2, phi = PHI - 1;
+  const val = (s) => Function('return ' + String(s).replace(/Φ/g, '(' + PHI + ')').replace(/φ/g, '(' + phi + ')').replace(/√(\d+)/g, (_, n) => 'Math.sqrt(' + n + ')').replace(/²/g, '**2').replace(/³/g, '**3').replace(/\)(\d|Math)/g, ')*$1').replace(/(\d)\(/g, '$1*(').replace(/\)\(/g, ')*('))();
+  const steps = JSON.parse(fs.readFileSync(path.join(root, 'data/platonic-solids.json'), 'utf8')).steps;
+  const html = fs.readFileSync(path.join(root, 'platonic-solids/index.html'), 'utf8');
+  const rows = [...html.matchAll(/<tr><th scope="row">(\d+)<\/th><td>([^<]+)<\/td><td>([^<]+)<\/td><td>([\d.]+)<\/td><\/tr>/g)];
+  ok(rows.length === steps.length, 'platonic-solids/index.html: the no-WebGL table has ' + rows.length + ' rows, the data has ' + steps.length + ' steps');
+  for (const s of steps) {
+    const r = rows.find((m) => +m[1] === s.n), exact = s.edge || s.spike;
+    ok(r && r[2] === s.solid && r[3] === (s.spike ? 'spike ' : '') + exact, 'no-WebGL table, step ' + s.n + ': should read ' + s.solid + ', ' + (s.spike ? 'spike ' : '') + exact);
+    // the decimal is recomputed from the exact text (a bare "1" is itself)
+    let x; try { x = val(exact); } catch (e) { x = NaN; }
+    ok(r && Math.abs(x - parseFloat(r[4])) < 5e-4, 'no-WebGL table, step ' + s.n + ': ' + exact + ' is ' + x.toFixed(3) + ', the table says ' + (r && r[4]));
+  }
+}
 if (problems.length) { console.log(problems.map((p) => 'FAIL ' + p).join('\n') + '\n' + problems.length + ' problem(s)'); process.exit(1); }
 console.log('ok: ' + pages.length + ' page(s), ' + files.length + ' files checked');

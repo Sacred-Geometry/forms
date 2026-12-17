@@ -11,15 +11,15 @@
 <meta property="og:title" content="Platonic Solids, nested by the golden ratio">
 <meta property="og:description" content="The five Platonic solids nested by the golden ratio, in 3D: a click-through tour, sphere checker, other nestings, how cubes, tetrahedra and dodecahedra fill space, exact values, and models to print or fold.">
 <meta property="og:url" content="https://sacred-geometry.github.io/forms/platonic-solids/">
-<meta property="og:image" content="https://sacred-geometry.github.io/forms/platonic-solids/og-image.png?v=2">
+<meta property="og:image" content="https://sacred-geometry.github.io/forms/platonic-solids/og-image.png?v=3">
 <meta property="og:image:width" content="2400">
 <meta property="og:image:height" content="1260">
 <meta property="og:image:alt" content="The five Platonic solids drawn as struts, nested one inside another by the golden ratio.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://sacred-geometry.github.io/forms/platonic-solids/og-image.png?v=2">
+<meta name="twitter:image" content="https://sacred-geometry.github.io/forms/platonic-solids/og-image.png?v=3">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../css/viewer3d.css?v=7">
-<link rel="stylesheet" href="../css/platonic-solids.css?v=10">
+<link rel="stylesheet" href="../css/platonic-solids.css?v=11">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" crossorigin>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js" crossorigin>
@@ -31,7 +31,7 @@
 </head>
 <body>
 <noscript><style>#noGL{display:grid!important}#loader{display:none}</style></noscript>
-<div id="noGL" hidden><div><h1>Platonic Solids</h1><p>This page draws the five Platonic solids nested by the golden ratio in 3D. It needs JavaScript, WebGL and access to cdn.jsdelivr.net, and one of them is missing here.</p><img src="og-image.png?v=2" width="2400" height="1260" alt="The five Platonic solids drawn as struts, nested one inside another by the golden ratio."><p>From a small icosahedron out: an octahedron, a tetrahedron, a cube and a dodecahedron, each touching the next at its corners, its edges or a golden cut. Steps 5 to 9 multiply every length by Φ³ = 2 + √5 ≈ 4.236.</p><p><a href="../">More Forms pages</a> · <a href="https://sacred-geometry.github.io/golden-section/">Golden Section</a></p></div></div>
+<div id="noGL" hidden><div><h1>Platonic Solids</h1><p>This page draws the five Platonic solids nested by the golden ratio in 3D. It needs JavaScript, WebGL and access to cdn.jsdelivr.net, and one of them is missing here.</p><img src="og-image.png?v=3" width="2400" height="1260" alt="The five Platonic solids drawn as struts, nested one inside another by the golden ratio."><p>From a small icosahedron out: an octahedron, a tetrahedron, a cube and a dodecahedron, each touching the next at its corners, its edges or a golden cut. Steps 5 to 9 multiply every length by Φ³ = 2 + √5 ≈ 4.236.</p><table><caption>The nine steps, as exact lengths in units of the step 5 dodecahedron's edge (a stellation: the length of a spike's side)</caption><thead><tr><th scope="col">Step</th><th scope="col">Solid</th><th scope="col">Length</th><th scope="col">≈</th></tr></thead><tbody><tr><th scope="row">1</th><td>icosahedron</td><td>φ</td><td>0.618</td></tr><tr><th scope="row">2</th><td>octahedron</td><td>Φ/√2</td><td>1.144</td></tr><tr><th scope="row">3</th><td>tetrahedron</td><td>Φ√2</td><td>2.288</td></tr><tr><th scope="row">4</th><td>cube</td><td>Φ</td><td>1.618</td></tr><tr><th scope="row">5</th><td>dodecahedron</td><td>1</td><td>1.000</td></tr><tr><th scope="row">6</th><td>small stellated dodecahedron</td><td>spike Φ</td><td>1.618</td></tr><tr><th scope="row">7</th><td>icosahedron</td><td>Φ²</td><td>2.618</td></tr><tr><th scope="row">8</th><td>great stellated dodecahedron</td><td>spike Φ³</td><td>4.236</td></tr><tr><th scope="row">9</th><td>dodecahedron</td><td>Φ³</td><td>4.236</td></tr></tbody></table><p><a href="../">More Forms pages</a> · <a href="https://sacred-geometry.github.io/golden-section/">Golden Section</a></p></div></div>
 <section id="print-sheet" class="print-sheet" aria-hidden="true"></section>
 <div id="view" aria-label="3D model of the nested Platonic solids; drag to turn, scroll or pinch to zoom"></div>
 <div id="labels"></div>
@@ -159,6 +159,6 @@
 setTimeout(function(){ if(!window.__psReady){ var m=document.getElementById('loadMsg'); if(m) m.textContent='Still loading. The viewer needs WebGL and access to cdn.jsdelivr.net.'; } }, 15000);
 setTimeout(function(){ if(!window.__psReady){ var n=document.getElementById('noGL'); if(n) n.hidden=false; } }, 30000);
 </script>
-<script type="module" src="../js/platonic-solids.js?v=19"></script>
+<script type="module" src="../js/platonic-solids.js?v=20"></script>
 </body>
 </html>

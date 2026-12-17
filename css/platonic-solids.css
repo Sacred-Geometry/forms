@@ -62,3 +62,9 @@ button.link{background:none;border:0;min-height:36px;padding:0;color:var(--bronz
 
 .rsw{display:inline-block;width:.8em;height:.8em;border-radius:2px;vertical-align:-.05em;margin:0 .15em 0 .35em}
 #sphOut .muted{opacity:.8}
+
+/* the no-WebGL fallback's table of the nine steps (checked against data/platonic-solids.json by tools/validate.mjs) */
+#noGL table{width:100%;border-collapse:collapse;margin:0 0 12px;font-size:.92rem;text-align:left}
+#noGL caption{caption-side:top;padding:0 0 6px;font-size:.85rem;opacity:.85;text-align:left}
+#noGL th,#noGL td{padding:5px 8px;border-bottom:1px solid var(--line)}
+#noGL thead th{font-weight:600}

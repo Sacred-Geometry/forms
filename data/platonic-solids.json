@@ -256,7 +256,7 @@
   }
  },
  "nineSquare": {
-  "note": "the circle x² + y² = 10 of the Nine Square page on a 3×3 grid of edges, centered on the model's axis. \"grid\" is the side of one square of the grid in edges (in the star tetrahedra, small-tetrahedron edges): 1, so the circle's radius is √10/2, or 2, so the circle is x² + y² = 10 itself, grid side 2 as on the Nine Square page. \"layer\" is how far the grid's plane is from the center (0: through it); the sphere through the circles has radius² = 10·grid²/4 + layer². Each model size has at most one case, the grid nearest the center, and \"grids\" lists every 3 × 3 grid of edges centered on the axis in that model (layer = distance of its plane from the center, radiusSquared = the sphere through its circle); \"none\" lists the sizes with no such grid. tools/check-solids.py searches every size for these grids.",
+  "note": "the circle x² + y² = 10 of the Nine Square page on a 3×3 grid of edges, centered on the model's axis. \"grid\" is the side of one square of the grid in edges (in the star tetrahedra, small-tetrahedron edges): 1 (the circle's radius is √10/2), or 2 (the circle's radius is √10, so the circle is x² + y² = 10 itself, grid side 2 as on the Nine Square page). \"layer\" is how far the grid's plane is from the center (0: through it); the sphere through the circles has radius² = 10·grid²/4 + layer². Each model size has at most one case, the grid nearest the center, and \"grids\" lists every 3 × 3 grid of edges centered on the axis in that model (layer = distance of its plane from the center, radiusSquared = the sphere through its circle); \"none\" lists the sizes with no such grid. tools/check-solids.py searches every size for these grids.",
   "circle": "√10/2",
   "circlePoints": 8,
   "cases": [
