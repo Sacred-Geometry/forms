@@ -1,5 +1,4 @@
 # Handoff · Torus (Stage 2)
-
 Updated 17 Dec 2026, after S6 (phase 2 done).
 
 ## State
