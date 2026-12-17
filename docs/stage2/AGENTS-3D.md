@@ -14,7 +14,7 @@ Each page is built and settled first as an artifact in the owner's chat. A Code 
 
 ## Where work lands
 
-- Base branch `stage2` (ledger decision D2 in Platonic Solids). Branch per step `<key>-s<n>-<slug>`, PR into `stage2`, title `<Page> S<n>: <step title>`. The release step merges `stage2` into `main`.
+- Base branch `main` (ledger decision D4 in Torus: the `stage2` branch was never created, so 3D PRs go into `main`). Branch per step `<key>-s<n>-<slug>`, PR into `main`, title `<Page> S<n>: <step title>`. A page not yet released stays a draft PR until its release step.
 - No 3D page is linked from the hub or listed in `data/pages.json` before its release step (ledger decision D3).
 
 ## Ground rules for 3D pages
