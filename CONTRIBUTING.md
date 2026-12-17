@@ -19,7 +19,7 @@ To look for more golden aspects: `python3 tools/find-golden.py duals:dodeca five
 
 ## Links to a view of the Torus page (the hash)
 
-`#step-<n>` (tour step, 1 to 10), `#golden-<id>` (a golden torus: `phi`, … as in `golden[].id`), `#knot-<p>-<q>` (any torus knot or link, p and q from 1 to `knotMax`; add `m` for its mirror image, e.g. `#knot-5-7m`; `#knot-golden` is the never-closing golden winding), `#knot-<id>` (a listed knot, `knots[].id`), `#dual-<id>` (a dual-torus view, `duals[].id`), and `#explore`, `#golden`, `#knots`, `#numbers`, `#sources` (open that tab). No other settings are in the link.
+`#step-<n>` (tour step, 1 to 10), `#golden-<id>` (a golden torus: `phi`, … as in `golden[].id`), `#knot-<p>-<q>` (any torus knot or link, p and q from 1 to `knotMax`; add `m` for its mirror image, e.g. `#knot-5-7m`; `#knot-golden` is the never-closing golden winding), `#knot-<id>` (a listed knot, `knots[].id`), `#dual-<id>` (a dual-torus view, `duals[].id`), and `#explore`, `#golden`, `#knots`, `#numbers`, `#sources` (open that tab). No other settings are in the link. An id the page does not know, a number out of range or a stray `%` opens the tour's opening card (it once left the page on its loader).
 
 ## Links to a view of the Platonic Solids page (the hash)
 

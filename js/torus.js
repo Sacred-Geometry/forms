@@ -617,11 +617,12 @@ let hashBusy = false;
 function setHash(h) { hashBusy = true; try { history.replaceState(null, '', h ? '#' + h : location.pathname + location.search); } catch (e) {} setTimeout(() => hashBusy = false, 0); }
 function setHashFromState() { const g = goldOf(S.k); if (g && S.show.has('marks')) setHash('golden-' + g.id); }
 function fromHash() {
-  const h = decodeURIComponent(location.hash.slice(1)); let m;
+  let h = location.hash.slice(1); try { h = decodeURIComponent(h); } catch (e) { /* a stray % in the link: read it as typed */ } let m;
+  const stepWith = (key) => Math.max(0, D.steps.findIndex((s) => s.set[key]));   // the tour step that shows knots (set.knot) or dual tori (set.dual)
   if ((m = /^step-(\d+)$/.exec(h))) return go(+m[1] - 1);
   if ((m = /^golden-([\w-]+)$/.exec(h))) { go(-1); return selectGolden(m[1]); }
-  if ((m = /^knot-([\w-]+)$/.exec(h)) && knotFromId(m[1])) { go(6); S.knot = knotFromId(m[1]); refresh(); return setHash(h); }
-  if ((m = /^dual-(\w+)$/.exec(h))) { go(9); S.dual = m[1]; dualK(); refresh(); V.fitTo(fitR()); return setHash(h); }
+  if ((m = /^knot-([\w-]+)$/.exec(h)) && knotFromId(m[1])) { go(stepWith('knot')); S.knot = knotFromId(m[1]); refresh(); return setHash(h); }
+  if ((m = /^dual-(\w+)$/.exec(h)) && D.duals.some((d) => d.id === m[1])) { go(stepWith('dual')); S.dual = m[1]; dualK(); refresh(); V.fitTo(fitR()); return setHash(h); }   // an unknown id falls through to the opening
   if (TABS.includes(h)) { go(-1); setSheet(true); setTab(h); return setHash(h); }   // go(-1) first: the info card must show its opening text
   go(-1); opening();
 }
