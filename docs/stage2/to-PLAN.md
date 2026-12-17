@@ -22,3 +22,4 @@ Mirrors the public steps in the owner's Stage 2 ledger. One Code step is one ses
 
 ## Ongoing
 - [~] S8 Outside audit calls (NVIDIA · OpenRouter free) at milestones and before the release (Sonnet · medium)
+  - 17 Dec: I7 fixed (Node ignored `HTTPS_PROXY`); own audit fixed two hash bugs; outside notes all dismissed. Stays open for the next milestone (Platonic Solids).

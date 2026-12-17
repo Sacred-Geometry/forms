@@ -183,6 +183,15 @@ for (const path of paths) {
         for (const v of ['solid', 'lines', 'glass']) await p.selectOption('#style', v);
         for (const v of ['top', 'side', 'fit', 'free']) await p.$eval(`#views [data-v=${v}]`, (b) => b.click());
       });
+      // odd links: an unknown dual id or a stray % in the hash once left the page on its loader (S8); every one must open the opening, and no page error may follow
+      await step('odd links', async () => {
+        for (const h of ['#dual-nope', '#%', '#%E0%A4%A', '#golden-nope', '#knot-0-5', '#knot-35-3', '#step-0', '#step-999', '#nonsense']) {
+          await p.evaluate((h) => { location.hash = h; }, h); await p.waitForTimeout(150);
+          const n = await p.evaluate(() => ({ tour: document.querySelector('#tour').textContent.length, dual: window.__to.S.dual, k: window.__to.S.k }));
+          if (!n.tour || !Number.isFinite(n.k) || (n.dual && !['nested', 'horn', 'double'].includes(n.dual))) throw new Error(`${h}: tour ${n.tour} chars, dual ${n.dual}, k ${n.k}`);
+        }
+        await p.evaluate(() => window.__to.go(-1));
+      });
       // the Shape slider moves every dual view (the stacked pair and the double torus once ignored it), and the axis switch works with or without the sweeping circle
       await step('dual views follow the slider, axis switch', async () => {
         const must = (ok, m) => { if (!ok) throw new Error(m); };
