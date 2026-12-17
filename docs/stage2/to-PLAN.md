@@ -1,6 +1,6 @@
 # Build plan · Torus (Stage 2, key `to`)
 
-Mirrors the public steps in the owner's Stage 2 ledger. One Code step is one session and one PR into `stage2`. Status: `[ ]` to do, `[x]` done, `[~]` ongoing.
+Mirrors the public steps in the owner's Stage 2 ledger. One Code step is one session and one PR into `main` (decision D4: a draft while the page is unreleased). Status: `[ ]` to do, `[x]` done, `[~]` ongoing.
 
 ## Phase 0 · Artifact in chat
 - [x] S1 Build the Torus artifact on the Platonic Solids viewer (in chat)
@@ -12,7 +12,7 @@ Mirrors the public steps in the owner's Stage 2 ledger. One Code step is one ses
 
 ## Phase 2 · Checks and polish
 - [x] S5 Exact checks: tools/check-torus.py (Sonnet · high)
-- [ ] S6 README section, share card and no-WebGL fallback for Torus (Haiku · low)
+- [x] S6 README section, share card and no-WebGL fallback for Torus (Haiku · low)
 
 ## Phase 3 · Release
 - [ ] S7 Confirm Torus is ready for the release (Platonic Solids S8) (owner)
