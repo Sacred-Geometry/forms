@@ -10,6 +10,7 @@ Torus page on `main`: `torus/index.html`, `js/torus.js`, `js/torus-math.js` (new
 - "Some tori, not all" boxes (Golden tab, Knots tab); typed R : r under the sliders (`Φ`, `√5`, `2Φ` accepted).
 - Winter's recipe is shown as a (5, 7) knot, said as one reading of his page, not his definition; 7π/(5e) is shown as a near match to Φ, not equal.
 - Fixed: link rings drawn twice (ring offset 2π·part/p); I6 (info card empty after a hash route); I9 (math module); I5 (flow claim now checked).
+- Dual views: the Shape slider now moves the stacked pair (starts at R : r = 1, horn tori) and the double torus (starts at Φ; marching cubes redrawn on change, normals from the distance field). The axis switch no longer stays on while the sweeping circle is on; each torus gets its own axis and ring.
 - Share card and Open Graph image redrawn with the (5, 7) knot.
 - Checks pass: `validate`, `check-torus-draw` (518), `check-torus.py`, `smoke torus`.
 

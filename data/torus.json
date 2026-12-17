@@ -394,13 +394,13 @@
   },
   {
    "id": "horn",
-   "name": "Horn tori, above and below",
-   "text": "Two horn tori, mirror images, one above the other. They meet in a circle on the middle plane; the flow rises through the upper one's center and falls through the lower one's, and the two turn opposite ways round the axis."
+   "name": "Two tori stacked, above and below",
+   "text": "Two tori, mirror images, one above the other. They meet in a circle on the middle plane; the flow rises through the upper one's center and falls through the lower one's, and the two turn opposite ways round the axis. It starts at R : r = 1, two horn tori; the Shape slider changes both."
   },
   {
    "id": "double",
    "name": "Double torus, two holes",
-   "text": "One surface with two holes (genus 2), drawn as two tori joined smoothly in the middle."
+   "text": "One surface with two holes (genus 2), drawn as two tori joined smoothly in the middle. It starts at R : r = Φ; the Shape slider changes both, and above R : r = 1 the two holes stay open."
   }
  ],
  "steps": [
@@ -544,7 +544,7 @@
     ],
     "dual": "nested"
    },
-   "text": "Three readings of \"dual tori\": two nested tori turning opposite ways, a mirrored pair of horn tori above and below, and the double torus with two holes."
+   "text": "Three readings of \"dual tori\": two nested tori turning opposite ways, a mirrored pair of tori above and below, horn tori to start, and the double torus with two holes."
   }
  ],
  "sources": [
@@ -612,7 +612,7 @@
   {
    "id": "stacked",
    "name": "Two tori stacked, turning opposite ways",
-   "text": "Article 102A describes a double torus as two tori stacked and turning in opposite directions, with energy going in at the poles and out at the equator (crediting Marshall Lefferts, cosmometry.net). Drawn here with the horn tori of Dual tori.",
+   "text": "Article 102A describes a double torus as two tori stacked and turning in opposite directions, with energy going in at the poles and out at the equator (crediting Marshall Lefferts, cosmometry.net). Drawn here with the stacked tori of Dual tori, which start as horn tori.",
    "dual": "horn"
   },
   {

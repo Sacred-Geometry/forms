@@ -183,6 +183,25 @@ for (const path of paths) {
         for (const v of ['solid', 'lines', 'glass']) await p.selectOption('#style', v);
         for (const v of ['top', 'side', 'fit', 'free']) await p.$eval(`#views [data-v=${v}]`, (b) => b.click());
       });
+      // the Shape slider moves every dual view (the stacked pair and the double torus once ignored it), and the axis switch works with or without the sweeping circle
+      await step('dual views follow the slider, axis switch', async () => {
+        const must = (ok, m) => { if (!ok) throw new Error(m); };
+        await p.$eval('#sheetBtn', (b) => b.click()); await p.$eval('#tab-explore', (b) => b.click());
+        for (const d of ['nested', 'horn', 'double']) {
+          await p.$eval(`#pane-explore [data-dual=${d}]`, (b) => b.click()); await p.waitForTimeout(300);
+          const k0 = await p.evaluate(() => window.__to.S.k);
+          await p.evaluate(() => { const el = document.querySelector('#kSheet'); el.value = 3; el.dispatchEvent(new Event('input', { bubbles: true })); }); await p.waitForTimeout(400);
+          must(await p.evaluate(() => window.__to.S.k === 3), d + ': the slider did not set R : r');
+          must(await p.evaluate((d) => { const T = window.__to; return d === 'double' ? T.mc.visible && T.mc.count > 0 : true; }, d), d + ': nothing drawn');
+          for (const gen of [false, true]) for (const on of [true, false]) {
+            for (const [key, want] of [['gen', gen], ['axis', on]]) { const sel = `#pane-explore [data-show=${key}]`; if ((await p.$eval(sel, (c) => c.checked)) !== want) await p.$eval(sel, (c) => c.click()); }
+            const n = await p.evaluate(() => window.__to.O.children.filter((o) => o.material && o.material.isLineDashedMaterial).length);
+            must(on ? n > 0 : n === 0, `${d}: axis ${on ? 'on' : 'off'} with the sweeping circle ${gen ? 'on' : 'off'} drew ${n} dashed lines`);
+          }
+        }
+        await p.$eval('#pane-explore [data-dual=double]', (b) => b.click());   // off again
+        await p.$eval('#sheetClose', (b) => b.click());
+      });
       // the knot chips keep their state in every pane (the Golden tab once kept (3, 5) lit), your own p and q redraw and read out, a typed R : r sets the shape
       await step('knot chips and your own p, q', async () => {
         const must = (ok, m) => { if (!ok) throw new Error(m); };

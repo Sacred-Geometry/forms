@@ -101,11 +101,11 @@ function placeFlow(f, dt) {
 // ---------- build what S asks for ----------
 const goldOf = (k) => D && D.golden.find((g) => Math.abs(exv(g.k) - k) < 1e-9);
 const kind = (k) => (Math.abs(k - 1) < 1e-9 ? 'horn' : k > 1 ? 'ring' : 'spindle');
-const scaleOf = () => 2.2 / ((S.dual === 'double' ? 2 * PHI + 1 : S.dual === 'horn' ? 2 : S.k + 1));
+const scaleOf = () => 2.2 / (S.dual === 'double' ? Math.max(2 * S.k + 1, 2) : S.dual === 'horn' ? Math.max(S.k + 1, 2) : S.k + 1);
 const fitR = () => (S.dual === 'horn' ? 3.1 : S.show.has('marks') ? 3.0 : 2.45);
 
 function build(light) {   // light: only the shape changed (slider drag, morph): skip the knots, flows and other heavy pieces
-  const C = COL(), k = S.k, dual = S.dual, mainK = dual === 'horn' ? 1 : k;
+  const C = COL(), k = S.k, dual = S.dual, mainK = k;
   G.scale.setScalar(scaleOf());
   // main surface
   shapeTorus(surf.geometry, mainK, 1);
@@ -119,13 +119,14 @@ function build(light) {   // light: only the shape changed (slider drag, morph):
   if (surf2.visible) { shapeTorus(surf2.geometry, mainK, dual === 'nested' ? phi : 1); surf2.position.y = dual === 'horn' ? -1 : 0; surf2.material.color.set(dual === 'nested' ? C.inner : C.lower);
     Object.assign(surf2.material, { transparent: dual === 'horn' && S.style === 'glass', opacity: dual === 'horn' && S.style === 'glass' ? 0.42 : 1, depthWrite: !(dual === 'horn' && S.style === 'glass') }); surf2.material.needsUpdate = true; }
   if (mc) mc.visible = dual === 'double';
-  if (dual === 'double') buildDouble();
+  if (mc) mc.material.color.set(S.color);
+  if (dual === 'double') buildDouble(k);
   // grid
   gridLines.visible = (S.show.has('grid') || S.show.has('roll') || S.style === 'lines') && dual !== 'double' && dual !== 'horn';
   gridLines.position.y = surf.position.y; gridLines.material.color.set(C.grid);
   if (gridLines.visible) shapeGrid(mainK, S.rollPhase);
   disposeAll(O);
-  if (light) flows.forEach((f) => { if (!S.dual) f.k = k; }); else { flows = []; disposeAll(FX); }
+  if (light) flows.forEach((f) => { f.k = k; }); else { flows = []; disposeAll(FX); }
   // generating circle, the ring through the tube's centers and the axis
   if (S.show.has('gen') && dual !== 'double') {
     const gen = new THREE.Group(); gen.name = 'gen';
@@ -135,11 +136,12 @@ function build(light) {   // light: only the shape changed (slider drag, morph):
     gen.add(tag('R', [mainK / 2, 0.16, 0], 'tagGen'), tag('r', [mainK + 0.62, 0.42, 0], 'tagGen'));
     gen.rotation.y = -Math.min(1, S.sweep) * TAU; gen.position.y = surf.position.y; O.add(gen);
   }
-  if (S.show.has('axis') || S.show.has('gen')) {
-    const ax = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, -1.9, 0), new THREE.Vector3(0, 1.9, 0)]), new THREE.LineDashedMaterial({ color: C.axis, dashSize: 0.12, gapSize: 0.08 }));
-    ax.computeLineDistances(); O.add(ax);
-    const ring = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(circleXZ(mainK).map((p) => new THREE.Vector3(...p))), new THREE.LineDashedMaterial({ color: C.axis, dashSize: 0.1, gapSize: 0.07 }));
-    ring.computeLineDistances(); ring.position.y = surf.position.y; O.add(ring);
+  if (S.show.has('axis')) {   // the axis and the ring through the tube's centers: one pair, or one per torus in the stacked and double views
+    const dash = (g, size, gap, x, y) => { const l = g.isLineLoop || false; const o = new (l ? THREE.LineLoop : THREE.Line)(g, new THREE.LineDashedMaterial({ color: C.axis, dashSize: size, gapSize: gap })); o.computeLineDistances(); o.position.set(x, y, 0); O.add(o); };
+    const axisG = () => new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, -1.9, 0), new THREE.Vector3(0, 1.9, 0)]);
+    const ringG = () => { const g = new THREE.BufferGeometry().setFromPoints(circleXZ(mainK).map((q) => new THREE.Vector3(...q))); g.isLineLoop = true; return g; };
+    if (dual === 'double') [-mainK, mainK].forEach((x) => { dash(axisG(), 0.12, 0.08, x, 0); dash(ringG(), 0.1, 0.07, x, 0); });
+    else { dash(axisG(), 0.12, 0.08, 0, 0); (dual === 'horn' ? [1, -1] : [0]).forEach((y) => dash(ringG(), 0.1, 0.07, 0, y)); }
   }
   // sections where the cut-away opens the tube
   if (S.cut !== 'none' && surf.visible && dual !== 'double') {
@@ -245,20 +247,20 @@ function buildCount(grp, K, g) {
 
 // the pictures from the sources
 function buildVortex() {   // eight golden spirals in the middle plane, growing by Φ every quarter turn, turning clockwise outward
-  const k = S.dual === 'horn' ? 1 : S.k, Rmax = k + 1, grp = new THREE.Group(); grp.name = 'vortex';
+  const k = S.k, Rmax = k + 1, grp = new THREE.Group(); grp.name = 'vortex';
   for (let a = 0; a < 8; a++) { const pts = []; for (let t = 0; ; t += 0.04) { const rr = 0.03 * Math.pow(PHI, t / (Math.PI / 2)); if (rr > Rmax) break; const ang = a / 8 * TAU + t; pts.push(new THREE.Vector3(rr * Math.cos(ang), 0.003, rr * Math.sin(ang))); }
     grp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineMat(COL().vortex, 0.95, false))); }
   O.add(grp);
 }
 function buildSeed() {   // circles of radius r with centers on the ring of radius R, and that ring, in the middle plane (at R = r with six: the seed of life's seven)
-  const k = S.dual === 'horn' ? 1 : S.k, n = S.seedN, grp = new THREE.Group();
+  const k = S.k, n = S.seedN, grp = new THREE.Group();
   grp.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(circleXZ(k, 0.004, 192).map((p) => new THREE.Vector3(...p))), lineMat(COL().seed, 0.9, false)));
   for (let i = 0; i < n; i++) { const a = i / n * TAU, c = [k * Math.cos(a), k * Math.sin(a)];
     grp.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 96 }, (_, j) => { const t = j / 96 * TAU; return new THREE.Vector3(c[0] + Math.cos(t), 0.004, c[1] + Math.sin(t)); })), lineMat(COL().seed, 0.9, false))); }
   O.add(grp);
 }
 function buildVE() {   // a cuboctahedron at the center, its corners just inside the hole's rim (on the sphere of radius r if there is no hole)
-  const kk = S.dual === "horn" ? 1 : S.k, s = (kk > 1.2 ? (kk - 1) * 0.94 : 1) / Math.SQRT2, P = [], E = [];
+  const kk = S.k, s = (kk > 1.2 ? (kk - 1) * 0.94 : 1) / Math.SQRT2, P = [], E = [];
   for (const [i, j] of [[0, 1], [0, 2], [1, 2]]) for (const a of [-1, 1]) for (const b of [-1, 1]) { const p = [0, 0, 0]; p[i] = a * s; p[j] = b * s; P.push(p); }
   for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { const d = Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1], P[i][2] - P[j][2]); if (Math.abs(d - s * Math.SQRT2) < 1e-9) E.push([P[i], P[j]]); }
   const grp = new THREE.Group(); E.forEach(([a, b]) => grp.add(tubeAlong([a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], b], 0.02, COL().ve, false, false, 4)));
@@ -274,26 +276,36 @@ function buildFlows() {
     addFlow({ k, a: phi, du: -base * phi, dv: base, n: 420, colors: ['#9cc3ff', '#2f78c4', '#ffffff'] });
   } else if (S.dual === 'horn') {   // in at the poles, out at the equator (or the reverse); the two turn opposite ways round the axis
     const s = S.dualDir === 'in' ? 1 : -1;
-    addFlow({ k: 1, y: 1, du: base * 0.5, dv: s * base, colors: ['#b8860b', '#e0553f', '#fff1c7'] });
-    addFlow({ k: 1, y: -1, du: -base * 0.5, dv: s * base, colors: ['#9cc3ff', '#2f78c4', '#ffffff'], mirror: true });   // the lower one is the mirror image
+    addFlow({ k, y: 1, du: base * 0.5, dv: s * base, colors: ['#b8860b', '#e0553f', '#fff1c7'] });
+    addFlow({ k, y: -1, du: -base * 0.5, dv: s * base, colors: ['#9cc3ff', '#2f78c4', '#ffffff'], mirror: true });   // the lower one is the mirror image
   } else if (S.show.has('flow') && S.dual !== 'double') {
     const F = D.flows.find((f) => f.id === S.flow) || D.flows[0], du = exv(String(F.axis)), dv = exv(String(F.tube));
     addFlow({ k, du: base * du, dv: -base * dv, colors: ['#2f78c4', '#e0553f', '#1f9e89', '#fff6df'] });   // −dv: up through the middle, down the outside
   }
 }
 
-// the two-holed surface: two tori with R : r = Φ joined smoothly (marching cubes on a signed distance)
-function buildDouble() {
-  if (mc) return;
-  const res = 88, L = 2 * PHI + 1.3;
-  mc = new MarchingCubes(res, surfMat(S.color, false), false, false, 120000); mc.isolation = 0; mc.scale.setScalar(L); G.add(mc);
-  const sd = (x, y, z, cx) => Math.hypot(Math.hypot(x - cx, z) - PHI, y) - 1, smin = (a, b, h) => { const t = Math.max(h - Math.abs(a - b), 0) / h; return Math.min(a, b) - t * t * h * 0.25; };
+// the two-holed surface: two tori with the slider's R : r joined smoothly (marching cubes on a signed distance); the field is rebuilt only when R : r changes
+let mcK = null;
+function buildDouble(k) {
+  if (mcK !== null && Math.abs(mcK - k) < 1e-9) return;
+  const res = 96, L = 2 * k + 2.2;
+  if (!mc) { mc = new MarchingCubes(res, surfMat(S.color, false), false, false, 400000); G.add(mc); }
+  mc.isolation = 0; mc.scale.setScalar(L); mcK = k;
+  const sd = (x, y, z, cx) => Math.hypot(Math.hypot(x - cx, z) - k, y) - 1, smin = (a, b, h) => { const t = Math.max(h - Math.abs(a - b), 0) / h; return Math.min(a, b) - t * t * h * 0.25; };
   const half = res / 2;
   for (let z = 0; z < res; z++) for (let y = 0; y < res; y++) for (let x = 0; x < res; x++) {
     const X = (x - half) / half * L, Y = (y - half) / half * L, Z = (z - half) / half * L;
-    mc.field[x + y * res + z * res * res] = -smin(sd(X, Y, Z, -PHI), sd(X, Y, Z, PHI), 0.6);
+    mc.field[x + y * res + z * res * res] = -smin(sd(X, Y, Z, -k), sd(X, Y, Z, k), 0.6);
   }
   mc.update(); mc.material.color.set(S.color);
+  // smooth normals from the distance field itself (the cached ones show seams where a cell is coarse)
+  const pos = mc.geometry.attributes.position, nor = mc.geometry.attributes.normal, f = (x, y, z) => smin(sd(x, y, z, -k), sd(x, y, z, k), 0.6), e = 1e-3;
+  for (let i = 0; i < mc.count; i++) {
+    const x = pos.getX(i) * L, y = pos.getY(i) * L, z = pos.getZ(i) * L;
+    let nx = f(x + e, y, z) - f(x - e, y, z), ny = f(x, y + e, z) - f(x, y - e, z), nz = f(x, y, z + e) - f(x, y, z - e); const m = Math.hypot(nx, ny, nz) || 1;
+    nor.setXYZ(i, nx / m, ny / m, nz / m);
+  }
+  nor.needsUpdate = true;
 }
 
 // ---------- animation ----------
@@ -308,7 +320,7 @@ V.onFrame((now) => {
     else { const e = Math.min(1, (t - i * seg) / 1.6), s = e < 0.5 ? 2 * e * e : 1 - (-2 * e + 2) ** 2 / 2; S.k = M[i] + (M[i + 1] - M[i]) * s; syncShape(); build(true); }
     busy = true;
   }
-  if (S.show.has('roll') && !V.reduced && gridLines.visible) { S.rollPhase = (S.rollPhase - dt * 0.45) % TAU; shapeGrid(S.dual === 'horn' ? 1 : S.k, S.rollPhase); busy = true; }
+  if (S.show.has('roll') && !V.reduced && gridLines.visible) { S.rollPhase = (S.rollPhase - dt * 0.45) % TAU; shapeGrid(S.k, S.rollPhase); busy = true; }
   if (flows.length && !V.reduced) { flows.forEach((f) => placeFlow(f, dt)); busy = true; }
   if (knotGrp && knotGrp.parent && !V.reduced) { const e = Math.min(1, Math.max(0, now - knotT0) / 3200);
     knotGrp.children.forEach((m) => { if (!m.userData.draw) return; const c = Math.round(m.geometry.index.count * e / 3) * 3; if (m.geometry.drawRange.count !== c) { m.geometry.setDrawRange(0, c); busy = true; } }); }
@@ -339,6 +351,8 @@ function bindSlider(root) {
     hint.textContent = ''; setK(v); setHashFromState();
   });
 }
+// a dual view starts at its own R : r (stacked: 1, the horn; double: Φ, so the two holes show); the slider then changes it
+function dualK() { if (S.dual === 'horn') setK(1); else if (S.dual === 'double' && S.k <= 1) setK(PHI); }
 function setK(k, light) { S.k = k; S.morph = null; S.golden = (goldOf(k) || {}).id || null; syncShape(); build(light); }
 function syncShape() {
   $$('.kin').forEach((el) => { if (+el.value !== S.k && document.activeElement !== el) el.value = S.k; el.setAttribute('aria-valuetext', kText(S.k)); });
@@ -365,7 +379,7 @@ function bindChips(root) {
   root.querySelectorAll('[data-open]').forEach((b) => b.onclick = () => { setSheet(true, { focus: true }); setTab(b.dataset.open); });
   root.querySelectorAll('[data-flow]').forEach((b) => b.onclick = () => { S.flow = b.dataset.flow; S.show.add('flow'); refresh(); });
   root.querySelectorAll('[data-vill]').forEach((b) => b.onclick = () => { S.vill = b.dataset.vill; S.show.add('vill'); S.dual = null; if (S.k <= 1) setK(PHI); refresh(); });
-  root.querySelectorAll('[data-dual]').forEach((b) => b.onclick = () => { S.dual = S.dual === b.dataset.dual ? null : b.dataset.dual; refresh(); V.fitTo(fitR()); setHash(S.dual ? 'dual-' + S.dual : ''); });
+  root.querySelectorAll('[data-dual]').forEach((b) => b.onclick = () => { S.dual = S.dual === b.dataset.dual ? null : b.dataset.dual; dualK(); refresh(); V.fitTo(fitR()); setHash(S.dual ? 'dual-' + S.dual : ''); });
   root.querySelectorAll('[data-dir]').forEach((b) => b.onclick = () => { S.dualDir = b.dataset.dir; refresh(); });
   root.querySelectorAll('[data-seed]').forEach((b) => b.onclick = () => { S.seedN = +b.dataset.seed; S.show.add("seed"); refresh(); if (!$("#pane-sources").hidden) renderSources(); });
   bindSlider(root);
@@ -585,7 +599,7 @@ function renderSources() {
       + (p.id === 'seed' ? chips('Circles', [['6', '6'], ['12', '12'], ['24', '24'], ['48', '48']], 'seed', String(S.seedN)) : '') + '</div>').join('')
     + '<h3>Reading</h3><ul class="plain">' + D.sources.map((s) => '<li><a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.title) + '</a> <span class="fine">· ' + esc(s.by) + (s.note ? ', ' + esc(s.note) : '') + '</span></li>').join('') + '</ul>';
   $$('#pane-sources [data-pic]').forEach((c) => c.onchange = () => { const p = D.pictures.find((x) => x.id === c.dataset.pic);
-    if (p.dual) { S.dual = c.checked ? p.dual : null; V.fitTo(fitR()); }
+    if (p.dual) { S.dual = c.checked ? p.dual : null; dualK(); build(); V.fitTo(fitR()); }
     else if (c.checked) { S.dual = null; S.cut = 'none'; applyCut(); $('#cutSel').value = 'none'; if (p.k) { S.k = exv(p.k); S.golden = null; } S.show = new Set(p.show || ['surface', p.id]); V.fitTo(fitR(), false, p.view === 'top' ? [0.05, 1, 0.3] : [0.5, 0.45, 0.8]); }
     else S.show.delete(p.id);
     build(); syncShape(); renderExplore(); renderSources(); });
@@ -602,7 +616,7 @@ function fromHash() {
   if ((m = /^step-(\d+)$/.exec(h))) return go(+m[1] - 1);
   if ((m = /^golden-([\w-]+)$/.exec(h))) { go(-1); return selectGolden(m[1]); }
   if ((m = /^knot-([\w-]+)$/.exec(h)) && knotFromId(m[1])) { go(6); S.knot = knotFromId(m[1]); refresh(); return setHash(h); }
-  if ((m = /^dual-(\w+)$/.exec(h))) { go(9); S.dual = m[1]; refresh(); V.fitTo(fitR()); return setHash(h); }
+  if ((m = /^dual-(\w+)$/.exec(h))) { go(9); S.dual = m[1]; dualK(); refresh(); V.fitTo(fitR()); return setHash(h); }
   if (TABS.includes(h)) { go(-1); setSheet(true); setTab(h); return setHash(h); }   // go(-1) first: the info card must show its opening text
   go(-1); opening();
 }
@@ -616,7 +630,7 @@ function views(v) {
   else V.fitTo(fitR(), false, v === 'fit' ? null : [0.5, 0.45, 0.8]);
 }
 async function main() {
-  try { const r = await fetch(new URL('../data/torus.json?v=4', import.meta.url)); if (!r.ok) throw new Error(r.status); D = await r.json(); }
+  try { const r = await fetch(new URL('../data/torus.json?v=5', import.meta.url)); if (!r.ok) throw new Error(r.status); D = await r.json(); }
   catch (e) { console.error('Torus data not loaded:', e); $('#dataNote').hidden = false; $('#dataRetry').onclick = () => location.reload(); loaded('__toReady'); return; }
   ({ setSheet, setTab } = bindShell(V, { tabs: TABS, fitR, onTab: (t) => { if (t === 'golden') renderGolden(); if (t === 'knots') { if (!S.show.has('knot') || S.dual) { S.show.add('surface'); S.show.add('knot'); S.dual = null; refresh(); } renderKnots(); } if (t === 'numbers') renderNumbers(); if (t === 'sources') renderSources(); } }));
   const dl = document.createElement('datalist'); dl.id = 'kmarks'; dl.innerHTML = D.marks.map((m) => '<option value="' + exv(m.k) + '">').join(''); document.body.appendChild(dl);
@@ -631,4 +645,4 @@ async function main() {
   V.fitTo(fitR(), true); V.start(); loaded('__toReady');
 }
 main();
-window.__to = { S, exv, facts, go, selectGolden, selectKnot, setCustomKnot, knotInfo, setK, build, get D() { return D; } };
+window.__to = { S, exv, facts, go, selectGolden, selectKnot, setCustomKnot, knotInfo, setK, build, O, get mc() { return mc; }, get D() { return D; } };
