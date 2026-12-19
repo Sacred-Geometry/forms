@@ -201,6 +201,20 @@ for (const path of paths) {
         await p.click('#titleShow');
         if (wasOpen) { await p.click('#sheetBtn'); await p.waitForTimeout(450); }
       });
+      // Knot colors: a picked color reaches the knot, a link gets a row a ring, and ↺ brings the default back
+      await step('torus knot colors', async () => {
+        const must = (ok, m) => { if (!ok) throw new Error(m); };
+        await p.evaluate(() => { const t = window.__to; t.go(-1); t.setCustomKnot(2, 4, false); });
+        if (await p.$eval('#sheet', (e) => e.classList.contains('off'))) await p.click('#sheetBtn');
+        await p.click('#tab-knots');
+        const col = () => p.evaluate(() => window.__to.O.getObjectByName('knot').children.filter((m) => m.isMesh && m.userData.draw).map((m) => '#' + m.material.color.getHexString()).join());
+        must((await p.$$('#knotColors .crow')).length === 6, 'a link of two rings needs two ring rows and four more');
+        await p.$eval('#knotColors .crow:nth-child(2) .hex', (e) => { e.value = '#00aa55'; e.dispatchEvent(new Event('change')); });
+        await p.waitForTimeout(150);
+        must((await col()) === '#c0392b,#00aa55', `ring 2 did not take the picked color: ${await col()}`);
+        await p.$eval('#knotColors .crow:nth-child(2) .creset', (b) => b.click()); await p.waitForTimeout(150);
+        must((await col()) === '#c0392b,#2f78c4' && (await p.evaluate(() => !localStorage.getItem('forms.torus.knotColors'))), 'reset did not bring the default back');
+      });
       // Make it: every printed part is a closed, outward-facing solid, the STL downloads, and the screenshot shows the model
       await step('torus make it', async () => {
         const must = (ok, m) => { if (!ok) throw new Error(m); };

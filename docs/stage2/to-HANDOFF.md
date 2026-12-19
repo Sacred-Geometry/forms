@@ -2,7 +2,10 @@
 Updated 19 Dec 2026, after the Reset button and the final audit before the hub card (owner notes, 19 Dec).
 
 ## State
-Torus page on `main`: `torus/index.html`, `js/torus.js` (`?v=9`, css `?v=4`, data `?v=6`), `js/torus-math.js`, `css/torus.css`, `data/torus.json`. Live on the hub since 19 Dec 2026 (owner approved the share card and hub card). The branch `stage2` does not exist, so S8's PR targets `main` (D4).
+Torus page on `main`: `torus/index.html`, `js/torus.js` (`?v=10`, css `?v=5`, data `?v=6`), `js/torus-math.js`, `css/torus.css`, `data/torus.json`. Live on the hub since 19 Dec 2026 (owner approved the share card and hub card). The branch `stage2` does not exist, so S8's PR targets `main` (D4).
+
+## 19 Dec (owner notes): knot colors
+- Knots tab → Knot colors: the shared color picker for each ring, the toward/away-from-the-hole colors and the crossing marks; kept in this browser (details in `AGENTS.md`). Smoke step "torus knot colors".
 
 ## 19 Dec (owner notes): Make it tab
 - STL download, Copy STL text and Screenshot on a new Make it tab, as on Platonic Solids (details in `AGENTS.md`). Checked in the browser: every part of a ring, horn, spindle, knot on the surface, knot alone, golden winding, Hopf link, stacked horns and double torus is closed (each edge met twice, in opposite directions) with a positive volume; the ring torus at Φ comes to 31.89 r³ against 2π²Φ = 31.94.
