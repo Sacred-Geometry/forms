@@ -215,7 +215,13 @@ function buildVill() {
 
 // torus knots and links: p turns round the axis (clockwise, seen from above) while q turns round the tube (knotPath, js/torus-math.js);
 // with g = gcd(p, q) the line has g closed parts, a knot if g = 1 and else a link of g rings
-const KCOL = ['#c0392b', '#2f78c4', '#1f9e89', '#b8860b', '#7a4fc9', '#e0553f'], IO = { inside: '#2f78c4', outside: '#c0392b', rim: '#b8860b', cut: '#7a4fc9' };
+const KCOL0 = ['#c0392b', '#2f78c4', '#1f9e89', '#b8860b', '#7a4fc9', '#e0553f'], IO0 = { inside: '#2f78c4', outside: '#c0392b', rim: '#b8860b', cut: '#7a4fc9' };
+// Knot colors: the defaults above, changed by the pickers in the Knots tab and kept in localStorage 'forms.torus.knotColors' ({ ring: { <i>: hex }, io: { <key>: hex } }, only what was changed)
+const KCOL = [...KCOL0], IO = { ...IO0 }, KCUST = { ring: {}, io: {} };
+try { const c = JSON.parse(localStorage.getItem('forms.torus.knotColors') || '{}');
+  for (const [i, h] of Object.entries(c.ring || {})) if (KCOL0[+i] && normHex(h)) { KCOL[+i] = KCUST.ring[i] = normHex(h); }
+  for (const [k, h] of Object.entries(c.io || {})) if (k in IO0 && normHex(h)) { IO[k] = KCUST.io[k] = normHex(h); } } catch (e) {}
+const saveKnotColors = () => { try { if (Object.keys(KCUST.ring).length + Object.keys(KCUST.io).length) localStorage.setItem('forms.torus.knotColors', JSON.stringify(KCUST)); else localStorage.removeItem('forms.torus.knotColors'); } catch (e) {} };
 let knotGrp = null, knotT0 = 0;
 function paintIO(mesh, k) {   // color the line by where it runs: toward the hole (inside) or away from it (outside)
   const P = mesh.geometry.attributes.position, c = new Float32Array(P.count * 3), A = new THREE.Color(IO.inside), B = new THREE.Color(IO.outside);
@@ -553,7 +559,30 @@ function syncKnots() {
   for (const [id, v] of [['kP', K.golden ? 1 : K.p], ['kQ', K.golden ? 2 : K.q]]) { const n = $('#' + id), r = $('#' + id + 'R'); if (act !== n && !K.golden) n.value = v; if (act !== r && !K.golden) r.value = v; }
   $('#kRev').checked = !!K.rev; $('#kIO').checked = S.knotIO; $('#kCount').checked = S.knotCount && !K.golden; $('#kCount').disabled = !!K.golden;
   $('#knotRead').innerHTML = knotReadHtml();
+  renderKnotColors();
 }
+const ioSw = (k) => '<span class="sw kSw" data-io="' + k + '" style="background:' + IO[k] + '"></span>';
+let kcFrame = 0;
+const kcRedraw = () => { if (!kcFrame) kcFrame = requestAnimationFrame(() => { kcFrame = 0; if (S.show.has('knot') && !S.dual) build(true); }); };
+function renderKnotColors() {   // one picker a ring drawn (one for a knot, g for a link of g rings), then the hole coloring and the crossing marks
+  const box = $('#knotColors'); if (!box) return;
+  const K = S.knot, g = K.golden ? 1 : Math.min(gcd(K.p, K.q), KCOL.length);
+  const rows = Array.from({ length: g }, (_, i) => ['ring', i, g > 1 ? 'Ring ' + (i + 1) : 'Knot']).concat([['io', 'inside', 'Toward the hole'], ['io', 'outside', 'Away from the hole'], ['io', 'rim', 'Outer rim marks'], ['io', 'cut', 'Cross-section marks']]);
+  if (box.dataset.sig === String(g)) return; box.dataset.sig = String(g); box.innerHTML = '';
+  for (const [kind, key, name] of rows) {
+    const cur = () => (kind === 'ring' ? KCOL[key] : IO[key]), base = kind === 'ring' ? KCOL0[key] : IO0[key];
+    const row = document.createElement('div'); row.className = 'crow';
+    row.innerHTML = '<span class="cname">' + esc(name) + '</span><button type="button" class="creset" aria-label="' + esc(name) + ': back to the default color" title="Back to the default">↺</button>';
+    const rs = row.querySelector('.creset'), mark = () => rs.classList.toggle('none', cur() === base);
+    const put = (h) => { if (kind === 'ring') KCOL[key] = h; else { IO[key] = h; $$('.kSw[data-io="' + key + '"]').forEach((e) => e.style.background = h); } mark(); knotColorState(); kcRedraw(); };
+    const cf = colorField({ label: name + ' color', value: cur(), onInput: put,
+      onCommit: (h) => { put(h); const bag = KCUST[kind]; if (h === base) delete bag[key]; else bag[key] = h; saveKnotColors(); knotColorState(); } });
+    rs.onclick = () => { cf.set(base); put(base); delete KCUST[kind][key]; saveKnotColors(); knotColorState(); };
+    row.insertBefore(cf.el, rs); mark(); box.appendChild(row);
+  }
+  knotColorState();
+}
+const knotColorState = () => { const n = Object.keys(KCUST.ring).length + Object.keys(KCUST.io).length, el = $('#knotColorState'); if (el) el.textContent = n ? n + ' changed' : 'defaults'; };
 function renderKnots() {
   const pane = $('#pane-knots'); if (!D) return;
   if ($('#knotRead')) { syncKnots(); return; }
@@ -567,8 +596,9 @@ function renderKnots() {
     + '<label class="tog"><input type="checkbox" id="kRev"> Mirror image: turn the other way round the tube</label>'
     + '<div class="row"><button type="button" id="kSwap">Swap p and q</button></div><p class="fine" id="knotHint" role="status"></p>'
     + '<div class="knotRead" id="knotRead" aria-live="polite"></div>'
-    + '<label class="tog"><input type="checkbox" id="kIO"> Color by where the line runs: toward the hole (blue) or away from it (red)</label>'
-    + '<label class="tog"><input type="checkbox" id="kCount"> Count the crossings: the outer rim (gold) and one cross-section (violet)</label>'
+    + '<label class="tog"><input type="checkbox" id="kIO"> <span>Color by where the line runs: toward the hole ' + ioSw('inside') + ' or away from it ' + ioSw('outside') + '</span></label>'
+    + '<label class="tog"><input type="checkbox" id="kCount"> <span>Count the crossings: the outer rim ' + ioSw('rim') + ' and one cross-section ' + ioSw('cut') + '</span></label>'
+    + '<details class="sec" id="knotColorSec"><summary>Knot colors <span id="knotColorState"></span></summary><div class="secBody"><div id="knotColors"></div><p class="fine">Your colors are kept in this browser.</p></div></details>'
     + '<h3>Presets</h3><p class="fine">' + esc(D.knotText) + '</p>'
     + D.knotGroups.map((g) => '<h4>' + esc(g.name) + '</h4><p class="fine">' + esc(g.text) + '</p>' + knotChips(g.id)).join('')
     + '<details class="sec"' + (S.knot.p === 5 && S.knot.q === 7 ? ' open' : '') + '><summary>' + esc(W.name) + ' <span>as his claim</span></summary><div class="secBody">'
@@ -793,4 +823,4 @@ async function main() {
   V.fitTo(fitR(), true); V.start(); loaded('__toReady');
 }
 main();
-window.__to = { S, exv, printParts, printMesh, stlBinary, signedVol, fileStem, snapshot, facts, go, selectGolden, selectKnot, setCustomKnot, knotInfo, setK, build, O, G, get mc() { return mc; }, get D() { return D; } };
+window.__to = { S, exv, KCOL, IO, KCUST, printParts, printMesh, stlBinary, signedVol, fileStem, snapshot, facts, go, selectGolden, selectKnot, setCustomKnot, knotInfo, setK, build, O, G, get mc() { return mc; }, get D() { return D; } };
