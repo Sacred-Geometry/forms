@@ -19,7 +19,7 @@
 <meta name="twitter:image" content="https://sacred-geometry.github.io/forms/torus/og-image.png?v=3">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../css/viewer3d.css?v=7">
-<link rel="stylesheet" href="../css/torus.css?v=3">
+<link rel="stylesheet" href="../css/torus.css?v=4">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" crossorigin>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js" crossorigin>
@@ -51,7 +51,7 @@
 </div>
 
 <button id="sheetBtn" class="glass" aria-expanded="false" aria-controls="sheet">Explore &amp; numbers</button>
-<aside id="sheet" class="off" aria-label="Explore, golden tori, knots, numbers and sources">
+<aside id="sheet" class="off" aria-label="Explore, golden tori, knots, numbers, sources, and print or capture">
   <div class="shHead">
     <div class="tabs" role="tablist">
       <button role="tab" id="tab-explore" aria-selected="true" aria-controls="pane-explore">Explore</button>
@@ -59,6 +59,7 @@
       <button role="tab" id="tab-knots" aria-selected="false" aria-controls="pane-knots">Knots</button>
       <button role="tab" id="tab-numbers" aria-selected="false" aria-controls="pane-numbers">Numbers</button>
       <button role="tab" id="tab-sources" aria-selected="false" aria-controls="pane-sources">Sources</button>
+      <button role="tab" id="tab-make" aria-selected="false" aria-controls="pane-make">Make it</button>
     </div>
     <button id="sheetClose" aria-label="Close the sheet">×</button>
   </div>
@@ -67,6 +68,7 @@
   <section id="pane-knots" role="tabpanel" aria-labelledby="tab-knots" hidden></section>
   <section id="pane-numbers" role="tabpanel" aria-labelledby="tab-numbers" hidden></section>
   <section id="pane-sources" role="tabpanel" aria-labelledby="tab-sources" hidden></section>
+  <section id="pane-make" role="tabpanel" aria-labelledby="tab-make" hidden></section>
 </aside>
 <nav id="dock" class="glass" aria-label="Viewer controls">
   <div class="grp" id="views" role="group" aria-label="Views">
@@ -93,6 +95,6 @@
 setTimeout(function(){ if(!window.__toReady){ var m=document.getElementById('loadMsg'); if(m) m.textContent='Still loading. The viewer needs WebGL and access to cdn.jsdelivr.net.'; } }, 15000);
 setTimeout(function(){ if(!window.__toReady){ var n=document.getElementById('noGL'); if(n) n.hidden=false; } }, 30000);
 </script>
-<script type="module" src="../js/torus.js?v=8"></script>
+<script type="module" src="../js/torus.js?v=9"></script>
 </body>
 </html>
