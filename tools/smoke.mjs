@@ -183,6 +183,24 @@ for (const path of paths) {
         for (const v of ['solid', 'lines', 'glass']) await p.selectOption('#style', v);
         for (const v of ['top', 'side', 'fit', 'free']) await p.$eval(`#views [data-v=${v}]`, (b) => b.click());
       });
+      // Reset, on the title card and under Open title once the card is closed, brings back the default golden torus (R : r = Φ) from a dual, knot and cut view
+      await step('torus reset', async () => {
+        const must = (ok, m) => { if (!ok) throw new Error(m); };
+        const dflt = () => p.evaluate(() => { const S = window.__to.S; return Math.abs(S.k - (1 + Math.sqrt(5)) / 2) < 1e-12 && S.i === -1 && !S.dual && S.cut === 'none' && S.style === 'glass' && !S.show.has('knot') && !location.hash && document.querySelector('#cutSel').value === 'none'; });
+        const mess = () => p.evaluate(() => { window.__to.go(6); window.__to.setK(0.8); document.querySelector('#cutSel').value = 'half'; document.querySelector('#cutSel').dispatchEvent(new Event('change')); document.querySelector('#style').value = 'lines'; document.querySelector('#style').dispatchEvent(new Event('change')); window.__to.S.dual = 'double'; window.__to.build(); });
+        const wasOpen = !(await p.$eval('#sheet', (e) => e.classList.contains('off')));
+        if (wasOpen) await p.click('#sheetClose');
+        await p.waitForTimeout(450);
+        await mess(); await p.click('#title .resetTo'); await p.waitForTimeout(100);
+        must(await dflt(), 'Reset on the title card did not bring back the default torus');
+        await p.click('#titleMin');
+        const [a, b] = await p.$$eval('#titleBar button', (bs) => bs.map((x) => x.getBoundingClientRect().top));
+        must(b > a, 'Reset must sit under Open title on the closed title bar');
+        await mess(); await p.click('#titleBar .resetTo'); await p.waitForTimeout(100);
+        must(await dflt(), 'Reset on the closed title bar did not bring back the default torus');
+        await p.click('#titleShow');
+        if (wasOpen) { await p.click('#sheetBtn'); await p.waitForTimeout(450); }
+      });
       // odd links: an unknown dual id or a stray % in the hash once left the page on its loader (S8); every one must open the opening, and no page error may follow
       await step('odd links', async () => {
         for (const h of ['#dual-nope', '#%', '#%E0%A4%A', '#golden-nope', '#knot-0-5', '#knot-35-3', '#step-0', '#step-999', '#nonsense']) {

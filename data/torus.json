@@ -43,7 +43,7 @@
    "name": "R : r = Φ",
    "k": "Φ",
    "line": "Outer width, tube and hole run Φ³ : Φ : 1",
-   "text": "The ring radius is Φ times the tube's radius. Then the tube is Φ times as wide as the hole and the outer width is Φ² times the tube's, so outer : tube : hole = Φ³ : Φ : 1. Seen from the side, the torus fills a Φ² rectangle.",
+   "text": "The ring radius is Φ times the tube's radius. Then the tube is Φ times as wide as the hole and the outer width is Φ² times the tube's, so outer : tube : hole = Φ³ : Φ : 1. Seen from the side, the torus fills a rectangle Φ² times as wide as it is tall.",
    "values": {
     "W": "2Φ²",
     "T": "2",
@@ -604,7 +604,7 @@
   "val": "R : r sets the shape; Φ makes it golden",
   "text": [
    "A torus is a circle turned round an axis. This page turns it, cuts it open, winds knots and flows over it, and lists the proportions found so far where its widths fall in golden ratios.",
-   "These are some of the tori, not all of them: every R : r makes a different one (type your own under the slider), and the golden ones listed are the ones found so far. Every length is in units of the tube's radius, r = 1. The tour runs through ten steps; the slider, switches and the checker are under Explore & numbers, and the Knots tab has presets and your own p and q."
+   "These are some of the tori, not all of them: every R : r makes a different one (type your own under the slider), and the golden ones listed are the ones found so far. Every length is in units of the tube's radius, r = 1. The tour runs through ten steps. Explore & numbers holds the slider and switches, the golden tori, the knots (presets and your own p and q) and every measure in the Numbers tab."
   ]
  },
  "sourceNote": "The Cosmic Core articles are background reading. Where a view below follows one of their pictures it says so; the page reports what the articles say as their claim and makes no claim from them.",

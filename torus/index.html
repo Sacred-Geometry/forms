@@ -19,7 +19,7 @@
 <meta name="twitter:image" content="https://sacred-geometry.github.io/forms/torus/og-image.png?v=2">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../css/viewer3d.css?v=7">
-<link rel="stylesheet" href="../css/torus.css?v=2">
+<link rel="stylesheet" href="../css/torus.css?v=3">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" crossorigin>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js" crossorigin>
@@ -37,12 +37,12 @@
   <header id="title" class="glass">
     <button id="titleMin" class="x" aria-label="Close the title card">×</button>
     <p class="kick"><a href="../" style="color:inherit">Forms</a> · 3D series of the <a href="https://sacred-geometry.github.io/golden-section/" style="color:inherit" target="_blank" rel="noopener">Golden Section</a> pages</p>
-    <h1>Torus</h1>
+    <div class="hrow"><h1>Torus</h1><button type="button" class="resetTo" title="Back to the default golden torus, R : r = Φ">↺ Reset</button></div>
     <p class="sub">Ring, horn, spindle and golden tori · <b id="kLine">R : r = Φ</b></p>
-    <p class="sub start"><b>Start here:</b> drag to turn, scroll to zoom, use the tour below, or open Explore for the slider and switches.</p>
+    <p class="sub start"><b>Start here:</b> drag to turn, scroll to zoom, use the tour below, or open Explore &amp; numbers for the slider and switches.</p>
     <p class="sub" id="dataNote" hidden role="alert" style="color:#e0553f">The page's data (data/torus.json) could not be loaded, so the tour and the numbers are missing. <button type="button" id="dataRetry">Try again</button></p>
   </header>
-  <div id="titleBar" class="glass" hidden><button type="button" id="titleShow">Open title</button></div>
+  <div id="titleBar" class="glass" hidden><button type="button" id="titleShow">Open title</button><button type="button" class="resetTo" title="Back to the default golden torus, R : r = Φ">↺ Reset</button></div>
   <div id="tourBox" class="glass">
     <button id="tourMin" class="x" aria-label="Close the info card">×</button>
     <section id="tour" aria-live="polite" aria-label="Tour"></section>
@@ -93,6 +93,6 @@
 setTimeout(function(){ if(!window.__toReady){ var m=document.getElementById('loadMsg'); if(m) m.textContent='Still loading. The viewer needs WebGL and access to cdn.jsdelivr.net.'; } }, 15000);
 setTimeout(function(){ if(!window.__toReady){ var n=document.getElementById('noGL'); if(n) n.hidden=false; } }, 30000);
 </script>
-<script type="module" src="../js/torus.js?v=7"></script>
+<script type="module" src="../js/torus.js?v=8"></script>
 </body>
 </html>
