@@ -2,7 +2,7 @@
 Updated 19 Dec 2026, after the Reset button and the final audit before the hub card (owner notes, 19 Dec).
 
 ## State
-Torus page on `main`: `torus/index.html`, `js/torus.js` (`?v=8`, css `?v=3`, data `?v=6`), `js/torus-math.js`, `css/torus.css`, `data/torus.json`. Hub entry in `data/pages.json` is `"status": "draft"`; going live is one word there, after the owner signs off (S7). The branch `stage2` does not exist, so S8's PR targets `main` (D4).
+Torus page on `main`: `torus/index.html`, `js/torus.js` (`?v=8`, css `?v=3`, data `?v=6`), `js/torus-math.js`, `css/torus.css`, `data/torus.json`. Live on the hub since 19 Dec 2026 (owner approved the share card and hub card). The branch `stage2` does not exist, so S8's PR targets `main` (D4).
 
 ## 19 Dec (owner notes): Reset and final audit
 - **Reset** (`.resetTo`, `resetAll()` in `js/torus.js`): beside the title on the title card, and under Open title on the closed bar (`#titleBar` is a column on this page). Back to the opening golden torus, R : r = Φ: tour at the start, no cut, glass, no dual, default knot and flow, Free view, spin on (off with reduced motion), hash cleared, open tab redrawn. The torus color and spin direction are kept (they have their own controls). Smoke step "torus reset".

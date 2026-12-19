@@ -1,7 +1,7 @@
 // hub.js · the Forms hub: one card per live page and the sister sites, from data/pages.json
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 try {
-  const r = await fetch('data/pages.json?v=2');
+  const r = await fetch('data/pages.json?v=3');
   if (!r.ok) throw new Error('HTTP ' + r.status);
   const D = await r.json();
   document.getElementById('pages').innerHTML = D.pages.filter((p) => p.status === 'live').map((p) =>
