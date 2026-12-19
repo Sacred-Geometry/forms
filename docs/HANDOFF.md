@@ -3,7 +3,7 @@
 Updated 17 Dec 2026, after the Platonic Solids audit session (outside audit, repo, plan and ledger housekeeping). Merged as [forms#27](https://github.com/Sacred-Geometry/forms/pull/27).
 
 ## What the site does now
-- Hub plus Platonic Solids (`platonic-solids/`) on the shared viewer (`js/viewer3d.js`, `css/viewer3d.css`) and pure geometry (`js/polyhedra.js`): unit switch, sphere checker with the Nine Square ruler, nets and STL, Golden tab (22 rows), nests and fills, your own colors, contrast tones. Details in `AGENTS.md`. Torus is a draft on `main` (`"status": "draft"`, off the hub).
+- Hub plus Platonic Solids (`platonic-solids/`) on the shared viewer (`js/viewer3d.js`, `css/viewer3d.css`) and pure geometry (`js/polyhedra.js`): unit switch, sphere checker with the Nine Square ruler, nets and STL, Golden tab (22 rows), nests and fills, your own colors, contrast tones. Details in `AGENTS.md`. Torus is live on the hub (19 Dec 2026).
 - Versions: viewer js `?v=6`, css `?v=7`, page js `?v=20`, css `?v=11`, data `?v=7`.
 
 ## This session (audit)
