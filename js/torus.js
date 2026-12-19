@@ -173,20 +173,25 @@ function build(light) {   // light: only the shape changed (slider drag, morph):
 
 // measuring bars under the torus: outer width W, tube T, hole H, and the height h at the side
 let markTags = [];
+const marksNarrow = matchMedia('(max-width: 699px)');
 function buildMarks() {
   const C = COL(), k = S.k, f = facts(k), g = goldOf(k), vals = g ? g.values : {}, grp = new THREE.Group(); grp.name = 'marks';
+  // On a narrow screen the model is small, so the full tags would overlap: each bar gets only its letter, just left of its left end (the full text is its title; the values are in the Numbers tab)
+  const narrow = marksNarrow.matches, gap = narrow ? 0.65 : 0.5;
   const bar = (x0, x1, y, color, label, key) => {
     grp.add(tubeAlong([[x0, y, 0], [(x0 + x1) / 2, y, 0], [x1, y, 0]], 0.022, color, false, false, 8));
     [x0, x1].forEach((x) => grp.add(tubeAlong([[x, y - 0.09, 0], [x, y, 0], [x, y + 0.09, 0]], 0.016, color, false, false, 4)));
-    const t = tag(label + ' = ' + (vals[key] && vals[key] !== fx(f[key]) ? vals[key] + ' ≈ ' : '') + fx(f[key]), [(x0 + x1) / 2, y - 0.2, 0], 'tagMark'); t.element.style.setProperty('--c', color); grp.add(t);
+    const full = label + ' = ' + (vals[key] && vals[key] !== fx(f[key]) ? vals[key] + ' ≈ ' : '') + fx(f[key]);
+    const t = narrow ? tag(label, [x0 - 0.12, y, 0], 'tagMark tagEnd') : tag(full, [(x0 + x1) / 2, y - 0.2, 0], 'tagMark');
+    t.element.style.setProperty('--c', color); t.element.title = full; grp.add(t);
   };
   bar(-(k + 1), k + 1, -1.35, C.W, 'W', 'W');
-  bar(k - 1, k + 1, k > 1 + 1e-9 ? -2.3 : -1.85, C.T, 'T', 'T');
-  if (k > 1 + 1e-9) bar(-(k - 1), k - 1, -1.85, C.H, 'H', 'H');
+  bar(k - 1, k + 1, k > 1 + 1e-9 ? -1.35 - 2 * gap : -1.35 - gap, C.T, 'T', 'T');
+  if (k > 1 + 1e-9) bar(-(k - 1), k - 1, -1.35 - gap, C.H, 'H', 'H');
   if (g && g.ratios.some((r) => r.a === 'h' || r.b === 'h')) {
     const x = k + 1.35; grp.add(tubeAlong([[x, -1, 0], [x, 0, 0], [x, 1, 0]], 0.022, C.h, false, false, 8));
     [-1, 1].forEach((y) => grp.add(tubeAlong([[x - 0.09, y, 0], [x, y, 0], [x + 0.09, y, 0]], 0.016, C.h, false, false, 4)));
-    const t = tag('h = ' + fx(f.h), [x + 0.25, 0, 0], 'tagMark'); t.element.style.setProperty('--c', C.h); grp.add(t);
+    const t = tag(narrow ? 'h' : 'h = ' + fx(f.h), [x + (narrow ? 0.2 : 0.25), 0, 0], 'tagMark'); t.element.title = 'h = ' + fx(f.h); t.element.style.setProperty('--c', C.h); grp.add(t);
   }
   O.add(grp);
 }
@@ -351,7 +356,8 @@ function bindSlider(root) {
   root.querySelectorAll('.ticks button').forEach((b) => b.onclick = () => { setK(exv(b.dataset.k)); setHashFromState(); });
   root.querySelectorAll('.kty').forEach((el) => el.onchange = () => {   // any R : r from 0.1 to 20, as a number or exact text (Φ, √5, 2Φ …)
     const hint = $('#' + el.id.slice(0, -1) + 'H'); let v = NaN;
-    try { v = exv(el.value); } catch (e) { /* not exact text */ }
+    try { v = exv(el.value.replace(/(\d),(\d)/g, '$1.$2')); }   // a decimal comma (1,5) reads as 1.5
+    catch (e) { /* not exact text */ }
     if (!(v >= 0.1 && v <= 20)) { hint.textContent = 'Try a number from 0.1 to 20, or Φ, √5, 2Φ.'; return; }
     hint.textContent = ''; setK(v); setHashFromState();
   });
@@ -447,6 +453,17 @@ let playT = 0;
 function togglePlay() { S.playing ? stopPlay() : (S.playing = true, schedule(), renderTour()); }
 function schedule() { clearTimeout(playT); if (S.playing) playT = setTimeout(() => { if (S.i >= D.steps.length - 1) { stopPlay(); return; } go(S.i + 1); schedule(); }, 9000); }
 function stopPlay() { S.playing = false; clearTimeout(playT); if ($('#play')) renderTour(); }
+// Reset (title card and its closed bar): back to the default golden torus, R : r = Φ, as the page opens. The torus color and spin direction are kept (they have their own controls).
+function resetAll() {
+  stopPlay();
+  Object.assign(S, { knot: knotFromId('5-8'), knotIO: false, knotCount: false, flow: 'both', vill: 'pair', dual: null, dualDir: 'in', seedN: 6, golden: null, rollPhase: 0 });
+  setStyle('glass'); V.setSpinSpeed(1.2); V.setSpin(!V.reduced);
+  $$('#views button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === 'free')));
+  go(-1); opening(); setHash('');
+  const t = TABS.find((k) => $('#tab-' + k).getAttribute('aria-selected') === 'true');
+  if (t === 'golden') renderGolden(); if (t === 'knots') renderKnots(); if (t === 'numbers') renderNumbers(); if (t === 'sources') renderSources();
+  toast('Back to the golden torus, R : r = Φ');
+}
 function opening() { S.i = -1; apply({ k: 'Φ', show: ['surface', 'grid', 'gen', 'axis'], sweep: true }); build(); renderTour(); renderExplore(); syncShape(); }
 
 // Explore pane
@@ -615,7 +632,7 @@ const TABS = ['explore', 'golden', 'knots', 'numbers', 'sources'];
 // ---------- hash: #step-n, #golden-<id>, #knot-<p>-<q>[m], #knot-golden, #dual-<id>, #explore, #golden, #knots, #numbers, #sources ----------
 let hashBusy = false;
 function setHash(h) { hashBusy = true; try { history.replaceState(null, '', h ? '#' + h : location.pathname + location.search); } catch (e) {} setTimeout(() => hashBusy = false, 0); }
-function setHashFromState() { const g = goldOf(S.k); if (g && S.show.has('marks')) setHash('golden-' + g.id); }
+function setHashFromState() { const g = goldOf(S.k); if (g && S.show.has('marks')) setHash('golden-' + g.id); else if (/^#golden-/.test(location.hash)) setHash(''); }   // off a golden torus, the old #golden- link no longer fits
 function fromHash() {
   let h = location.hash.slice(1); try { h = decodeURIComponent(h); } catch (e) { /* a stray % in the link: read it as typed */ } let m;
   const stepWith = (key) => Math.max(0, D.steps.findIndex((s) => s.set[key]));   // the tour step that shows knots (set.knot) or dual tori (set.dual)
@@ -636,13 +653,15 @@ function views(v) {
   else V.fitTo(fitR(), false, v === 'fit' ? null : [0.5, 0.45, 0.8]);
 }
 async function main() {
-  try { const r = await fetch(new URL('../data/torus.json?v=5', import.meta.url)); if (!r.ok) throw new Error(r.status); D = await r.json(); }
+  try { const r = await fetch(new URL('../data/torus.json?v=6', import.meta.url)); if (!r.ok) throw new Error(r.status); D = await r.json(); }
   catch (e) { console.error('Torus data not loaded:', e); $('#dataNote').hidden = false; $('#dataRetry').onclick = () => location.reload(); loaded('__toReady'); return; }
   ({ setSheet, setTab } = bindShell(V, { tabs: TABS, fitR, onTab: (t) => { if (t === 'golden') renderGolden(); if (t === 'knots') { if (!S.show.has('knot') || S.dual) { S.show.add('surface'); S.show.add('knot'); S.dual = null; refresh(); } renderKnots(); } if (t === 'numbers') renderNumbers(); if (t === 'sources') renderSources(); } }));
   const dl = document.createElement('datalist'); dl.id = 'kmarks'; dl.innerHTML = D.marks.map((m) => '<option value="' + exv(m.k) + '">').join(''); document.body.appendChild(dl);
   $$('#views button').forEach((b) => b.onclick = () => views(b.dataset.v));
   $('#cutSel').onchange = (e) => setCut(e.target.value);
   $('#style').onchange = (e) => setStyle(e.target.value);
+  $$('.resetTo').forEach((b) => b.onclick = resetAll);
+  marksNarrow.addEventListener('change', () => { if (S.show.has('marks')) build(); });
   const mq = matchMedia('(prefers-color-scheme: dark)'); const recolor = () => build(); mq.addEventListener('change', recolor);
   new MutationObserver(recolor).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   addEventListener('hashchange', () => { if (!hashBusy) fromHash(); });
