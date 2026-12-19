@@ -201,6 +201,23 @@ for (const path of paths) {
         await p.click('#titleShow');
         if (wasOpen) { await p.click('#sheetBtn'); await p.waitForTimeout(450); }
       });
+      // Make it: every printed part is a closed, outward-facing solid, the STL downloads, and the screenshot shows the model
+      await step('torus make it', async () => {
+        const must = (ok, m) => { if (!ok) throw new Error(m); };
+        const parts = () => p.evaluate(() => window.__to.printParts().map(([n, t]) => n + ':' + (window.__to.signedVol(t) > 0)).join());
+        await p.evaluate(() => { const t = window.__to; t.go(-1); t.setK(0.618); });
+        must((await parts()) === 'torus:true', `spindle: ${await parts()}`);
+        await p.evaluate(() => { const t = window.__to; t.setK(1.618); t.setCustomKnot(2, 2, false); });
+        must((await parts()) === 'torus:true,ring 1:true,ring 2:true', `Hopf link on the torus: ${await parts()}`);
+        await p.evaluate(() => window.__to.go(-1));
+        if (await p.$eval('#sheet', (e) => e.classList.contains('off'))) await p.click('#sheetBtn');
+        await p.click('#tab-make');
+        must(/Prints: torus/.test(await p.$eval('#printStats', (e) => e.textContent)), 'the Make it tab shows no print stats');
+        const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#dlStl')]);
+        must(/^torus-.*\.stl$/.test(dl.suggestedFilename()), `STL name ${dl.suggestedFilename()}`);
+        const lit = await p.evaluate(() => { const c = window.__to.snapshot(), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - d[0]) + Math.abs(d[i + 1] - d[1]) + Math.abs(d[i + 2] - d[2]) > 30) n++; return n; });
+        must(lit > 1000, `the screenshot is blank (${lit} pixels off the ground)`);
+      });
       // odd links: an unknown dual id or a stray % in the hash once left the page on its loader (S8); every one must open the opening, and no page error may follow
       await step('odd links', async () => {
         for (const h of ['#dual-nope', '#%', '#%E0%A4%A', '#golden-nope', '#knot-0-5', '#knot-35-3', '#step-0', '#step-999', '#nonsense']) {

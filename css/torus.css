@@ -32,3 +32,4 @@
 #title .hrow .resetTo{min-height:34px;padding:0 12px;font-size:14px}
 @media (pointer:coarse){#title .hrow .resetTo{min-height:40px}}
 .tag.tagEnd{translate:-50% 0;padding:2px 7px}
+.snapBox{border:1px solid var(--line);border-radius:12px;padding:10px;margin:0 0 12px;background:light-dark(#fff,#1c1d28)}

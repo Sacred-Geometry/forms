@@ -13,7 +13,7 @@ const fx = (v, d = 3) => (Math.abs(v) < 1e-12 ? 0 : v).toFixed(d).replace(/\.?0+
 
 // ---------- state ----------
 const S = { k: PHI, cut: 'none', show: new Set(['surface', 'grid']), knot: knotFromId('5-8'), knotIO: false, knotCount: false, flow: 'both', vill: 'pair', dual: null, dualDir: 'in', seedN: 6,
-  style: 'glass', i: -1, playing: false, golden: null, sweep: 1, morph: null, rollPhase: 0, color: '#c9a24a' };
+  style: 'glass', i: -1, playing: false, golden: null, sweep: 1, morph: null, rollPhase: 0, color: '#c9a24a', pSize: 89, pDia: 2 };
 try { const c = normHex(localStorage.getItem('forms.torus.color')); if (c) S.color = c; } catch (e) {}
 let D = null;
 
@@ -167,7 +167,7 @@ function build(light) {   // light: only the shape changed (slider drag, morph):
   if (S.show.has('vortex')) buildVortex();
   if (S.show.has('seed')) buildSeed();
   if (S.show.has('ve')) buildVE();
-  if (!light) buildFlows();
+  if (!light) { buildFlows(); updatePrintStats(); }   // the Make it tab's numbers follow what is shown
   invalidate();
 }
 
@@ -461,7 +461,7 @@ function resetAll() {
   $$('#views button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === 'free')));
   go(-1); opening(); setHash('');
   const t = TABS.find((k) => $('#tab-' + k).getAttribute('aria-selected') === 'true');
-  if (t === 'golden') renderGolden(); if (t === 'knots') renderKnots(); if (t === 'numbers') renderNumbers(); if (t === 'sources') renderSources();
+  if (t === 'golden') renderGolden(); if (t === 'knots') renderKnots(); if (t === 'numbers') renderNumbers(); if (t === 'sources') renderSources(); if (t === 'make') renderMake();
   toast('Back to the golden torus, R : r = Φ');
 }
 function opening() { S.i = -1; apply({ k: 'Φ', show: ['surface', 'grid', 'gen', 'axis'], sweep: true }); build(); renderTour(); renderExplore(); syncShape(); }
@@ -628,7 +628,130 @@ function renderSources() {
   bindChips($('#pane-sources'));
 }
 
-const TABS = ['explore', 'golden', 'knots', 'numbers', 'sources'];
+// ---------- Make it tab: an STL of what is shown, and a screenshot (the Platonic Solids page's dlBlob, saveMsg, snapshot) ----------
+// The STL is in millimeters, z up, standing on the bed. The surface is printed as a closed solid: a ring torus as it is; a horn or spindle torus as its outer
+// surface (the apple), since the inner lemon is hidden inside it. A knot is a tube sunk partly into the surface, or a free-standing tube when the surface is off.
+const LATHE_N = 144, PROF_N = 72;
+function trisOf(geo, f = (x, y, z) => [x, y, z]) {   // a BufferGeometry as a flat list of triangles (9 numbers each), each point mapped by f
+  const P = geo.attributes.position, I = geo.index, n = I ? I.count : (geo.drawRange.count !== Infinity ? Math.min(geo.drawRange.count, P.count) : P.count), out = [];
+  for (let i = 0; i < n; i++) { const j = I ? I.getX(i) : i; out.push(...f(P.getX(j), P.getY(j), P.getZ(j))); }
+  return out;
+}
+function signedVol(t) { let v = 0; for (let i = 0; i < t.length; i += 9) v += t[i] * (t[i + 4] * t[i + 8] - t[i + 5] * t[i + 7]) - t[i + 1] * (t[i + 3] * t[i + 8] - t[i + 5] * t[i + 6]) + t[i + 2] * (t[i + 3] * t[i + 7] - t[i + 4] * t[i + 6]); return v / 6; }
+function outward(t) { if (signedVol(t) < 0) for (let i = 0; i < t.length; i += 9) for (let j = 0; j < 3; j++) { const a = t[i + 3 + j]; t[i + 3 + j] = t[i + 6 + j]; t[i + 6 + j] = a; } return t; }
+function shellTris(k, y0) {   // the solid's surface for R : r = k (r = 1), its center at height y0
+  let prof;
+  if (k > 1 + 1e-9) prof = Array.from({ length: PROF_N + 1 }, (_, i) => { const v = -Math.PI / 2 + i / PROF_N * TAU; return new THREE.Vector2(k + Math.cos(v), Math.sin(v)); });
+  else { const v0 = Math.acos(-k), hh = Math.sqrt(Math.max(0, 1 - k * k));   // the outer arc, from the bottom point on the axis round to the top one
+    prof = Array.from({ length: PROF_N + 1 }, (_, i) => { const v = -v0 + i / PROF_N * 2 * v0; return new THREE.Vector2(Math.max(0, k + Math.cos(v)), Math.sin(v)); });
+    prof[0].set(0, -hh); prof[PROF_N].set(0, hh); }
+  const g = new THREE.LatheGeometry(prof, LATHE_N), t = outward(trisOf(g, (x, y, z) => [x, y + y0, z])); g.dispose(); return t;
+}
+function tubeTris(pts, rad, closed) {   // a tube round a line on the torus, with flat ends when it is open
+  const curve = new THREE.CatmullRomCurve3(pts.map((q) => new THREE.Vector3(...q)), closed, 'centripetal');
+  const g = new THREE.TubeGeometry(curve, Math.max(96, Math.min(pts.length * 2, 6000)), rad, 12, closed), t = trisOf(g);
+  if (!closed) for (const end of [0, 1]) {   // fan caps from the end ring's own points
+    const P = g.attributes.position, ring = 13, base = end ? P.count - ring : 0, c = curve.getPointAt(end);
+    for (let i = 0; i < ring - 1; i++) { const a = base + i, b = base + i + 1, A = [P.getX(a), P.getY(a), P.getZ(a)], B = [P.getX(b), P.getY(b), P.getZ(b)];
+      t.push(...(end ? [c.x, c.y, c.z, ...B, ...A] : [c.x, c.y, c.z, ...A, ...B])); }
+  }
+  g.dispose(); return outward(t);
+}
+function printParts() {   // [name, triangles in model units (r = 1, y up)] for what is showing
+  const parts = [], k = S.k, dual = S.dual, onSurf = S.show.has('surface') && S.style !== 'lines';
+  if (onSurf && dual !== 'double') {
+    parts.push(['torus', shellTris(k, dual === 'horn' ? 1 : 0)]);
+    if (dual === 'horn') parts.push(['lower torus', shellTris(k, -1)]);   // the nested inner torus lies inside the outer one, so it is left out
+  }
+  if (onSurf && dual === 'double') { buildDouble(k); const L = mc.scale.x; parts.push(['double torus', outward(trisOf(mc.geometry, (x, y, z) => [x * L, y * L, z * L]))]); }
+  if (S.show.has('knot') && !dual) {
+    const K = S.knot, rad = Math.max(onSurf ? 0.07 : 0.1, S.pDia / 2 / printScale()), lift = onSurf ? rad * 0.35 : 0;
+    if (K.golden) { const turns = 21, n = Math.round(140 * turns * PHI); parts.push(['golden winding', tubeTris(Array.from({ length: n }, (_, i) => { const t = i / n * TAU * turns; return onTorus(k, 1, t, PHI * t, lift); }), rad, false)]); }
+    else { const g = gcd(K.p, K.q), n = knotSteps(K.p, K.q); for (let c = 0; c < g; c++) parts.push([g > 1 ? 'ring ' + (c + 1) : 'knot', tubeTris(knotPath(k, K.p, K.q, c, K.rev, n, lift), rad, true)]); }
+  }
+  return parts;
+}
+function modelBox() {   // the extent of what is printed, in model units, before the knot's own thickness
+  const k = S.k, d = S.dual, onSurf = S.show.has('surface') && S.style !== 'lines', w = 2 * (k + 1);
+  if (onSurf && d === 'double') return Math.max(4 * k + 2, 2);
+  if (onSurf && d === 'horn') return Math.max(w, 4);
+  return Math.max(w, 2);
+}
+const printScale = () => S.pSize / modelBox();   // millimeters per model unit (r = 1)
+function printMesh() {   // triangles in millimeters, z up, standing on the bed
+  const parts = printParts(); if (!parts.length) return null;
+  const sc = printScale(), all = []; let mnY = Infinity;
+  for (const [, t] of parts) for (let i = 1; i < t.length; i += 3) mnY = Math.min(mnY, t[i]);
+  for (const [, t] of parts) for (let i = 0; i < t.length; i += 3) all.push(t[i] * sc, -t[i + 2] * sc, (t[i + 1] - mnY) * sc);
+  return { tris: all, n: all.length / 9, names: parts.map((x) => x[0]), scale: sc, mb: (84 + 50 * all.length / 9) / 1048576 };
+}
+function stlBinary(m) {
+  const n = m.n, buf = new ArrayBuffer(84 + 50 * n), dv = new DataView(buf), t = m.tris;
+  new Uint8Array(buf, 0, 80).set(new TextEncoder().encode('Torus, golden section. Units: mm'));
+  dv.setUint32(80, n, true);
+  for (let i = 0; i < n; i++) {
+    const o = 84 + 50 * i, j = 9 * i, ux = t[j + 3] - t[j], uy = t[j + 4] - t[j + 1], uz = t[j + 5] - t[j + 2], vx = t[j + 6] - t[j], vy = t[j + 7] - t[j + 1], vz = t[j + 8] - t[j + 2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const L = Math.hypot(nx, ny, nz) || 1;
+    [nx / L, ny / L, nz / L, t[j], t[j + 1], t[j + 2], t[j + 3], t[j + 4], t[j + 5], t[j + 6], t[j + 7], t[j + 8]].forEach((x, q) => dv.setFloat32(o + 4 * q, x, true));
+  }
+  return buf;
+}
+function stlAscii(m) {
+  const t = m.tris, f = (a) => a.map((x) => x.toFixed(4)).join(' '), lines = ['solid torus'];
+  for (let i = 0; i < m.n; i++) { const j = 9 * i; lines.push(' facet normal 0 0 0', '  outer loop', '   vertex ' + f(t.slice(j, j + 3)), '   vertex ' + f(t.slice(j + 3, j + 6)), '   vertex ' + f(t.slice(j + 6, j + 9)), '  endloop', ' endfacet'); }
+  lines.push('endsolid torus'); return lines.join('\n');
+}
+let DL = null;   // the host's save service where there is one (the artifact viewer); resolved in the background
+try { if (typeof claude !== 'undefined' && claude.use) claude.use('downloads').then((d) => { DL = d || null; }, () => {}); } catch (e) {}
+function dlBlob(blob, name) {   // resolves to 'saved', 'declined' or 'failed'
+  if (DL) return DL.save({ filename: name, data: blob }).then(() => 'saved', (e) => (e && e.code === 'declined' ? 'declined' : 'failed'));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  return Promise.resolve('saved');
+}
+const saveMsg = (r, ok) => r === 'saved' ? ok : r === 'declined' ? 'Not saved.' : 'Could not save here. Try Copy STL text, or open the page in a browser.';
+const fileStem = () => 'torus-' + (S.dual ? 'dual-' + S.dual : (goldOf(S.k) ? 'golden-' + goldOf(S.k).id : 'k' + fx(S.k, 3).replace('.', '_'))) + (S.show.has('knot') && !S.dual ? '-knot-' + knotKey(S.knot) : '');
+function snapshot() {   // the canvas as drawn now, without the view offset the panels cause, on a flat page-colored ground
+  camera.clearViewOffset(); camera.updateProjectionMatrix(); renderer.render(scene, camera);
+  const w = renderer.domElement.width, h = renderer.domElement.height, c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); g.fillStyle = isDark() ? '#12131a' : '#f4efe4'; g.fillRect(0, 0, w, h); g.drawImage(renderer.domElement, 0, 0);
+  invalidate(); return c;
+}
+function updatePrintStats() {
+  const el = $('#printStats'); if (!el || $('#pane-make').hidden) return;
+  const parts = printParts();
+  if (!parts.length) { el.innerHTML = '<li style="--c:#c43c2a">Nothing to print is showing. Switch the surface or a torus knot on under Explore.</li>'; return; }
+  const n = parts.reduce((a, [, t]) => a + t.length / 9, 0), sc = printScale(), k = S.k, onSurf = parts.some(([nm]) => /torus/.test(nm));
+  const lis = ['<li>Prints: ' + esc(parts.map((x) => x[0]).join(', ')) + '</li>', '<li>Scale: r = 1 is ' + fx(sc, 2) + ' mm, so the tube is ' + fx(2 * sc, 1) + ' mm wide · about ' + n.toLocaleString() + ' triangles, ' + fx((84 + 50 * n) / 1048576, 1) + ' MB</li>'];
+  const warn = [];
+  if (onSurf && Math.abs(k - 1) < 1e-9) warn.push('A horn torus closes to a point at the center, which prints as a thin pinch.');
+  else if (onSurf && k < 1) warn.push('A spindle torus overlaps itself; the print is its outer surface, with the inner lemon inside it.');
+  if (onSurf && k > 1 && 2 * (k - 1) * sc < 3) warn.push('The hole is under 3 mm across; it may close up in print.');
+  if (S.show.has('knot') && !S.dual && S.pDia < 1) warn.push('A knot thinner than about 1 mm often fails to print; that depends on the material and the printer.');
+  if (S.pSize > 200) warn.push('Longer than the build volume of many desktop printers, which is often around 200 mm. Check yours.');
+  el.innerHTML = lis.join('') + warn.map((x) => '<li style="--c:#c43c2a">' + esc(x) + '</li>').join('');
+}
+function renderMake() {
+  const pane = $('#pane-make');
+  pane.innerHTML = '<h2>Print or capture what is on screen</h2><p>The STL is the torus as it is shown now: the surface as a closed solid, and a torus knot as a tube set into it (or on its own when the surface is off). Lines, flows, bars and labels are left out, and the cut-away is not cut. Sizes are in millimeters.</p>'
+    + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label class="field"><span>Longest side (mm)</span><input id="pSize" type="number" min="10" max="400" step="1" value="' + S.pSize + '"></label><label class="field"><span>Knot thickness (mm)</span><input id="pDia" type="number" min="0.2" max="10" step="0.1" value="' + S.pDia + '"></label></div>'
+    + '<ul class="readout" id="printStats"></ul>'
+    + '<div class="btnrow"><button id="dlStl">Download STL</button><button id="cpStl" title="For when a download is blocked">Copy STL text</button><button id="snap">Screenshot</button></div><div id="snapOut"></div>'
+    + '<p class="fine">Printers have limits: about 1 mm is a common minimum for a thin part, and it depends on the material and process. The model also has to fit the build volume, often around 200 mm on a side for desktop printers. Where a knot crosses itself or meets the surface, the slicer normally merges the parts. Labels are not in the screenshot.</p>'
+    + '<p class="foot">By Giacomo Aureo</p>';
+  $('#pSize').onchange = (e) => { const v = parseFloat(e.target.value); if (v > 0) S.pSize = v; updatePrintStats(); };
+  $('#pDia').onchange = (e) => { const v = parseFloat(e.target.value); if (v > 0) S.pDia = v; updatePrintStats(); };
+  $('#dlStl').onclick = () => { const m = printMesh(); if (!m) return toast('Nothing to print is showing.'); dlBlob(new Blob([stlBinary(m)], { type: 'model/stl' }), fileStem() + '.stl').then((r) => toast(saveMsg(r, 'STL saved: ' + m.n.toLocaleString() + ' triangles, ' + fx(m.mb, 1) + ' MB.'))); };
+  $('#cpStl').onclick = () => { const m = printMesh(); if (!m) return toast('Nothing to print is showing.'); try { navigator.clipboard.writeText(stlAscii(m)).then(() => toast('STL text copied. Paste it into a file ending in .stl.'), () => toast('Copy was blocked here.')); } catch (e) { toast('Copy was blocked here.'); } };
+  $('#snap').onclick = () => {
+    const c = snapshot(), url = c.toDataURL('image/png');
+    $('#snapOut').innerHTML = '<div class="snapBox"><img alt="Screenshot of the torus as shown" src="' + url + '" style="display:block;width:100%;height:auto;border-radius:8px"><div class="btnrow" style="margin:8px 0 0"><button id="dlPng">Download PNG</button><button id="cpPng">Copy image</button></div></div>';
+    $('#dlPng').onclick = () => c.toBlob((b) => dlBlob(b, fileStem() + '.png').then((r) => toast(saveMsg(r, 'Screenshot saved.'))));
+    $('#cpPng').onclick = () => c.toBlob((b) => { try { navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]).then(() => toast('Image copied.'), () => toast('Copy was blocked here.')); } catch (e) { toast('Copy was blocked here.'); } });
+  };
+  updatePrintStats();
+}
+
+const TABS = ['explore', 'golden', 'knots', 'numbers', 'sources', 'make'];
 // ---------- hash: #step-n, #golden-<id>, #knot-<p>-<q>[m], #knot-golden, #dual-<id>, #explore, #golden, #knots, #numbers, #sources ----------
 let hashBusy = false;
 function setHash(h) { hashBusy = true; try { history.replaceState(null, '', h ? '#' + h : location.pathname + location.search); } catch (e) {} setTimeout(() => hashBusy = false, 0); }
@@ -655,7 +778,7 @@ function views(v) {
 async function main() {
   try { const r = await fetch(new URL('../data/torus.json?v=6', import.meta.url)); if (!r.ok) throw new Error(r.status); D = await r.json(); }
   catch (e) { console.error('Torus data not loaded:', e); $('#dataNote').hidden = false; $('#dataRetry').onclick = () => location.reload(); loaded('__toReady'); return; }
-  ({ setSheet, setTab } = bindShell(V, { tabs: TABS, fitR, onTab: (t) => { if (t === 'golden') renderGolden(); if (t === 'knots') { if (!S.show.has('knot') || S.dual) { S.show.add('surface'); S.show.add('knot'); S.dual = null; refresh(); } renderKnots(); } if (t === 'numbers') renderNumbers(); if (t === 'sources') renderSources(); } }));
+  ({ setSheet, setTab } = bindShell(V, { tabs: TABS, fitR, onTab: (t) => { if (t === 'golden') renderGolden(); if (t === 'knots') { if (!S.show.has('knot') || S.dual) { S.show.add('surface'); S.show.add('knot'); S.dual = null; refresh(); } renderKnots(); } if (t === 'numbers') renderNumbers(); if (t === 'sources') renderSources(); if (t === 'make') renderMake(); } }));
   const dl = document.createElement('datalist'); dl.id = 'kmarks'; dl.innerHTML = D.marks.map((m) => '<option value="' + exv(m.k) + '">').join(''); document.body.appendChild(dl);
   $$('#views button').forEach((b) => b.onclick = () => views(b.dataset.v));
   $('#cutSel').onchange = (e) => setCut(e.target.value);
@@ -670,4 +793,4 @@ async function main() {
   V.fitTo(fitR(), true); V.start(); loaded('__toReady');
 }
 main();
-window.__to = { S, exv, facts, go, selectGolden, selectKnot, setCustomKnot, knotInfo, setK, build, O, G, get mc() { return mc; }, get D() { return D; } };
+window.__to = { S, exv, printParts, printMesh, stlBinary, signedVol, fileStem, snapshot, facts, go, selectGolden, selectKnot, setCustomKnot, knotInfo, setK, build, O, G, get mc() { return mc; }, get D() { return D; } };
