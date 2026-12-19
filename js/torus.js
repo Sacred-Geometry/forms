@@ -123,7 +123,7 @@ function build(light) {   // light: only the shape changed (slider drag, morph):
   surf2.visible = (dual === 'nested' || dual === 'horn') && S.style !== 'lines';
   if (surf2.visible) { shapeTorus(surf2.geometry, mainK, dual === 'nested' ? phi : 1); surf2.position.y = dual === 'horn' ? -1 : 0; surf2.material.color.set(dual === 'nested' ? C.inner : C.lower);
     Object.assign(surf2.material, { transparent: dual === 'horn' && S.style === 'glass', opacity: dual === 'horn' && S.style === 'glass' ? 0.42 : 1, depthWrite: !(dual === 'horn' && S.style === 'glass') }); surf2.material.needsUpdate = true; }
-  if (mc) mc.visible = dual === 'double';
+  if (mc) mc.visible = dual === 'double' && S.show.has('surface') && S.style !== 'lines';
   if (mc) mc.material.color.set(S.color);
   if (dual === 'double') buildDouble(k);
   // grid
@@ -168,7 +168,29 @@ function build(light) {   // light: only the shape changed (slider drag, morph):
   if (S.show.has('seed')) buildSeed();
   if (S.show.has('ve')) buildVE();
   if (!light) { buildFlows(); updatePrintStats(); }   // the Make it tab's numbers follow what is shown
+  syncDualUi();
   invalidate();
+}
+
+// switches a dual view does not draw: greyed (the tick is kept for the single torus) with a note saying why
+function dualOff(key) {
+  const d = S.dual; if (!d) return '';
+  if (key === 'marks' || key === 'vill' || key === 'knot') return 'single';
+  if (key === 'flow') return d === 'double' ? 'single' : 'own';
+  if ((key === 'gen' || key === 'cut') && d === 'double') return 'double';
+  return '';
+}
+const OFF_NAME = { gen: 'the sweeping circle', marks: 'the width bars', vill: 'Villarceau circles', knot: 'the torus knot', flow: 'the flow switch', cut: 'the cut-away' };
+function dualOffNote() {
+  if (!S.dual) return '';
+  const off = [...SHOW.map(([k]) => k), 'cut'].filter(dualOff).map((k) => OFF_NAME[k]), list = off.slice(0, -1).join(', ') + ' and ' + off[off.length - 1];
+  return 'Greyed here: ' + list + ' are drawn on the single torus only' + (S.dual === 'double' ? '.' : '; this pair keeps its own flow.') + ' Pick the lit dual again under Dual tori to go back.';
+}
+function syncDualUi() {
+  $$('#exploreBody [data-show]').forEach((c) => { const off = !!dualOff(c.dataset.show); c.disabled = off; c.closest('.tog').classList.toggle('off', off); c.closest('.tog').title = off ? 'Not drawn on this dual view' : ''; });
+  const cutOff = !!dualOff('cut');
+  ['#cutSel', '#cutSel2'].forEach((q) => { const el = $(q); if (el) { el.disabled = cutOff; el.title = cutOff ? 'No cut on the double torus' : ''; } });
+  const n = $('#dualOffNote'); if (n) { n.textContent = dualOffNote(); n.hidden = !S.dual; }
 }
 
 // measuring bars under the torus: outer width W, tube T, hole H, and the height h at the side
@@ -481,6 +503,7 @@ function renderExplore() {
       + '<p class="fine">Drag, or pick a mark. The slider snaps to the marked proportions. Every length is in units of r = 1.</p></div></details>'
     + '<details class="sec" open><summary>Show <span>' + S.show.size + ' on</span></summary><div class="secBody">'
       + SHOW.map(([k, l]) => '<label class="tog"><input type="checkbox" data-show="' + k + '"' + (S.show.has(k) ? ' checked' : '') + '> ' + esc(l) + '</label>').join('')
+      + '<p class="fine dualOff" id="dualOffNote" hidden></p>'
       + '<div class="field"><span>Cut away</span><select id="cutSel2"><option value="none">Nothing</option><option value="quarter">A quarter</option><option value="half">The front half</option></select></div></div></details>'
     + '<details class="sec"' + (S.show.has('vill') ? ' open' : '') + '><summary>Villarceau circles</summary><div class="secBody">' + villChips() + '<p class="fine">' + esc(villNote()) + '</p></div></details>'
     + '<details class="sec"' + (S.show.has('knot') ? ' open' : '') + '><summary>Torus knots <span>' + esc(knotLabel(S.knot)) + '</span></summary><div class="secBody">' + knotChips('fib') + '<p class="fine">' + esc(D.knotText) + '</p><p class="fine knotNote">' + esc(knotNote()) + '</p><p class="fine"><button type="button" data-open="knots">More knots, and your own p and q ›</button></p></div></details>'
@@ -499,7 +522,7 @@ function renderExplore() {
   $('#colorReset').onclick = () => { S.color = '#c9a24a'; cf.set(S.color); surf.material.color.set(S.color); if (mc) mc.material.color.set(S.color); try { localStorage.removeItem('forms.torus.color'); } catch (e) {} invalidate(); };
   p.querySelectorAll('select.spinDir').forEach((el) => { el.value = V.spinDir(); el.onchange = () => { V.setSpinDir(el.value); if (!controls.autoRotate) V.setSpin(true); }; });
   $('#spinSpeed').onchange = (e) => V.setSpinSpeed(e.target.value);
-  bindChips(p);
+  bindChips(p); syncDualUi();
 }
 function setCut(c) { S.cut = c; $('#cutSel').value = c; const c2 = $('#cutSel2'); if (c2) c2.value = c; applyCut(); build(); }
 function setStyle(s) { S.style = s; $('#style').value = s; const s2 = $('#style2'); if (s2) s2.value = s; build(); }
