@@ -26,6 +26,7 @@ h1,h2,h3{font-family:var(--serif);font-weight:600;margin:0;text-wrap:balance}
 #left>*{pointer-events:auto}#title,#tourBox{align-self:stretch}
 #title{position:relative;padding:16px 52px 14px 20px;flex:none}
 #title h1{font-size:clamp(26px,2.6vw,34px);line-height:1.05;margin:0 0 6px}
+#title h1 .mark{width:1.1em;height:1.1em;margin-right:.36em;vertical-align:-.2em}
 #title p{margin:0}
 .kick{font-size:13px;color:var(--muted)}
 .sub{font-size:15px;color:var(--muted)}.sub b{color:var(--ink);font-weight:600}

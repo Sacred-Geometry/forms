@@ -57,6 +57,7 @@ The 2D pages live in [Golden Section](https://github.com/Sacred-Geometry/golden-
 
 ## Ground rules
 
+- **Logo and tab icon (22 Dec 2026).** `favicon.svg`, `favicon.png` and `apple-touch-icon.png` are one drawing: on teal: an octahedron in a ring for the hub, an icosahedron for Platonic Solids, the golden torus for Torus. The page shows `favicon.svg` beside its name. All the Sacred Geometry logos are one family drawn by `tools/make-icons.py` in the golden-section repo (`python3 tools/make-icons.py forms ../forms`); change them there, not by hand. A new page adds its drawing there first.
 - No build step. Static files served from the root of `main`. three.js only from jsDelivr, pinned to `three@0.170.0`, through each page's import map (`tools/validate.mjs` checks the pin).
 - Content and exact values live in `data/*.json`; the page computes decimals from them. Document every data format in `CONTRIBUTING.md`.
 - Fast on a 375 px phone: instanced meshes, render only on change, pixel ratio at most 2.5. Every control works from the keyboard; dark mode reads well.
