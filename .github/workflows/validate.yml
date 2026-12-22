@@ -17,8 +17,10 @@ jobs:
           node-version: 22
       - run: node tools/validate.mjs
       - run: node tools/check-nets.mjs
+      - run: node tools/check-torus-draw.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: pip install sympy==1.14.0
       - run: python3 tools/check-solids.py
+      - run: python3 tools/check-torus.py

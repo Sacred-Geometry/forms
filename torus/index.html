@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Torus · ring, horn, spindle and golden tori</title>
+<meta name="description" content="The torus in 3D on one slider, from ring to horn to spindle, with a cut-away, golden proportions worked out exactly, Villarceau circles, torus knots from Fibonacci pairs or your own turns, flows over the surface and dual tori.">
+<link rel="canonical" href="https://sacred-geometry.github.io/forms/torus/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sacred Geometry">
+<meta property="og:title" content="Torus: ring, horn, spindle and golden tori">
+<meta property="og:description" content="The torus in 3D on one slider, from ring to horn to spindle, with a cut-away, golden proportions worked out exactly, Villarceau circles, torus knots from Fibonacci pairs or your own turns, flows over the surface and dual tori.">
+<meta property="og:url" content="https://sacred-geometry.github.io/forms/torus/">
+<meta property="og:image" content="https://sacred-geometry.github.io/forms/torus/og-image.png?v=3">
+<meta property="og:image:width" content="2400">
+<meta property="og:image:height" content="1260">
+<meta property="og:image:alt" content="A golden torus drawn in glass with a (5, 7) torus knot on it, blue where the line runs toward the hole and red where it runs away from it.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://sacred-geometry.github.io/forms/torus/og-image.png?v=3">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/viewer3d.css?v=7">
+<link rel="stylesheet" href="../css/torus.css?v=6">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" crossorigin>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js" crossorigin>
+<link rel="modulepreload" href="../js/viewer3d.js?v=6">
+<link rel="modulepreload" href="../js/color-picker.js?v=1">
+<link rel="modulepreload" href="../js/torus-math.js?v=1">
+</head>
+<body>
+<noscript><style>#noGL{display:grid!important}#loader{display:none}</style></noscript>
+<div id="noGL" hidden><div><h1>Torus</h1><p>This page draws tori in 3D. It needs JavaScript, WebGL and access to cdn.jsdelivr.net, and one of them is missing here.</p><img src="og-image.png?v=3" width="2400" height="1260" alt="A golden torus drawn in glass with a (5, 7) torus knot on it, blue where the line runs toward the hole and red where it runs away from it."><p>A torus is a circle of radius r turned round an axis at distance R from its center. With R : r = Φ its outer width, tube and hole run Φ³ : Φ : 1.</p><p><a href="../">More Forms pages</a> · <a href="https://sacred-geometry.github.io/golden-section/">Golden Section</a></p></div></div>
+<div id="view" aria-label="3D model of a torus; drag to turn, scroll or pinch to zoom"></div>
+<div id="labels"></div>
+
+<div id="left">
+  <header id="title" class="glass">
+    <button id="titleMin" class="x" aria-label="Close the title card">×</button>
+    <p class="kick"><a href="../" style="color:inherit">Forms</a> · 3D series of the <a href="https://sacred-geometry.github.io/golden-section/" style="color:inherit" target="_blank" rel="noopener">Golden Section</a> pages</p>
+    <div class="hrow"><h1>Torus</h1><button type="button" class="resetTo" title="Back to the default golden torus, R : r = Φ">↺ Reset</button></div>
+    <p class="sub">Ring, horn, spindle and golden tori · <b id="kLine">R : r = Φ</b></p>
+    <p class="sub start"><b>Start here:</b> drag to turn, scroll to zoom, use the tour below, or open Explore &amp; numbers for the slider and switches.</p>
+    <p class="sub" id="dataNote" hidden role="alert" style="color:#e0553f">The page's data (data/torus.json) could not be loaded, so the tour and the numbers are missing. <button type="button" id="dataRetry">Try again</button></p>
+  </header>
+  <div id="titleBar" class="glass" hidden><button type="button" id="titleShow">Open title</button><button type="button" class="resetTo" title="Back to the default golden torus, R : r = Φ">↺ Reset</button></div>
+  <div id="tourBox" class="glass">
+    <button id="tourMin" class="x" aria-label="Close the info card">×</button>
+    <section id="tour" aria-live="polite" aria-label="Tour"></section>
+  </div>
+  <div id="tourBar" class="glass" hidden><div class="barRow"><button type="button" id="tourShow">Open info</button></div></div>
+</div>
+
+<button id="sheetBtn" class="glass" aria-expanded="false" aria-controls="sheet">Explore &amp; numbers</button>
+<aside id="sheet" class="off" aria-label="Explore, golden tori, knots, numbers, sources, and print or capture">
+  <div class="shHead">
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tab-explore" aria-selected="true" aria-controls="pane-explore">Explore</button>
+      <button role="tab" id="tab-golden" aria-selected="false" aria-controls="pane-golden">Golden</button>
+      <button role="tab" id="tab-knots" aria-selected="false" aria-controls="pane-knots">Knots</button>
+      <button role="tab" id="tab-numbers" aria-selected="false" aria-controls="pane-numbers">Numbers</button>
+      <button role="tab" id="tab-sources" aria-selected="false" aria-controls="pane-sources">Sources</button>
+      <button role="tab" id="tab-make" aria-selected="false" aria-controls="pane-make">Make it</button>
+    </div>
+    <button id="sheetClose" aria-label="Close the sheet">×</button>
+  </div>
+  <section id="pane-explore" role="tabpanel" aria-labelledby="tab-explore"><div id="exploreBody"></div></section>
+  <section id="pane-golden" role="tabpanel" aria-labelledby="tab-golden" hidden></section>
+  <section id="pane-knots" role="tabpanel" aria-labelledby="tab-knots" hidden></section>
+  <section id="pane-numbers" role="tabpanel" aria-labelledby="tab-numbers" hidden></section>
+  <section id="pane-sources" role="tabpanel" aria-labelledby="tab-sources" hidden></section>
+  <section id="pane-make" role="tabpanel" aria-labelledby="tab-make" hidden></section>
+</aside>
+<nav id="dock" class="glass" aria-label="Viewer controls">
+  <div class="grp" id="views" role="group" aria-label="Views">
+    <button data-v="free" aria-pressed="true">Free</button>
+    <button data-v="top" aria-pressed="false" title="Look down the axis">Top</button>
+    <button data-v="side" aria-pressed="false" title="Look across the axis">Side</button>
+    <button data-v="fit" aria-pressed="false">Fit</button>
+  </div>
+  <div class="sep"></div>
+  <div class="grp">
+    <select id="style" aria-label="Style"><option value="glass">Glass</option><option value="solid">Solid</option><option value="lines">Lines</option></select>
+    <select id="cutSel" aria-label="Cut away"><option value="none">No cut</option><option value="quarter">Cut a quarter</option><option value="half">Cut half</option></select>
+    <button id="spin" aria-pressed="true">Spin</button>
+    <select id="spinDir" class="spinDir" aria-label="Spin direction, seen from above" title="Spin direction, seen from above"><option value="cw">↻</option><option value="ccw">↺</option></select>
+  </div>
+  <button id="dockMin" class="x" aria-label="Minimize the controls">×</button>
+</nav>
+<button id="dockShow" class="glass pill" hidden>Controls</button>
+
+<div id="toast" class="glass" role="status" hidden></div>
+<div id="loader"><div><h1>Torus</h1><div id="loadBar"><i></i></div><div id="loadMsg">Loading three.js…</div></div></div>
+
+<script>
+setTimeout(function(){ if(!window.__toReady){ var m=document.getElementById('loadMsg'); if(m) m.textContent='Still loading. The viewer needs WebGL and access to cdn.jsdelivr.net.'; } }, 15000);
+setTimeout(function(){ if(!window.__toReady){ var n=document.getElementById('noGL'); if(n) n.hidden=false; } }, 30000);
+</script>
+<script type="module" src="../js/torus.js?v=11"></script>
+</body>
+</html>

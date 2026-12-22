@@ -10,7 +10,10 @@ Public steps from the owner's Stage 2 ledger. One step is one session and one PR
 - [x] S17 Golden aspects in the other nests and fills: `tools/find-golden.py` (search) on `tools/nestmodels.py`; seven new aspects (five cubes, ten tetrahedra, dodecahedra and icosahedra fills, diameters of the nest and its cycle in), each opened in its nest and checked in SymPy; the short part of a cut in red dashes.
 - [x] S18 Contrast (I30): line colors darkened (light) or lightened (dark) to at least 4 : 1, dimmed layers thinner and grayer at 3.6 : 1 or more, instead of faint alpha.
 - [x] S13 Lighter first view (Layers, Sphere checker and Fill space start closed; a "Start here" line), a Terms block in Numbers, tap targets of at least 44 px on touch screens (tour step buttons, title links, Replay, hint buttons).
-- [~] S9 Ongoing: outside audit calls (NVIDIA · OpenRouter free).
+- [x] S12 Golden ruler in 3D: the Nine Square ruler (marks ±1, ±√5, ±3 at g/2 edges, steps φ² teal, φ gold, 1 blue, the Φ : 1 cuts on the center lines, diagonals and inner grid lines) on each 3 × 3 grid of the cubes and star tetrahedra of the sphere checker; every grid of each model listed; checked in `tools/check-solids.py` and `tools/validate.mjs`.
+- [x] 15 Dec owner notes: color picker for layers and highlights, Clear the highlight on the title card, title and info cards that close on their own (outside the numbered steps).
+- [x] 17 Dec audit and housekeeping (outside the numbered steps): outside readings checked and dismissed, share card kicker, Nine Square wording, no-WebGL table (I33), deployed-site check `tools/check-live.mjs` (I35), the tour's nine-step line (I34, already built).
+- [~] S9 Ongoing: outside audit calls (NVIDIA · OpenRouter free); last run 17 Dec.
 - [ ] S8 Release the next 3D pages (each on its own, D3).
 
 ## Torus (`to`), Human Body (`hb`), Cosmic Planes (`cp`)

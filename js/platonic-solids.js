@@ -1,6 +1,7 @@
 // platonic-solids.js · the Platonic Solids page: the golden nest, the other nests, the sphere checker, numbers and nets.
 // The viewer and shell come from viewer3d.js, the pure geometry and exact text from polyhedra.js, the numbers from data/platonic-solids.json.
-import { createViewer, bindShell, toast, loaded, CSS2DObject, THREE } from './viewer3d.js?v=3';
+import { createViewer, bindShell, toast, loaded, CSS2DObject, THREE } from './viewer3d.js?v=6';
+import { colorField, normHex } from './color-picker.js?v=1';
 import { PHI, phi, S2, S3, S5, DEG, KAPPA, SUP, pw, fx, add, sub, mul, dot, cross, len, dist, unit, uniq, cyc, sgn, rot, mono, monoV, sym, ident, exactNum,
   SOLID_NAME, SOLID_S0, EX, P3, BASE, solidOf, scaled, spikes, S0, SPHERE_FACTORS, contactSets } from './polyhedra.js?v=1';
 {
@@ -10,7 +11,7 @@ $('#loadBar i').style.width = '45%'; $('#loadMsg').textContent = 'Building the n
 
 // ---------- exact data: data/platonic-solids.json (tools/check-solids.py checks every claim in it) ----------
 let DATA = null;
-try { const r = await fetch('../data/platonic-solids.json?v=5'); if (!r.ok) throw new Error('HTTP ' + r.status); DATA = await r.json(); } catch (e) { DATA = null; }
+try { const r = await fetch('../data/platonic-solids.json?v=7'); if (!r.ok) throw new Error('HTTP ' + r.status); DATA = await r.json(); } catch (e) { DATA = null; }
 const dv = (path) => path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), DATA);
 // Fallbacks, used only when the data file does not load. Each is a copy of the field named by its key in data/platonic-solids.json
 // (checked there by tools/check-solids.py): the lists the fill nests need, the cycle factors, the corner and edge counts, Kepler's order and the planets.
@@ -91,6 +92,47 @@ function tone(hex, min = MIN_FULL, gray = 0) {
 }
 const SPHC = ['#c99a3c', '#8f9aa6', '#3456c9'];
 
+// ---------- your own colors: layers (Layers, Customize colors) and highlights (Look), kept in this browser ----------
+// CUST.layers['<nest>/<layer key>'] and CUST.hi[<key of HI>] hold only what was changed. COL, HI and the data keep the defaults.
+// A picked color goes through the same tone() as a default one, and three more rules apply as soon as a pick is involved (the defaults are drawn as before):
+// a dimmed layer is capped at MAX_DIM : 1, so a dark pick (light mode) or a pale one (dark mode) still steps back; a highlight is shaded (lightened in
+// dark mode) until it stands SEP apart from every dimmed layer; and the paper nets darken a pale pick so the fold lines print.
+const HI = {   // the highlight colors: a golden cut's long part by its ratio, its short part (the 1 of Φ : 1), the cut point; the golden ruler's steps (defaults in data nineSquare.ruler.colors)
+  phi: { c: '#e6b84a', sym: 'Φ', name: 'long part' }, phi2: { c: '#e6b84a', sym: 'Φ²', name: 'long part', from: 'phi' }, phi3: { c: '#e6b84a', sym: 'Φ³', name: 'long part', from: 'phi' },
+  one: { c: '#c43c2a', sym: '1', name: 'short part, dashed' }, ring: { c: '#fff1b8', sym: '○', name: 'ring on the cut point' },
+  rOne: { ruler: 'one', sym: '1', name: 'step' }, rPhi: { ruler: 'phi', sym: 'φ', name: 'step' }, rPhi2: { ruler: 'phi2', sym: 'φ²', name: 'step' },
+};
+const CKEY = 'forms.platonic.colors', CUST = { layers: {}, hi: {} };
+try { const o = JSON.parse(localStorage.getItem(CKEY) || '{}'); for (const g of ['layers', 'hi']) for (const [k, v] of Object.entries(o[g] || {})) { const h = normHex(v); if (h && (g === 'layers' || HI[k])) CUST[g][k] = h; } } catch (e) {}
+const saveColors = () => { try { localStorage.setItem(CKEY, JSON.stringify(CUST)); } catch (e) {} };
+const anyCust = () => Object.keys(CUST.layers).length + Object.keys(CUST.hi).length > 0;
+const ownColor = (key, nest = S.preset) => CUST.layers[nest + '/' + key] || null;
+const hiOwn = (k) => CUST.hi[k] || (HI[k].from && CUST.hi[HI[k].from]) || null;   // Φ² and Φ³ follow Φ until they get a color of their own
+const hiBase = (k) => hiOwn(k) || HI[k].c || (dv('nineSquare.ruler.colors.' + HI[k].ruler) || ['#2f6db3', '#86b6ec'])[darkMode() ? 1 : 0];
+const ratioKey = (r) => ({ 'Φ²': 'phi2', 'Φ³': 'phi3' }[r] || 'phi');
+const cw = (key, word, other = '') => (ownColor(key) ? other : word);   // a color word in the text, only while the layer still has that color
+const MAX_DIM = 4.2, SEP = 0.09;
+const mixC = (c, end, t) => c.map((v, k) => v + (end[k] - v) * t);
+function dimTone(hex, gray) {   // a picked color, dimmed: grayer, and no stronger than MAX_DIM : 1
+  let c = rgbOf(tone(hex, MIN_DIM, gray)); const end = darkMode() ? [0, 0, 0] : [255, 255, 255];
+  if (minRatio(c) > MAX_DIM) { let lo = 0, hi = 1; for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; if (minRatio(mixC(c, end, m)) > MAX_DIM) lo = m; else hi = m; } c = mixC(c, end, lo); }
+  return hexOf(c);
+}
+function okOf(hex) {   // OKLab, for how far apart two colors look
+  const [r, g, b] = rgbOf(hex).map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
+}
+const apart = (a, b) => dist(okOf(a), okOf(b));
+function liftTone(hex, min = MIN_FULL) {   // a highlight over dimmed layers: more contrast, step by step, until it stands apart from all of them
+  if (!anyCust()) return tone(hex, min);
+  const dims = [...new Set([...LAYERS.values()].filter((L) => L.g.visible && !L.overlay && L.state === 'dim' && L.drawn).map((L) => L.drawn))];
+  let best = tone(hex, min), far = -1;
+  for (let m = min; m <= 10; m += 0.5) { const c = tone(hex, m), d = dims.length ? Math.min(...dims.map((x) => apart(c, x))) : 1; if (d >= SEP) return c; if (d > far + 0.002) { far = d; best = c; } }
+  return best;
+}
+const hiTone = (k, min) => liftTone(hiBase(k), min);
+const paperInk = (hex) => { let c = rgbOf(hex); const W = [255, 255, 255]; for (let t = 0; t < 1 && ratioOf(c, W) < 3; t += 0.04) c = mixC(rgbOf(hex), [0, 0, 0], t); return hexOf(c); };
 
 // ---------- viewer (js/viewer3d.js) ----------
 const V = createViewer({ fov: 38, camPos: [2.2, 1.6, 3.4], spinSpeed: 1.4 });
@@ -118,18 +160,29 @@ function makeLayer(spec) {
   const faces = new THREE.Mesh(fg, fmat); faces.renderOrder = 2;
   g.add(faces, struts, joints); world.add(g);
   const tagObjs = (spec.tags || []).map((t) => { const d = document.createElement('div'); d.className = t.pin ? 'tag pin' : 'tag'; if (t.pin) { const sp = document.createElement('span'); sp.textContent = t.text; d.appendChild(sp); } else d.textContent = t.text; const o = new CSS2DObject(d); o.position.set(...t.pos); o.userData.pin = !!t.pin; g.add(o); return o; });
-  const L = { ...spec, g, mat, fmat, struts, joints, faces, tagObjs, state: 'on' };
+  const L = { ...spec, base: spec.color, color: ownColor(spec.key) || spec.color, g, mat, fmat, struts, joints, faces, tagObjs, state: 'on' };
   LAYERS.set(spec.key, L); return L;
 }
 function styleLayer(L) {
   const st = S.style, dim = L.state === 'dim', thin = dim ? (S.gold ? 0.45 : 0.6) : 1, r = L.rad * (st === 'struts' ? 1 : st === 'glass' ? 0.42 : 0.34) * thin;
   strutMatrices(L.struts, L.segs, r); ballMatrices(L.joints, L.jointsPts, r * (st === 'struts' ? 1.55 : 1.35));
   L.faces.visible = (st !== 'struts' || !!L.showFaces) && L.tris.length > 0;
-  L.mat.color.set(st === 'solid' ? new THREE.Color(L.color).multiplyScalar(0.45) : dim ? tone(L.color, MIN_DIM, S.gold ? 0.6 : 0.3) : tone(L.color));
+  paintLayer(L);
   L.mat.transparent = false; L.mat.opacity = 1; L.mat.depthWrite = true; L.mat.needsUpdate = true;   // dimmed lines stay opaque: thinner and grayer, never below 3 : 1 (I30)
   if (st === 'solid') { L.fmat.transparent = dim; L.fmat.opacity = dim ? 0.12 : 1; L.fmat.depthWrite = !dim; }
   else { L.fmat.transparent = true; L.fmat.opacity = dim ? 0.05 : (L.faceOpacity || 0.17); L.fmat.depthWrite = false; }
   L.fmat.needsUpdate = true;
+}
+function paintLayer(L) {   // the colors alone, so a pick can be drawn while it is dragged
+  const solid = S.style === 'solid', dim = L.state === 'dim', own = !L.overlay && L.color !== L.base, gray = S.gold ? 0.6 : 0.3;
+  const face = own && solid ? tone(L.color, 1.6) : L.color;   // a solid face only has to leave the background; its edges do the rest
+  if (L.overlay && anyCust()) L.drawn = L.hi ? hiTone(L.hi) : liftTone(L.color);
+  else if (solid) L.drawn = null;
+  else L.drawn = dim ? (own ? dimTone(L.color, gray) : tone(L.color, MIN_DIM, gray)) : tone(L.color);
+  if (L.drawn) L.mat.color.set(L.drawn);
+  else { L.mat.color.set(face); if (own && lumOf(rgbOf(face)) < 0.06) L.mat.color.lerp(new THREE.Color(0xffffff), 0.25); else L.mat.color.multiplyScalar(0.45); }   // edges darker than the faces, or lighter on a very dark pick
+  const many = !!L.faceColors && !own; L.fmat.color.set(many ? '#ffffff' : face);
+  if (L.fmat.vertexColors !== many) { L.fmat.vertexColors = many; L.fmat.needsUpdate = true; }
 }
 const fan = (s) => s.F.flatMap((f) => f.idx.slice(1, -1).map((_, i) => [s.V[f.idx[0]], s.V[f.idx[i + 1]], s.V[f.idx[i + 2]]]));
 const maxR = (pts) => Math.max(...pts.map(len));
@@ -139,7 +192,7 @@ function solidSpec(key, s, color, label, edgeText, extra = {}) {
 }
 function spikeSpec(key, sk, base, color, label, edgeText, extra = {}) {
   const R = maxR(sk.tips);
-  return { key, label, color, edgeText, segs: sk.segs, jointsPts: sk.tips, tris: sk.tris, R, rad: 0.016 * R, stell: true, base, ...extra };
+  return { key, label, color, edgeText, segs: sk.segs, jointsPts: sk.tips, tris: sk.tris, R, rad: 0.016 * R, stell: true, base0: base, ...extra };
 }
 
 // ---------- the golden nest: steps ----------
@@ -200,8 +253,8 @@ function buildNest() {
     if (!p) continue; const [l, s] = dist(A, p) > dist(p, B) ? [[A, p], [p, B]] : [[p, B], [A, p]]; cutSegs.long.push(l); cutSegs.short.push(s);
   }
   const cutShow = () => cutsOn() && LAYERS.get('oct') && LAYERS.get('oct').g.visible;
-  makeLayer({ key: 'cutL', color: '#e6b84a', segs: cutSegs.long, jointsPts: [], tris: [], R: 1, rad: 0.032 * 0.809, overlay: true, showWhen: cutShow });
-  makeLayer({ key: 'cutS', color: '#c43c2a', segs: cutSegs.short, jointsPts: [], tris: [], R: 1, rad: 0.032 * 0.809, overlay: true, showWhen: cutShow });
+  makeLayer({ key: 'cutL', hi: 'phi', color: HI.phi.c, segs: cutSegs.long, jointsPts: [], tris: [], R: 1, rad: 0.032 * 0.809, overlay: true, showWhen: cutShow });
+  makeLayer({ key: 'cutS', hi: 'one', color: HI.one.c, segs: cutSegs.short, jointsPts: [], tris: [], R: 1, rad: 0.032 * 0.809, overlay: true, showWhen: cutShow });
   S.steps = steps;
 }
 
@@ -310,16 +363,42 @@ function buildTetraStack(f) {
     }
   }
   const vA = [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]].map((p) => sc(mul(p, m))), vB = vA.map((p) => mul(p, -1)), tri4 = (v) => [[v[0], v[1], v[2]], [v[0], v[1], v[3]], [v[0], v[2], v[3]], [v[1], v[2], v[3]]], big = f <= 8;
-  makeLayer({ key: 'tetA', label: 'Tetrahedron A', color: COL.tetra, edgeText: 'edge ' + f, segs: sA, jointsPts: big ? jA : [], tris: tri4(vA), R, rad });
-  makeLayer({ key: 'tetB', label: 'Tetrahedron B', color: COL.star, edgeText: 'edge ' + f, segs: sB, jointsPts: big ? jB : [], tris: tri4(vB), R, rad });
-  makeLayer({ key: 'tetO', label: 'Where they cross: an octahedron of edge ' + f / 2, color: COL.octa, edgeText: 'edge ' + f / 2, segs: sO, jointsPts: big ? jO : [], tris: [], R, rad });
+  // Pulled back (even edges only, S.pull): each of the eight points, a tetrahedron of edge f/2, moves straight out along its own corner direction, so the octahedron where the two tetrahedra cross
+  // and the vector equilibrium inside it can be seen. sA and sB hold only edges of those points (an edge on the octahedron's faces is in both tetrahedra and stays in tetO), so each moves whole.
+  const pull = !F.odd && !!S.pull, aoff = pull ? 0.6 * m * s : 0, octOf = (p) => p.map((v) => (v < 0 ? -1 : 1)), shift = (p, o) => add(p, mul(o, aoff));
+  let trisA = tri4(vA), trisB = tri4(vB), Rt = R;
+  if (pull) {
+    const mvSeg = (l) => l.map(([a, b]) => { const o = octOf(mul(add(a, b), 0.5)); return [shift(a, o), shift(b, o)]; }), mvPt = (l) => l.map((a) => shift(a, octOf(a)));
+    sA.splice(0, sA.length, ...mvSeg(sA)); sB.splice(0, sB.length, ...mvSeg(sB)); jA.splice(0, jA.length, ...mvPt(jA)); jB.splice(0, jB.length, ...mvPt(jB));
+    const corner = (o) => { const v = sc(mul(o, m)), b = [0, 1, 2].map((k) => { const q = [0, 0, 0]; q[k] = o[k] * m; return sc(q); }), t = [[v, b[0], b[1]], [v, b[0], b[2]], [v, b[1], b[2]], [b[0], b[1], b[2]]]; return t.map((tr) => tr.map((q) => shift(q, o))); };
+    const os = [-1, 1].flatMap((x) => [-1, 1].flatMap((y) => [-1, 1].map((z) => [x, y, z])));
+    trisA = os.filter((o) => o[0] * o[1] * o[2] > 0).flatMap(corner); trisB = os.filter((o) => o[0] * o[1] * o[2] < 0).flatMap(corner);
+    Rt = R * 1.6;
+  }
+  makeLayer({ key: 'tetA', label: 'Tetrahedron A', color: COL.tetra, edgeText: 'edge ' + f, segs: sA, jointsPts: big ? jA : [], tris: trisA, R: Rt, rad });
+  makeLayer({ key: 'tetB', label: 'Tetrahedron B', color: COL.star, edgeText: 'edge ' + f, segs: sB, jointsPts: big ? jB : [], tris: trisB, R: Rt, rad });
+  let segO = sO, ptsO = jO;
+  if (pull) {   // pulled back: the octahedron where they cross shows as its outline (the 12 edges), so the vector equilibrium inside it is clear
+    const ms = m * s, onEdge = (p) => Math.abs(Math.abs(p[0]) + Math.abs(p[1]) + Math.abs(p[2]) - ms) < 1e-9 && p.some((v) => Math.abs(v) < 1e-9);
+    segO = sO.filter(([a, b]) => onEdge(a) && onEdge(b) && [0, 1, 2].some((k) => Math.abs(a[k]) < 1e-9 && Math.abs(b[k]) < 1e-9)); ptsO = jO.filter(onEdge);
+  }
+  makeLayer({ key: 'tetO', label: 'Where they cross: an octahedron of edge ' + f / 2, color: COL.octa, edgeText: 'edge ' + f / 2, segs: segO, jointsPts: big ? ptsO : [], tris: [], R, rad });
   // the middle: a regular octahedron (odd) or the point where twelve neighbors make a vector equilibrium (even)
   const c3 = [[1, 1, 0], [1, -1, 0], [-1, 1, 0], [-1, -1, 0], [1, 0, 1], [1, 0, -1], [-1, 0, 1], [-1, 0, -1], [0, 1, 1], [0, 1, -1], [0, -1, 1], [0, -1, -1]];
   const c6 = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
   const pts = F.odd ? c6 : c3, edges = [];
   for (let a = 0; a < pts.length; a++) for (let b = a + 1; b < pts.length; b++) { const d = pts[a].reduce((t, v, i) => t + (v - pts[b][i]) ** 2, 0); if (d === 2) edges.push([sc(pts[a]), sc(pts[b])]); }
   const octT = F.odd ? [[0, 2, 4], [0, 2, 5], [0, 3, 4], [0, 3, 5], [1, 2, 4], [1, 2, 5], [1, 3, 4], [1, 3, 5]].map((t) => t.map((u) => sc(c6[u]))) : [];
-  makeLayer({ key: 'ctr', label: F.odd ? 'Center: a regular octahedron' : 'Center: a vector equilibrium', color: '#f2c14e', edgeText: 'edge 1', segs: edges, jointsPts: F.odd ? [] : [[0, 0, 0]], tris: octT, R, rad: rad * 1.9, faceOpacity: 0.5, tags: [{ text: F.odd ? 'center space: a regular octahedron' : 'center point: the vector equilibrium', pos: [0, 0, 0], pin: true }] });
+  // the vector equilibrium is a cuboctahedron: 8 triangles and 6 squares, every edge 1; it is an Archimedean solid, not one of the five Platonic solids
+  const veT = [];
+  if (!F.odd) {
+    const nb = (a, b) => pts[a].reduce((t, v, i) => t + (v - pts[b][i]) ** 2, 0) === 2;
+    for (let a = 0; a < 12; a++) for (let b = a + 1; b < 12; b++) for (let c = b + 1; c < 12; c++) if (nb(a, b) && nb(b, c) && nb(a, c)) veT.push([a, b, c].map((u) => sc(pts[u])));
+    for (let k = 0; k < 3; k++) for (const sg of [-1, 1]) { const q = pts.filter((p) => p[k] === sg).map(sc); if (q.length === 4) veT.push([q[0], q[1], q[2]], [q[0], q[1], q[3]]); }   // a square face: its four points, split along the diagonal q0 to q1 (the points come in that order)
+  }
+  // the twelve struts from the center to the cuboctahedron's corners: each corner is one edge (1) from the center, so each strut is as long as an edge. Off until S.cstruts (its layer switch).
+  if (!F.odd) { const ls = makeLayer({ key: 'ctrStruts', label: 'Struts to the center', color: COL.dodeca, edgeText: 'each 1', segs: c3.map((p) => [[0, 0, 0], sc(p)]), jointsPts: [], tris: [], R: aloneOn() ? 1.3 : R, rad: rad * 1.6 }); ls.userHidden = !S.cstruts; }
+  makeLayer({ key: 'ctr', label: F.odd ? 'Center: a regular octahedron' : 'Center: a vector equilibrium, a cuboctahedron (not a Platonic solid)', color: '#f2c14e', edgeText: 'edge 1', segs: edges, jointsPts: F.odd ? [] : [[0, 0, 0]], tris: F.odd ? octT : veT, R: aloneOn() ? 1.3 : R, rad: rad * 1.9, faceOpacity: pull ? 0.3 : 0.5, showFaces: pull || aloneOn(), tags: [{ text: F.odd ? 'center space: a regular octahedron' : 'center point: the vector equilibrium, a cuboctahedron (not a Platonic solid)', pos: [0, 0, 0], pin: true }] });
 }
 
 // Dodecahedra: twelve around one, and the gaps that stop it
@@ -468,7 +547,11 @@ function buildPreset(name) {
     makeLayer(solidSpec('ico1', S0.icosa, COL.icosa, 'Icosahedron', eT(EX.icosa), { kind: 'icosa' }));
     const A = 0.5, B = phi / 2, rects = [[[0, A, B], [0, -A, B], [0, -A, -B], [0, A, -B]], [[B, 0, A], [-B, 0, A], [-B, 0, -A], [B, 0, -A]], [[A, B, 0], [A, -B, 0], [-A, -B, 0], [-A, B, 0]]];
     rects.forEach((q, i) => makeLayer({ key: 'rect' + i, label: 'Golden rectangle ' + (i + 1), color: COL.rect, segs: q.map((p, t) => [p, q[(t + 1) % 4]]), jointsPts: [], tris: [[q[0], q[1], q[2]], [q[0], q[2], q[3]]], R: 0.6, rad: 0.006, faceOpacity: 0.32, rectangle: true }));
-    if (sv === 'dodeca') makeLayer({ ...solidSpec('dod1', S0.dode, COL.dodeca, 'Dodecahedron', eT(EX.dode)), faceOpacity: 0.06 });
+    if (sv === 'dodeca') {
+      const D = solidSpec('dod1', S0.dode, COL.dodeca, 'Dodecahedron', eT(EX.dode)), flat = D.segs.filter(([a, b]) => [0, 1, 2].some((k) => Math.abs(a[k]) < 1e-9 && Math.abs(b[k]) < 1e-9));   // six of its edges lie in the rectangles' planes
+      makeLayer({ ...D, faceOpacity: 0.06 });
+      makeLayer({ key: 'rectEdges', label: 'The dodecahedron\'s edges in the rectangles\' planes', color: COL.rect, segs: flat, jointsPts: flat.flat(), tris: [], R: D.R, rad: 0.03 * D.R });   // thicker than the dodecahedron's own struts, so the gold shows over the purple
+    }
   } else if (name === 'kepler') {
     const r = keplerRadii();
     KEPLER_SOLIDS.forEach(([k, s, c], i) => makeLayer({ ...solidSpec('k' + k, scaled(s, r[i] / maxR(s.V)), c, SPH[k].name[0].toUpperCase() + SPH[k].name.slice(1), ''), kind: k }));
@@ -483,55 +566,101 @@ function buildPreset(name) {
 const LATLON = (() => { const p = []; const seg = 72; for (let m = 0; m < 12; m++) { const a = m * Math.PI / 6; for (let i = 0; i < seg; i++) { const t0 = i / seg * Math.PI, t1 = (i + 1) / seg * Math.PI; p.push(Math.sin(t0) * Math.cos(a), Math.cos(t0), Math.sin(t0) * Math.sin(a), Math.sin(t1) * Math.cos(a), Math.cos(t1), Math.sin(t1) * Math.sin(a)); } } for (let l = 1; l < 6; l++) { const t = l * Math.PI / 6, y = Math.cos(t), rr = Math.sin(t); for (let i = 0; i < seg * 2; i++) { const a0 = i / seg * Math.PI, a1 = (i + 1) / seg * Math.PI; p.push(rr * Math.cos(a0), y, rr * Math.sin(a0), rr * Math.cos(a1), y, rr * Math.sin(a1)); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); return g; })();
 const SHELL = new THREE.SphereGeometry(1, 64, 40);
 const sphGroup = new THREE.Group(); scene.add(sphGroup);
-function sphereViz(r, color, pts, dotR, opacity = 0.075) {
-  const g = new THREE.Group();
+function sphereViz(r, color, pts, dotR, opacity = 0.075, { lines: lineOp = 0.5, dots: dotC = null, dotsOnly = false, center = null } = {}) {
+  const g = new THREE.Group(); if (center) g.position.set(...center);
   const shell = new THREE.Mesh(SHELL, new THREE.MeshStandardMaterial({ color, transparent: true, opacity, depthWrite: false, roughness: 0.4, metalness: 0.1, side: THREE.DoubleSide }));
   shell.scale.setScalar(r); shell.renderOrder = 3;
-  const lines = new THREE.LineSegments(LATLON, new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.5, depthWrite: false })); lines.scale.setScalar(r); lines.renderOrder = 4;
-  g.add(shell, lines);
-  if (pts && pts.length) { const dots = new THREE.InstancedMesh(BALL, new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.35, metalness: 0.3, roughness: 0.3 }), pts.length); ballMatrices(dots, pts, dotR); g.add(dots); }
+  const lines = new THREE.LineSegments(LATLON, new THREE.LineBasicMaterial({ color, transparent: true, opacity: lineOp, depthWrite: false })); lines.scale.setScalar(r); lines.renderOrder = 4;
+  if (!dotsOnly) g.add(shell, lines);
+  if (pts && pts.length) { const dots = new THREE.InstancedMesh(BALL, new THREE.MeshStandardMaterial({ color: dotC || color, emissive: dotC || color, emissiveIntensity: 0.35, metalness: 0.3, roughness: 0.3 }), pts.length); ballMatrices(dots, pts, dotR); g.add(dots); }
   return g;
 }
 const missT = (m) => (m < 1e-12 ? 'under 10⁻¹²' : m.toExponential(0));   // the largest distance of a contact point from the sphere, in model units
 function sphereFacts(s) {
   const sets = contactSets(s), f = SPH[s.kind];
   const a = ident(s.edge);   // the solid's edge as an exact monomial of the dodecahedron's edge (null if it is not one)
+  const C = mul(s.V.reduce((q, v) => add(q, v), [0, 0, 0]), 1 / s.V.length);   // the solid's own center (the corners' mean), not the model's origin: a tetrahedron stood on a face is off-center
   return sets.map((P, i) => {
-    const rs = P.map(len), r = rs.reduce((x, y) => x + y, 0) / rs.length, miss = Math.max(...rs.map((x) => Math.abs(x - r)));
+    const rs = P.map((p) => len(sub(p, C))), r = rs.reduce((x, y) => x + y, 0) / rs.length, miss = Math.max(...rs.map((x) => Math.abs(x - r)));
     const ex = a && mono.add(a, f.fac[i]), claim = ex ? monoV(ex) : s.edge * f.f[i];   // the radius from the exact factor, not from the drawing
-    return { r, miss, claim, exact: ex, n: P.length, formula: f.t[i] || ('a × ' + sym(f.fac[i])), P };
+    return { r, miss, claim, exact: ex, n: P.length, formula: f.t[i] || ('a × ' + sym(f.fac[i])), P, C };
   });
 }
-function checkerSolids() {
-  const out = [];
-  for (const L of LAYERS.values()) if (L.solid && SPH[L.solid.kind] && L.g.visible !== false && !L.overlay) out.push(L);
-  return out;
+// Which layers carry spheres: S.sphKeys is null (follow the tour, or the first solid of another nest) or the list of layer keys picked; layers that are not drawn are left out.
+const threeOf = (L) => !!(L.solid && SPH[L.solid.kind]);
+const checkLayers = () => [...LAYERS.values()].filter((L) => !L.overlay && L.key !== 'tetB' && L.g.visible !== false && (threeOf(L) || (L.base0 && L.jointsPts.length)));
+function autoLayer(list) {
+  const st = S.steps[S.i], solids = list.filter(threeOf); if (S.preset !== 'golden') return solids[0] || list[0];
+  return (st && solids.find((L) => L.key === st.key)) || solids.find((L) => L.key === 'dod1') || solids[solids.length - 1] || list[0];
 }
-function focusLayer() {
-  const list = checkerSolids(); if (!list.length) return null;
-  if (S.sphSel !== 'auto') { const L = LAYERS.get(S.sphSel); if (L && L.solid) return L; }
-  const st = S.steps[S.i]; if (st && LAYERS.get(st.key) && LAYERS.get(st.key).solid) return LAYERS.get(st.key);
-  return list.find((L) => L.key === 'dod1') || list[list.length - 1];
+function sphereLayers() {
+  const list = checkLayers();
+  if (S.sphKeys) { const on = list.filter((L) => S.sphKeys.includes(L.key)); if (on.length || !S.sphKeys.length) return on; S.sphKeys = null; }   // none of the picks is drawn any more: follow again
+  return list.length ? [autoLayer(list)] : [];
 }
-function renderSpheres() {
+function layerFacts(L) {   // a solid's three spheres; spikes (a stellation, the eight small tetrahedra) have the one through their tips
+  if (threeOf(L)) return sphereFacts(L.solid);
+  const rs = L.jointsPts.map(len), r = rs.reduce((x, y) => x + y, 0) / rs.length, ex = ident(r);
+  return [{ r, miss: Math.max(...rs.map((x) => Math.abs(x - r))), claim: ex ? monoV(ex) : r, exact: ex, n: rs.length, P: L.jointsPts, tips: true, C: [0, 0, 0] }, null, null];
+}
+function pickLayerSphere(key, on) { const now = sphereLayers().map((L) => L.key).filter((k) => k !== key); S.sphKeys = on ? [...now, key] : now; renderSphereSelect(); renderSpheres(); }
+// One state for every sphere control: the dock's Spheres, the Sphere checker under Explore, and the bar the closed info card leaves (#barSph and its three).
+const TRI = ['sphR', 'sphM', 'sphI'];
+const sphereMode = () => (nineSquareFit() ? 'nine' : NESTS[S.preset].fill || S.preset === 'kepler' || S.preset === 'duals' || !checkLayers().length ? '' : 'three');   // what there is to switch here: the Nine Square sphere, a solid's three, or nothing
+const spheresOn = () => ({ nine: S.sphN, three: S.sphOn || TRI.some((k) => S[k]) }[sphereMode()] || false);
+function setSpheres(on) {   // off remembers which of the three were showing, on brings them back (at first outside and inside)
+  if (!sphereMode()) return;
+  if (sphereMode() === 'nine') S.sphN = on;
+  else { const now = TRI.filter((k) => S[k]); if (now.length) S.sphLast = now; S.sphOn = on; TRI.forEach((k) => { S[k] = on && S.sphLast.includes(k); }); }
+  renderSpheres();
+}
+function syncSpheres() {
+  const m = sphereMode(), on = spheresOn();
+  TRI.forEach((k) => { $('#' + k).checked = S[k]; $('#barTri [data-sph="' + k + '"]').setAttribute('aria-pressed', String(S[k])); }); $('#sphN').checked = S.sphN;
+  $('#spheres').setAttribute('aria-pressed', String(on)); $('#barSph').setAttribute('aria-pressed', String(on));
+  const opts = m === 'three' && on; $('#barSph').hidden = !m; $('#barFold').hidden = !opts; $('#barOpts').hidden = !opts || S.barFold;
+  $('#barFold').setAttribute('aria-expanded', String(!S.barFold)); $('#barFold').textContent = S.barFold ? '▸' : '▾';
+  if (opts) renderBarLayers();
+}
+let barSig = '';
+function renderBarLayers() {   // one tick per layer drawn now, rebuilt only when the list changes so the focus stays put
+  const list = checkLayers(), on = sphereLayers(), tour = S.preset === 'golden', box = $('#barLayers'), sig = JSON.stringify([tour, list.map((L) => [L.key, L.label, L.edgeText])]);
+  if (sig !== barSig) {
+    barSig = sig;
+    box.innerHTML = (tour ? '<label class="tog"><input type="checkbox" data-follow><span>Follow the tour</span></label>' : '')
+      + list.map((L) => '<label class="tog"' + (threeOf(L) ? '' : ' title="Spikes: the sphere through their tips"') + '><input type="checkbox" data-sl="' + L.key + '"><span class="sw"></span><span>' + esc(L.label) + '</span><small>' + esc(L.edgeText || '') + '</small></label>').join('');
+    box.querySelectorAll('[data-sl]').forEach((c) => c.onchange = () => pickLayerSphere(c.dataset.sl, c.checked));
+    const f = box.querySelector('[data-follow]'); if (f) f.onchange = () => { S.sphKeys = f.checked ? null : sphereLayers().map((L) => L.key); renderSphereSelect(); renderSpheres(); };
+  }
+  const f = box.querySelector('[data-follow]'); if (f) f.checked = !S.sphKeys;
+  for (const L of list) { const c = box.querySelector('[data-sl="' + L.key + '"]'); c.checked = on.includes(L); c.nextElementSibling.style.background = L.color; }
+}
+function renderSpheres() { drawSpheres(); syncSpheres(); }
+function drawSpheres() {
   sphGroup.clear();
-  if (nineSquareFit()) { $('#sphN').checked = S.sphN; renderNine(); return; }
-  $('#spheres').setAttribute('aria-pressed', String(!NESTS[S.preset].fill && (S.sphR || S.sphM || S.sphI)));
+  if (nineSquareFit()) { $('#sphN').checked = S.sphN; $('#sphRuler').checked = S.sphRuler; $('#sphRulerSteps').checked = S.rulerSteps; $('#sphRulerSteps').disabled = !S.sphN || !S.sphRuler; document.querySelectorAll('[data-rl]').forEach((el) => { el.checked = S.rulerLines[el.dataset.rl]; el.disabled = !S.sphN || !S.sphRuler; }); renderNine(); return; }
   if (NESTS[S.preset].fill) { $('#sphOut').innerHTML = '<li>The sphere checker is for the nests. The fill models are about angles and counts.</li>'; $('#stSpheres').textContent = 'nests only'; invalidate(); return; }
-  const out = [], L = focusLayer();
+  const out = [], LS = sphereLayers();
   if (S.preset === 'kepler') { renderKepler(); return; }
   if (S.preset === 'duals') {
     const a = [...LAYERS.values()].find((x) => x.solid), f = a && sphereFacts(a.solid)[1];
-    if (f) { sphGroup.add(sphereViz(f.r, SPHC[1], f.P, f.r * 0.022, 0.09)); out.push(['Middle sphere, through all ' + f.n * ([...LAYERS.values()].filter((x) => x.solid).length) + ' edge midpoints of both', f.r, f.miss, SPHC[1], f.exact]); }
-  } else if (L && (S.sphR || S.sphM || S.sphI)) {
-    const facts = sphereFacts(L.solid), on = [S.sphR, S.sphM, S.sphI], names = ['Outside: through the ' + facts[0].n + ' corners', 'Middle: touching the ' + facts[1].n + ' edges at their midpoints', 'Inside: touching the ' + facts[2].n + ' faces at their centers'];
-    facts.forEach((f, i) => { if (!on[i]) return; sphereViz && sphGroup.add(sphereViz(f.r, SPHC[i], f.P, L.R * 0.03)); out.push([names[i], f.r, f.miss, SPHC[i], f.formula, f.claim, f.exact]); });
-    const same = sharedSpheres(L, on);
-    $('#sphOut').innerHTML = out.map(([t, r, miss, c, form, claim, ex]) => '<li style="--c:' + c + '"><b>' + esc(t) + '</b><br>r = ' + esc(form) + (ex ? ' = <b>' + esc(eT(ex)) + '</b>' : '') + ' ≈ <span class="num">' + fx(inU(ex ? claim : r), 4) + '</span> · largest miss <span class="num">' + missT(miss) + '</span>' + (claim !== undefined && Math.abs(claim - r) < 1e-9 ? ' · <span class="ok">the drawing matches the exact value</span>' : '') + '</li>').join('') + same;
-    $('#stSpheres').textContent = L.label + ' · ' + out.length + ' on';
+    if (f) { sphGroup.add(sphereViz(f.r, SPHC[1], f.P, f.r * 0.022, 0.09, { center: f.C })); out.push(['Middle sphere, through all ' + f.n * ([...LAYERS.values()].filter((x) => x.solid).length) + ' edge midpoints of both', f.r, f.miss, SPHC[1], f.exact]); }
+  } else if (LS.length && TRI.some((k) => S[k])) {
+    const on = TRI.map((k) => S[k]), many = LS.length > 1, all = LS.flatMap((L) => layerFacts(L).map((f, i) => f && on[i] && { L, f, i })).filter(Boolean), drawn = [], thin = Math.min(1, Math.sqrt(3 / Math.max(1, all.length)));
+    for (const q of all) {   // a sphere several layers share is drawn once; with more than one layer the dots take the layer's color
+      const same = drawn.filter((d) => Math.abs(d.f.r - q.f.r) < 1e-9 && dist(d.f.C, q.f.C) < 1e-9); q.same = same[0]; drawn.push(q);
+      sphGroup.add(sphereViz(q.f.r, SPHC[q.i], q.f.P, q.L.R * 0.03 * (1 - 0.1 * Math.min(4, same.length)), 0.075 * thin, { lines: 0.5 * thin, dots: many ? tone(q.L.color) : null, dotsOnly: !!q.same, center: q.f.C }));
+    }
+    const what = ({ f, i }) => (f.tips ? 'Outside: through the ' + f.n + ' tips' : ['Outside: through the ' + f.n + ' corners', 'Middle: touching the ' + f.n + ' edges at their midpoints', 'Inside: touching the ' + f.n + ' faces at their centers'][i]);
+    const val = ({ f }) => 'r = ' + (f.formula ? esc(f.formula) + (f.exact ? ' = ' : '') : '') + (f.exact ? '<b>' + esc(eT(f.exact)) + '</b>' : '') + ' ≈ <span class="num">' + fx(inU(f.exact ? f.claim : f.r), 4) + '</span>' + (len(f.C) > 1e-9 ? ' <span class="muted">(about the solid\'s own center, not the model\'s)</span>' : '');
+    const dot = (i) => '<span class="rsw" style="border-radius:50%;background:' + SPHC[i] + '"></span>', its = ['corners', 'edges', 'faces'], noTri = LS.filter((L) => !threeOf(L) && (S.sphM || S.sphI));
+    $('#sphOut').innerHTML = (many ? LS.map((L) => { const mine = all.filter((q) => q.L === L); return '<li style="--c:' + L.color + '"><b>' + esc(L.label + (L.edgeText ? ' · ' + L.edgeText : '')) + '</b>' + (mine.length ? mine.map((q) => '<br>' + dot(q.i) + what(q) + ', ' + val(q) + (q.same ? ' <span class="muted">(the same sphere as the ' + esc(q.same.L.label.toLowerCase()) + '\'s ' + (q.same.f.tips ? 'tips' : its[q.same.i]) + ')</span>' : '')).join('') : '<br>No middle or inside sphere here: switch on Outside.') + '</li>'; }).join('')
+      : all.map((q) => '<li style="--c:' + SPHC[q.i] + '"><b>' + esc(what(q)) + '</b><br>' + val(q) + ' · largest miss <span class="num">' + missT(q.f.miss) + '</span>' + (Math.abs(q.f.claim - q.f.r) < 1e-9 && q.f.exact ? ' · <span class="ok">the drawing matches the exact value</span>' : '') + '</li>').join('') + (threeOf(LS[0]) ? sharedSpheres(LS[0], on) : ''))
+      + (noTri.length ? '<li>Spikes have one sphere here, through their tips. The middle and inside spheres are for the solids.</li>' : '');
+    $('#stSpheres').textContent = (many ? LS.length + ' layers' : LS[0].label) + ' · ' + all.length + ' on';
     invalidate(); return;
   }
-  $('#sphOut').innerHTML = out.map(([t, r, miss, c, ex]) => '<li style="--c:' + c + '"><b>' + esc(t) + '</b><br>r ' + (ex ? '= <b>' + esc(eT(ex)) + '</b> ' : '') + '≈ <span class="num">' + fx(inU(ex ? monoV(ex) : r), 4) + '</span> · largest miss <span class="num">' + missT(miss) + '</span></li>').join('') || '<li>Pick a solid and switch on a sphere.</li>';
+  $('#sphOut').innerHTML = out.map(([t, r, miss, c, ex]) => '<li style="--c:' + c + '"><b>' + esc(t) + '</b><br>r ' + (ex ? '= <b>' + esc(eT(ex)) + '</b> ' : '') + '≈ <span class="num">' + fx(inU(ex ? monoV(ex) : r), 4) + '</span> · largest miss <span class="num">' + missT(miss) + '</span></li>').join('') || '<li>Pick a solid or a layer and switch on a sphere.</li>';
   $('#stSpheres').textContent = out.length ? out.length + ' on' : 'off';
   invalidate();
 }
@@ -543,7 +672,7 @@ function sharedSpheres(L, on) {
     const hits = [];
     for (const M of LAYERS.values()) {
       if (M === L || !M.solid || !SPH[M.solid.kind] || M.overlay) continue;
-      sphereFacts(M.solid).forEach((g, j) => { const q = g.r / f.r, k = Math.round(Math.log(q) / Math.log(PHI)); if (Math.abs(q - Math.pow(PHI, k)) < 1e-9 && Math.abs(k) <= 3) hits.push((k === 0 ? 'the same sphere: ' : pw(k) + ' × this: ') + 'the ' + M.label.toLowerCase() + (M.edgeText && M.edgeText !== '1' ? ' ' + M.edgeText : '') + '\'s ' + words[j]); });
+      sphereFacts(M.solid).forEach((g, j) => { if (dist(g.C, f.C) > 1e-9) return; const q = g.r / f.r, k = Math.round(Math.log(q) / Math.log(PHI)); if (Math.abs(q - Math.pow(PHI, k)) < 1e-9 && Math.abs(k) <= 3) hits.push((k === 0 ? 'the same sphere: ' : pw(k) + ' × this: ') + 'the ' + M.label.toLowerCase() + (M.edgeText && M.edgeText !== '1' ? ' ' + M.edgeText : '') + '\'s ' + words[j]); });
     }
     if (hits.length) lines.push('<li style="--c:' + SPHC[i] + '"><b>' + words[i][0].toUpperCase() + words[i].slice(1) + ' sphere is golden with</b><br>' + hits.slice(0, 6).map(esc).join('<br>') + '</li>');
   });
@@ -574,6 +703,64 @@ function nineGeom(c) {
   for (let i = -m; i <= m; i++) for (let j = -m; j <= m; j++) for (let k = -m; k <= m; k++) if (((i + j + k + m) % 2 + 2) % 2 === 0 && Math.abs(Math.hypot(i, j, k) * s - r) < 1e-9) P.push([i * s, j * s, k * s]);
   return { r, g, rText: c.radius, u: [s, 0, s], v: [s, 0, -s], layers, P };
 }
+// The golden ruler of the Nine Square page on a grid (data nineSquare.ruler). On that page the grid side is 2 and the ruler marks are ±1, ±√5, ±3;
+// on a grid of g edges a mark m sits m·g/2 edges from the grid's center. The same marks run on the two center lines, the two diagonals
+// (√2 times as far out) and the four inner grid lines, in the plane of the grid. Steps: φ² teal (√5 to 3), φ gold (1 to √5), 1 blue (−1 to 1).
+// Pure: returns the points and bars in model units; tools/check-solids.py checks the same positions against the model's lattice.
+const RULER_MARKS = [-3, -Math.sqrt(5), -1, 1, Math.sqrt(5), 3], RULER_STEPS = ['phi2', 'phi', 'one', 'phi', 'phi2'];
+function rulerGeom(G, y) {
+  const g = G.g / 2, at = (a, b) => add(add(mul(G.u, a * g), mul(G.v, b * g)), [0, y, 0]), bars = [], marks = [], seen = new Map();
+  const lines = [['axes', (L) => [L, 0]], ['axes', (L) => [0, L]], ['diagonals', (L) => [L, L]], ['diagonals', (L) => [L, -L]],
+    ['inner', (L) => [1, L]], ['inner', (L) => [-1, L]], ['inner', (L) => [L, 1]], ['inner', (L) => [L, -1]]];
+  for (const [kind, f] of lines) {
+    if (!S.rulerLines[kind]) continue;
+    for (let i = 0; i < 5; i++) bars.push({ kind, step: RULER_STEPS[i], a: at(...f(RULER_MARKS[i])), b: at(...f(RULER_MARKS[i + 1])) });
+    for (const m of RULER_MARKS) {
+      const q = f(m), key = q.map((x) => x.toFixed(6)).join(','); if (seen.has(key)) continue;
+      const mk = { p: at(...q), five: Math.abs(Math.abs(m) - Math.sqrt(5)) < 1e-12 }; seen.set(key, mk); marks.push(mk);
+    }
+  }
+  return { bars, marks, at };
+}
+const rulerCol = (s) => tone(hiBase({ one: 'rOne', phi: 'rPhi', phi2: 'rPhi2' }[s]));
+function drawRuler(G, c) {   // the ruler on every grid of the case, in the sphere group
+  const R = dv('nineSquare.ruler'); if (!R) return;
+  const k = 0.02 * Math.max(1, G.r / 2), col = rulerCol, ink = tone(darkMode() ? '#e4ebf7' : '#1f2f4d');
+  const flat = (color) => new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true });
+  G.layers.forEach((y, li) => {
+    const { bars, marks, at } = rulerGeom(G, y), W = { axes: 1.5, diagonals: 1.1, inner: 0.8 };
+    for (const s of ['phi2', 'phi', 'one']) for (const kind of ['inner', 'diagonals', 'axes']) {   // axes last, so they sit on top
+      const sel = bars.filter((b) => b.step === s && b.kind === kind); if (!sel.length) continue;
+      const m = new THREE.InstancedMesh(CYL, flat(col(s)), sel.length); strutMatrices(m, sel.map((b) => [b.a, b.b]), k * W[kind]); m.renderOrder = 7; sphGroup.add(m);
+    }
+    const small = marks.filter((x) => !x.five), five = marks.filter((x) => x.five);
+    const d1 = new THREE.InstancedMesh(BALL, flat(ink), small.length); ballMatrices(d1, small.map((x) => x.p), k * 1.7); d1.renderOrder = 8; sphGroup.add(d1);
+    const d2 = new THREE.InstancedMesh(BALL, flat(col('phi')), five.length); ballMatrices(d2, five.map((x) => x.p), k * 2.6); d2.renderOrder = 9; sphGroup.add(d2);
+    if (li === 0) for (const m of R.marks) {   // the marks along one center line, in edges from the center
+      const d = document.createElement('div'); d.className = 'tag gtag'; d.textContent = rulerMark(m, G.g); d.style.marginTop = '-24px';   // above the line (the renderer owns transform), so the step labels can sit on the bars
+      const o = new CSS2DObject(d); o.position.set(...at(exv(m), 0)); o.position.y += 0.07 * Math.max(1, G.r / 2); sphGroup.add(o);
+    }
+    if (li === 0 && S.rulerSteps) for (const [txt, x, st] of [['1', 0, 'one'], ['φ', (1 + Math.sqrt(5)) / 2, 'phi'], ['φ²', (3 + Math.sqrt(5)) / 2, 'phi2']]) {   // the step between marks, in grid squares: 1, φ, φ² (each Φ times the last)
+      const d = document.createElement('div'); d.className = 'tag gtag'; d.textContent = txt; d.style.borderColor = col(st); d.style.borderWidth = '2px';   // on the bar it names, at its middle
+      d.title = 'step ' + txt + ' (in grid squares of the Nine Square page)';
+      const o = new CSS2DObject(d); o.position.set(...at(x, 0)); o.position.y += 0.07 * Math.max(1, G.r / 2); sphGroup.add(o);
+    }
+  });
+}
+const rulerMark = (m, g) => g === 2 ? m : (/^[−-]?1$/.test(m) ? m.replace('1', '1/2') : m + '/2');   // a ruler mark of the Nine Square page, in edges from the grid's center
+function rulerReadout(G, c) {
+  const R = dv('nineSquare.ruler'); if (!R) return '';
+  const g = G.g, unitW = c.model === 'cubes' ? 'edges' : 'small edges', sw = (s) => '<span class="rsw" style="background:' + rulerCol(s) + '"></span>';
+  const cuts = R.cuts.map((k) => {
+    const L = exv(k.long) * g, Sh = exv(k.short) * g, whole = exv(k.to) - exv(k.from);
+    return '<br>' + esc(rulerMark(k.at, g)) + ' cuts ' + esc(rulerMark(k.from, g)) + ' … ' + esc(rulerMark(k.to, g)) + ': ' + esc(k.long) + ' ÷ ' + esc(k.short) + ' = <span class="num">' + fx(L, 4) + '</span> ÷ <span class="num">' + fx(Sh, 4) + '</span> ' + unitW + ' = <span class="num">' + fx(L / Sh, 6) + '</span> = Φ <span class="muted">(' + esc(k.work) + '; whole line ' + fx(whole * g / 2, 4) + ' ' + unitW + ')</span>';
+  }).join('');
+  const more = (c.grids || []).filter((x) => !(x.grid === g && Math.abs(exv(x.layer) - exv(c.layer || '0')) < 1e-9));
+  return '<li style="--c:' + NINE_C + '"><b>The golden ruler on each grid</b><br>Marks ' + R.marks.map((m) => '±' + esc(rulerMark(m, g))).join(', ') + ' ' + unitW + ' from the grid\'s center, on its two center lines, two diagonals and four inner grid lines (the diagonal\'s marks are √2 times as far out, so its √5 mark is where the diagonal meets the circle). Steps: ' + sw('phi2') + ' φ² = <span class="num">' + fx(g * phi * phi, 4) + '</span> ' + sw('phi') + ' φ = <span class="num">' + fx(g * phi, 4) + '</span> ' + sw('one') + ' 1 = <span class="num">' + fx(g, 4) + '</span> ' + unitW + ' (a grid square is ' + g + ' ' + (g === 1 ? esc(unitW.replace(/s$/, '')) : unitW) + '; the diagonal\'s steps are √2 times these). The ruler is symmetric about the center, so only the right-hand half is listed; the left is its mirror image.</li>'
+    + '<li style="--c:' + NINE_C + '"><b>The golden cuts on it</b>' + cuts + '<br><span class="muted">Each cut holds on every line of the ruler; on a diagonal both pieces are √2 times as long.</span></li>'
+    + '<li style="--c:' + NINE_C + '"><b>The sphere</b><br>' + esc(R.sphere) + (c.model === 'cubes' && c.radius === '√11/2' ? ' So the √11/2 sphere of the cubes carries no golden cut of its own.' : '') + '</li>'
+    + (more.length ? '<li style="--c:' + NINE_C + '"><b>More 3 × 3 grids in this model</b><br>' + more.map((x) => (x.grid === 2 ? '2 × 2 blocks' : 'edges') + ', ' + esc(x.layer) + ' from the center, sphere r² = ' + esc(x.radiusSquared)).join('; ') + '. The same ruler fits each (the page draws the grid nearest the center).</li>' : '');
+}
 function renderNine() {
   sphGroup.clear();
   const c = nineSquareFit(), G = nineGeom(c), r = G.r, rc = G.g * Math.sqrt(10) / 2;
@@ -589,6 +776,7 @@ function renderNine() {
       const ring = new THREE.Mesh(new THREE.TorusGeometry(rc, 0.024 * Math.max(1, r / 2), 8, 160), new THREE.MeshStandardMaterial({ color: NINE_C, emissive: '#4a1a7a', emissiveIntensity: 0.5, metalness: 0.3, roughness: 0.35 }));
       ring.rotation.x = Math.PI / 2; ring.position.y = y; sphGroup.add(ring);
     }
+    if (S.sphRuler) drawRuler(G, c);
     const unitW = c.model === 'cubes' ? 'edges' : 'small edges', size = c.model === 'cubes' ? c.n + '×' + c.n + '×' + c.n + ' cubes' : 'star tetrahedron of edge ' + c.f;
     const circ = '<a href="' + NINE_URL + '" target="_blank" rel="noopener">Nine Square</a>\'s circle x² + y² = 10 (' + (G.g === 2 ? 'grid side 2, as on that page: each square of the 3 × 3 grid is a block of 2 × 2 ' + unitW + ', so the circle is x² + y² = 10 itself, radius √10' : 'grid side 2 there, 1 here, so its radius is √10/2') + ')';
     const where = c.model === 'cubes'
@@ -599,13 +787,13 @@ function renderNine() {
     $('#sphOut').innerHTML = '<li style="--c:' + NINE_C + '"><b>The Nine Square sphere</b><br>r = ' + esc(G.rText) + ' ' + unitW + ' ≈ <span class="num">' + fx(r, 4) + '</span> · largest miss <span class="num">' + missT(miss) + '</span></li>'
       + '<li style="--c:' + NINE_C + '"><b>The circle on each grid</b><br>' + where + '</li>'
       + '<li style="--c:' + NINE_C + '"><b>In 3D</b><br>In the ' + esc(size) + ' it passes through ' + esc(c.on || G.P.length + ' corners') + '.' + (c.model === 'cubes' && G.layers.length > 1 ? ' No sphere about the center can be √10/2 and meet corners here, because the center is the middle of a cube, not a point of a grid.' : '') + '</li>'
+      + (S.sphRuler ? rulerReadout(G, c) : '')
       + '<li style="--c:' + NINE_C + '"><b>Other sizes</b><br>' + esc(nineSizes()) + '</li>';
     $('#stSpheres').textContent = 'Nine Square';
   } else {
     $('#sphOut').innerHTML = '<li>Switch on the sphere to see the circle of <a href="' + NINE_URL + '" target="_blank" rel="noopener">Nine Square</a> in this model.</li>';
     $('#stSpheres').textContent = 'off';
   }
-  $('#spheres').setAttribute('aria-pressed', String(S.sphN));
   invalidate();
 }
 function nineSizes() {   // which sizes carry the circle, from the data
@@ -627,14 +815,17 @@ function renderKepler() {
 }
 
 // ---------- state ----------
-const S = { preset: 'golden', meas: 'icosa', pSize: 100, pDia: 2, sub: { 'two-paths': 'both', duals: 'dodeca', 'five-tetrahedra': 'five', 'golden-rectangles': 'icosa', 'tet-icosa': 'regular', 'fill-cubes': '3', 'fill-tetra': '2', 'fill-dodeca': 'ring', 'fill-icosa': 'ring' }, tet: 'one', inner: false, outer: 0, style: 'struts', i: -1, steps: [], playing: false, cuts: false, dimPast: true, sphR: false, sphM: false, sphI: false, sphN: true, sphSel: 'auto', view: 'free', gold: null, goldCut: 0 };
+const S = { preset: 'golden', meas: 'icosa', pSize: 100, pDia: 2, sub: { 'two-paths': 'both', duals: 'dodeca', 'five-tetrahedra': 'five', 'golden-rectangles': 'icosa', 'tet-icosa': 'regular', 'fill-cubes': '3', 'fill-tetra': '2', 'fill-dodeca': 'ring', 'fill-icosa': 'ring' }, pull: false, cstruts: false, calone: false, tet: 'one', inner: false, outer: 0, style: 'struts', i: -1, steps: [], playing: false, cuts: false, dimPast: true, sphR: false, sphM: false, sphI: false, sphOn: false, sphLast: ['sphR', 'sphI'], sphN: true, sphRuler: true, rulerLines: { axes: true, diagonals: true, inner: true }, rulerSteps: true, colorEdit: false, sphKeys: null, barFold: false, view: 'free', gold: null, goldCut: 0 };
 
 // golden cuts show at step 2 by themselves, or everywhere once switched on under Look
 const cutsOn = () => S.cutsTouched ? S.cuts : (S.preset === 'golden' && S.i >= 0 && S.steps[S.i] && S.steps[S.i].key === 'oct');
+// "Cuboctahedron alone" (even edges of the star-tetrahedron fill only): every other layer is held back, the vector equilibrium and its struts stay
+const aloneOn = () => !!S.calone && S.preset === 'fill-tetra' && !((+S.sub['fill-tetra'] / 2) % 2);
+const aloneHides = (L) => aloneOn() && L.key !== 'ctr' && L.key !== 'ctrStruts';
 function applyVisibility() {
   const steps = S.steps, cur = S.i;
   for (const L of LAYERS.values()) {
-    if (S.preset !== 'golden') { L.state = S.gold && !L.overlay ? 'dim' : 'on'; L.g.visible = L.overlay ? !!(L.showWhen && L.showWhen()) : !L.userHidden; continue; }
+    if (S.preset !== 'golden') { L.state = S.gold && !L.overlay ? 'dim' : 'on'; L.g.visible = L.overlay ? !!(L.showWhen && L.showWhen()) : !L.userHidden && !aloneHides(L); continue; }
     if (L.overlay) { L.g.visible = !!(L.showWhen && L.showWhen()); L.state = 'on'; continue; }
     const idx = steps.findIndex((s) => s.key === L.key || (L.key === 'tetB' && s.key === 'tet'));
     const inTour = cur < 0 || idx <= cur;
@@ -644,11 +835,13 @@ function applyVisibility() {
   for (const L of LAYERS.values()) styleLayer(L);
   for (const L of LAYERS.values()) if (L.tagObjs) L.tagObjs.forEach((o) => { o.visible = L.g.visible; });
   if (S.preset === 'golden') { const o = LAYERS.get('oct'); if (cutsOn() && o && o.g.visible) { o.state = 'dim'; styleLayer(o); } }
+  for (const L of LAYERS.values()) if (L.overlay && L.g.visible) paintLayer(L);   // last: their contrast is measured against the layers
   $('#cuts').checked = cutsOn();
   renderLayersList(); renderSphereSelect(); renderSpheres(); invalidate(); updatePrintStats();
 }
 
 // ---------- tour card ----------
+const cutKey = (k, dash) => '<span class="gk' + (dash ? ' dash' : '') + '" style="background:' + hiTone(k) + '"></span>';   // the color a cut's part has now
 function sw(c) { return '<span class="sw" style="background:' + c + '"></span>'; }
 function tetNote() {
   const a = eT(EX.tetra) + ' ≈ ' + fx(eV(EX.tetra), 3), b = eT(EX.octa) + ' ≈ ' + fx(eV(EX.octa), 3);
@@ -666,21 +859,23 @@ function renderTour() {
   if (S.preset !== 'golden') { t.innerHTML = presetCard(S.preset); bindChips(); return; }
   const steps = S.steps, n = steps.length;
   if (S.i < 0) {
-    t.innerHTML = '<div class="tk">' + sw('#c9a24a') + '<span>The golden nest · ' + n + ' steps</span></div><h2>Nine shells, one ratio</h2>'
-      + '<p class="val">each cycle grows by Φ³ = 2 + √5 <small>≈ 4.236</small></p>'
-      + '<p>From a small icosahedron out to a dodecahedron Φ³ times the first, every solid touches the next at its corners, its edges or a golden cut. Lengths are in units of ' + UNITS[S.meas].what + ' (change it under Explore).</p>'
+    t.innerHTML = '<div class="tk">' + sw('#c9a24a') + '<span>The golden nest · ' + n + ' steps</span></div><h2>Nine steps, nested by the golden ratio</h2>'
+      + '<p class="val">steps 5 to 9 multiply every length by Φ³ = 2 + √5 <small>≈ 4.236</small></p>'
+      + '<p>The solids nest inside one another, with sizes set by the golden ratio. The tour starts with the default nest; more cycles in or out are under Explore. Lengths are in units of ' + UNITS[S.meas].what + ' (change it under Explore).</p>'
+      + '<p>Steps 5 to 9 are one cycle: a dodecahedron, two stellations and an icosahedron, back to a dodecahedron Φ³ times larger. The next cycle repeats from there.</p>'
+      + '<p>The nine steps: the five Platonic solids, one inside the next (1 to 5: icosahedron, octahedron, tetrahedron, cube, dodecahedron), then two stellated forms (6 and 8) with the icosahedron (7) and the dodecahedron (9) at the next scale.</p>'
       + '<p class="note">The five Platonic solids sit in the order of the printed Nested Polyhedra model; the stellations carry the nest on.</p>'
       + '<div class="nav"><button id="replay" title="Play the opening again">↻ Replay</button><button id="start">Start the tour ›</button></div>' + dotsHtml();
     $('#start').onclick = () => go(0); $('#replay').onclick = () => buildIn(); bindDots(); CARD_OPTS = ''; syncNestOpts(); return;
   }
   const s = steps[S.i], num = s.n === 'in' ? 'In ' + (S.i + 1) : 'Step ' + s.n;
   CARD_OPTS = s.tetMode ? tetChips() : '';
-  t.innerHTML = '<div class="tk">' + sw(s.color) + '<span>' + num + ' of ' + (S.inner ? 'in 2 + ' : '') + (n - (S.inner ? 2 : 0)) + ' · the golden nest</span></div>'
+  t.innerHTML = '<div class="tk">' + sw(LAYERS.get(s.key).color) + '<span>' + num + ' of ' + (S.inner ? 'in 2 + ' : '') + (n - (S.inner ? 2 : 0)) + ' · the golden nest</span></div>'
     + '<h2>' + esc(s.title) + '</h2><p class="val">' + (s.edge.startsWith('spikes') ? esc(s.edge) : 'edge ' + esc(s.edge)) + ' <small>≈ ' + fx(s.value, 3) + '</small></p>'
     + CARD_OPTS
     + '<p>' + esc(s.text()) + '</p>'
     + (s.key === 'tet' ? tetNote() : '') + stellNote(s)
-    + (s.key === 'oct' ? '<p class="note">The gold part of each edge is Φ times the red part. Turn this off under Look.</p>' : '')
+    + (s.key === 'oct' ? '<p class="note">The ' + cutKey('phi') + 'long part of each edge is Φ times the ' + cutKey('one') + 'short part. Turn this off, or change the colors, under Look.</p>' : '')
     + '<div class="nav"><button id="back" ' + (S.i <= 0 ? '' : '') + '>‹ Back</button><button id="play" aria-pressed="' + S.playing + '" aria-label="' + (S.playing ? 'Pause' : 'Play') + '">' + (S.playing ? '❚❚' : '▶') + '</button><button id="next">' + (S.i >= n - 1 ? 'Show all' : 'Next ›') + '</button></div>' + dotsHtml();
   $('#back').onclick = () => go(S.i - 1); $('#next').onclick = () => go(S.i >= n - 1 ? -1 : S.i + 1); $('#play').onclick = togglePlay;
   bindOpts(t); bindDots(); syncNestOpts();
@@ -691,6 +886,9 @@ function tetChips() { return '<div class="chips" role="group" aria-label="Tetrah
 let CARD_OPTS = '';
 function bindOpts(root) {
   root.querySelectorAll('[data-sub]').forEach((b) => b.onclick = () => { const [k, v] = b.dataset.sub.split(':'); S.sub[k] = v; setPreset(k, true); });
+  root.querySelectorAll('[data-pull]').forEach((b) => b.onclick = () => { S.pull = b.dataset.pull === '1'; if (S.pull && (+S.sub['fill-tetra'] / 2) % 2) S.sub['fill-tetra'] = '4'; setPreset(S.preset, true); });   // from an edge with an octahedron at the center, go to the first with a vector equilibrium
+  root.querySelectorAll('[data-cstruts]').forEach((b) => b.onclick = () => { S.cstruts = b.dataset.cstruts === '1'; setPreset(S.preset, true); });
+  root.querySelectorAll('[data-calone]').forEach((b) => b.onclick = () => { S.calone = b.dataset.calone === '1'; setPreset(S.preset, true); });
   root.querySelectorAll('[data-tet]').forEach((b) => b.onclick = () => { S.tet = b.dataset.tet; rebuild(); setHash(); });
 }
 function syncNestOpts() {
@@ -700,7 +898,7 @@ function syncNestOpts() {
   syncHints();
 }
 function syncHints() {
-  const sheetOff = $('#sheet').classList.contains('off'), leftOff = $('#left').hidden;
+  const sheetOff = $('#sheet').classList.contains('off'), leftOff = $('#tourBox').hidden;
   let h = $('#tourHint');
   if (!h) { h = document.createElement('p'); h.id = 'tourHint'; h.className = 'hint'; h.innerHTML = 'The unit, layers, sphere checker and look are set in Explore &amp; numbers. <button type="button">Open it</button>'; h.querySelector('button').onclick = () => setSheet(true); $('#tour').appendChild(h); }
   h.hidden = !sheetOff;
@@ -726,7 +924,7 @@ function presetCard(name) {
   if (name === 'duals') { const t = { dodeca: ['edges ' + eT(EX.dode) + ' and ' + eT(P3(1)), 'The dodecahedron and its dual icosahedron share a middle sphere, radius ' + eT([2, -2, 0]) + '. Each edge crosses its partner at a right angle, and the icosahedron\'s edge is Φ times the dodecahedron\'s: the dual pair is itself golden.'], cube: ['edges ' + eT(EX.cube) + ' and ' + eT(EX.tetra), 'The cube and its dual octahedron share a middle sphere, radius ' + eT(EX.octa) + '. Each of the 12 cube edges crosses one octahedron edge at its midpoint, at a right angle.'], tetra: ['edges ' + eT(EX.tetra) + ' and ' + eT(EX.tetra), 'The tetrahedron is its own dual. With its mirror image on one middle sphere it makes the star tetrahedron of step 3.'] }[sv]; val = t[0]; body = t[1]; extra = chips(name, [['dodeca', 'Dodecahedron + icosahedron'], ['cube', 'Cube + octahedron'], ['tetra', 'Tetrahedron + mirror']]); }
   if (name === 'five-cubes') { val = 'five cubes of edge ' + eT(EX.cube); body = 'The dodecahedron\'s 20 corners hold five cubes, each turned 72° from the last about a five-fold axis. Every corner belongs to two of them, and every cube edge is a diagonal of one pentagon: each pentagon carries one edge of each cube.'; }
   if (name === 'five-tetrahedra') { val = 'tetrahedra of edge ' + eT(EX.tetra); extra = chips(name, [['five', 'Five'], ['ten', 'Ten']]); body = sv === 'ten' ? 'Both tetrahedra from each of the five cubes: ten in all, two through every corner of the dodecahedron.' : 'One tetrahedron from each of the five cubes. Together they use all 20 corners once and twist one way; their mirror image twists the other.'; }
-  if (name === 'golden-rectangles') { val = 'sides ' + eT(EX.icosa) + ' and ' + eT(EX.dode); extra = chips(name, [['icosa', 'Icosahedron'], ['dodeca', 'With the dodecahedron']]); body = 'The icosahedron\'s 12 corners are the corners of three golden rectangles at right angles. Here the short sides are the icosahedron\'s edge, ' + eT(EX.icosa) + ', and the long sides are ' + eT(EX.dode) + ': the dodecahedron\'s edge.'; }
+  if (name === 'golden-rectangles') { val = 'sides ' + eT(EX.icosa) + ' and ' + eT(EX.dode); extra = chips(name, [['icosa', 'Icosahedron'], ['dodeca', 'With the dodecahedron']]); body = 'The icosahedron\'s 12 corners are the corners of three golden rectangles at right angles. Here the short sides are the icosahedron\'s edge, ' + eT(EX.icosa) + ', and the long sides are ' + eT(EX.dode) + ': the dodecahedron\'s edge.' + (S.sub[name] === 'dodeca' ? ' Six of the dodecahedron\'s edges (' + cw('rectEdges', 'gold', 'marked') + ') lie in the rectangles\' planes, each parallel to a long side and the same length. The icosahedron\'s corners are not its corners.' : ''); }
   if (name === 'kepler') { val = 'sphere, cube, sphere, tetrahedron, …'; body = 'In Mysterium Cosmographicum (1596) Johannes Kepler proposed that the five solids, nested with a sphere between each pair, set the spacing of the six planets then known: Saturn, cube, Jupiter, tetrahedron, Mars, dodecahedron, Earth, icosahedron, Venus, octahedron, Mercury. That was his claim; his later laws replaced it. The Numbers tab compares these spheres with the planets\' mean distances.'; }
   if (name === 'fill-cubes') {
     const n = +sv, F = cubeFacts(n), cube = (v) => [v, v + '×' + v + '×' + v];
@@ -740,9 +938,12 @@ function presetCard(name) {
     const serTxt = (k) => (dv('starTetrahedra.series.' + k + '.cubes') || []).slice(0, 3).join(', '), serF = (k) => (dv('starTetrahedra.series.' + k + '.f') || []).slice(0, 3).join(', ');
     const f = +sv, T = tetraFacts(f), ed = (v) => [v, 'edge ' + v];
     const tf = dvf('starTetrahedra.f');
-    extra = rows(name, [['Center space: a regular octahedron', tf.filter((v) => (v / 2) % 2).map(ed)], ['Center point: a vector equilibrium', tf.filter((v) => !((v / 2) % 2)).map(ed)]]);
+    extra = rows(name, [['Center space: a regular octahedron', tf.filter((v) => (v / 2) % 2).map(ed)]]) + '<div class="chiplab">Center point: a vector equilibrium</div>' + chips(name, tf.filter((v) => !((v / 2) % 2)).map(ed))
+      + '<div class="chips" role="group"><button data-pull="' + (!T.odd && S.pull ? 0 : 1) + '" aria-pressed="' + (!T.odd && !!S.pull) + '">Pull back to see the cuboctahedron</button></div>'
+      + (T.odd ? '' : '<div class="chips" role="group"><button data-cstruts="' + (S.cstruts ? 0 : 1) + '" aria-pressed="' + !!S.cstruts + '">Struts to the center</button><button data-calone="' + (S.calone ? 0 : 1) + '" aria-pressed="' + !!S.calone + '">Cuboctahedron alone</button></div>');
     val = 'edge ' + f + ' · ' + T.vol + ' small tetrahedra';
-    body = 'Two tetrahedra of edge ' + f + ' interlaced make a star tetrahedron. Its eight points are tetrahedra of edge ' + f / 2 + ', ' + (f === 2 ? 'one small tetrahedron each' : 'worth ' + Math.pow(f / 2, 3) + ' small ones each') + ', ' + T.vol + ' in all; the octahedron where the two cross sits between them. ' + (T.odd ? 'The center of the whole falls in the middle of a regular octahedron: a space. This is the series ' + serTxt('odd') + ' and on (edge ' + serF('odd') + ' …).' : 'The center of the whole falls on a lattice point: its twelve nearest neighbors make a cuboctahedron, Buckminster Fuller\'s vector equilibrium, eight tetrahedra and six half-octahedra meeting at the point. This is the series ' + serTxt('even') + ' and on (edge ' + serF('even') + ' …).');
+    body = 'Two tetrahedra of edge ' + f + ' interlaced make a star tetrahedron. Its eight points are tetrahedra of edge ' + f / 2 + ', ' + (f === 2 ? 'one small tetrahedron each' : 'worth ' + Math.pow(f / 2, 3) + ' small ones each') + ', ' + T.vol + ' in all; the octahedron where the two cross sits between them. ' + (T.odd ? 'The center of the whole falls in the middle of a regular octahedron: a space. This is the series ' + serTxt('odd') + ' and on (edge ' + serF('odd') + ' …).' : 'The center of the whole falls on a lattice point: its twelve nearest neighbors make a cuboctahedron, Buckminster Fuller\'s vector equilibrium, eight tetrahedra and six half-octahedra meeting at the point. It is not a Platonic solid (it has two kinds of face, 8 triangles and 6 squares; it is one of the Archimedean solids), so it is not one of the five. ' + (S.pull ? 'The eight points are pulled back along their corner directions: the octahedron where the two tetrahedra cross stands clear, and the vector equilibrium inside it has its twelve corners at the midpoints of that octahedron\'s edges. ' : 'Pull the points back to see it inside the octahedron where the two tetrahedra cross. ') + (S.cstruts ? 'The twelve ' + cw('ctrStruts', 'purple ') + 'struts run from the center to its corners, each as long as an edge. ' : '') + 'This is the series ' + serTxt('even') + ' and on (edge ' + serF('even') + ' …).');
+    if (aloneOn()) body = 'The cuboctahedron on its own, Buckminster Fuller\'s vector equilibrium. It is Archimedean: one of the thirteen Archimedean solids, convex, with regular faces of more than one kind, alike at every corner. It has 12 corners, 8 triangles and 6 squares, and every edge is the same length' + (S.cstruts ? ', the same as each ' + cw('ctrStruts', 'purple ') + 'strut to the center' : '') + '. It is not Platonic and not regular: the five Platonic solids have one kind of face with the same number at every corner, and this one has two kinds of face. In the star fill it is the shape where eight tetrahedra and six half-octahedra meet at the center.';
     tail = li(['One tetrahedron of edge ' + f + ': ' + T.vol + ' = ' + nT(T.T) + ' + ' + nO(T.O) + ', each octahedron worth 4 tetrahedra', 'The star: ' + T.star + ' in all, the eight points (' + T.vol + ') and the shared octahedron of edge ' + f / 2 + ' (' + T.vol / 2 + ': ' + nT(T.Tc) + ' + ' + nO(T.Oc) + ')', 'Lengths here are in small-tetrahedron edges, not the unit chosen under Explore']) + '<p class="fine">Tetrahedra alone do not fill space, and neither do octahedra; together they do.</p>';
   }
   if (name === 'fill-dodeca') {
@@ -750,7 +951,7 @@ function presetCard(name) {
     extra = chips(name, [['one', 'One'], ['ring', faceWord('dodecahedron') + ' around it'], ['gaps', 'The gaps'], ['close', 'Close one']]);
     if (sv === 'one') { val = 'edge ' + eT(EX.dode) + ' · dihedral angle ' + deg(G.dihedral) + '°'; body = 'One dodecahedron. At each edge two pentagons meet at ' + deg(G.dihedral) + '°. To fill the space around an edge, whole copies have to add up to 360°.'; }
     else if (sv === 'ring') { val = '1 + ' + dc.F + ' = ' + touch + ', no overlap'; body = 'A dodecahedron on each of the ' + dc.F + ' pentagons, sharing the whole face: each is the first one mirrored in that face. The ' + touch + ' overlap nowhere (the largest overlap found between any two is ' + G.worst.toExponential(0) + ', which is rounding). Each touches the first across a whole face; neighbors touch one another only along edges and at corners.'; }
-    else if (sv === 'gaps') { val = '3 × ' + deg(G.dihedral) + '° = ' + deg(3 * G.dihedral) + '° · ' + deg(G.gap) + '° short'; body = 'Around each of the ' + dc.E + ' edges the first dodecahedron and the two beside it take 3 × ' + deg(G.dihedral) + '° = ' + deg(3 * G.dihedral) + '°. The last ' + deg(G.gap) + '° stays open as a thin wedge. The red faces are the ' + 2 * dc.E + ' that bound these ' + dc.E + ' gaps; each meets its partner only along the shared edge. Cubes need 4 × 90° = 360°, which is why they fill space and dodecahedra do not.'; }
+    else if (sv === 'gaps') { val = '3 × ' + deg(G.dihedral) + '° = ' + deg(3 * G.dihedral) + '° · ' + deg(G.gap) + '° short'; body = 'Around each of the ' + dc.E + ' edges the first dodecahedron and the two beside it take 3 × ' + deg(G.dihedral) + '° = ' + deg(3 * G.dihedral) + '°. The last ' + deg(G.gap) + '° stays open as a thin wedge. The ' + cw('gaps', 'red', 'marked') + ' faces are the ' + 2 * dc.E + ' that bound these ' + dc.E + ' gaps; each meets its partner only along the shared edge. Cubes need 4 × 90° = 360°, which is why they fill space and dodecahedra do not.'; }
     else { val = 'overlaps by ' + fx(G.pick.hit * 100, 0) + '%'; body = 'Close a gap by sharing a face with a neighbor beside it: the new one lands ' + fx(G.pick.hit * 100, 0) + '% of its volume inside the next neighbor. Of the ' + G.cand.length + ' places where another dodecahedron could share a whole face with one of the ' + dc.F + ', ' + G.nOver + ' overlap one of the ' + touch + ' and ' + G.nFree + ' overlap none. The gaps stay open either way: a wedge of ' + deg(G.gap) + '° has no room for a dodecahedron\'s ' + deg(G.dihedral) + '° edge.'; }
     tail = '<p class="fine">The 120-cell has 120 dodecahedral cells, three at every edge. Projected radially onto the 3-sphere it becomes a tiling by slightly inflated spherical dodecahedra, whose dihedral angles are ' + need + '°. A flat dodecahedron has ' + deg(G.dihedral) + '°, so three flat copies around an edge leave ' + deg(G.gap) + '° open, and each angle is ' + (need - G.dihedral / DEG).toFixed(3) + '° short of the spherical one. The ' + need + '° is not the 144° angle between cells of the Euclidean 4D polytope.</p>';
   }
@@ -760,7 +961,7 @@ function presetCard(name) {
     if (sv === 'one') { val = 'edge ' + eT(EX.icosa) + ' · dihedral angle ' + deg(G.dihedral) + '°'; body = 'One icosahedron. At each edge two triangles meet at ' + deg(G.dihedral) + '°. Copies around an edge close up when their angles add to 360°.'; }
     else if (sv === 'ring') { val = '1 + ' + ic.F + ' = ' + touchI + ' · ' + G.pairs.length + ' overlaps'; body = 'An icosahedron on each of the ' + ic.F + ' triangles, sharing the whole face: each is the first one mirrored in that face. None of the ' + ic.F + ' overlaps the first (largest overlap found ' + G.worst0.toExponential(0) + ', rounding). But neighbors beside each other do: at each of the ' + ic.E + ' edges the two neighbors across the two faces overlap, ' + G.pairs.length + ' pairs in all, each by ' + pct(G.pairs[0].hit) + ' of an icosahedron.'; }
     else if (sv === 'overlap') { val = 'overlap ' + pct(G.pr.hit) + ' of an icosahedron'; body = 'Around one edge the first icosahedron and the two neighbors across its two faces take 3 × ' + deg(G.dihedral) + '° = ' + deg(3 * G.dihedral) + '°, which is ' + deg(G.excess) + '° more than a full turn. The two neighbors share that extra wedge: ' + pct(G.pr.hit) + ' of one icosahedron. This is the other way round from the dodecahedra, where three take 3 × ' + deg(dodecaFill().dihedral) + '° and leave a gap.'; }
-    else if (sv === 'gap') { val = '2 × ' + deg(G.dihedral) + '° = ' + deg(2 * G.dihedral) + '° · ' + deg(G.open2) + '° open'; body = 'With only one neighbor, the first icosahedron and it take 2 × ' + deg(G.dihedral) + '° = ' + deg(2 * G.dihedral) + '° around the edge and leave ' + deg(G.open2) + '° open (the red faces). One more icosahedron needs ' + deg(G.dihedral) + '° of room and only ' + deg(G.open2) + '° is open, so it overlaps by the other ' + deg(G.dihedral - G.open2) + '°. No whole number of icosahedra adds to 360°, so they do not fill space.'; }
+    else if (sv === 'gap') { val = '2 × ' + deg(G.dihedral) + '° = ' + deg(2 * G.dihedral) + '° · ' + deg(G.open2) + '° open'; body = 'With only one neighbor, the first icosahedron and it take 2 × ' + deg(G.dihedral) + '° = ' + deg(2 * G.dihedral) + '° around the edge and leave ' + deg(G.open2) + '° open (the ' + cw('gap', 'red', 'marked') + ' faces). One more icosahedron needs ' + deg(G.dihedral) + '° of room and only ' + deg(G.open2) + '° is open, so it overlaps by the other ' + deg(G.dihedral - G.open2) + '°. No whole number of icosahedra adds to 360°, so they do not fill space.'; }
     else { const M = icosaMore(); val = M.nOver + ' of ' + M.n + ' more places overlap'; body = 'Mirror each of the ' + ic.F + ' across its other faces and you reach ' + M.n + ' new places where another icosahedron could share a whole face. ' + M.nOver + ' of them overlap one of the ' + touchI + ' already placed, by ' + M.vals.map((v) => fx(v * 100, 1) + '%').join(', ') + ' of an icosahedron (the largest, ' + fx(M.max * 100, 1) + '%); ' + M.nFree + ' overlap none.'; }
     tail = '<p class="fine">Recomputed from the faces drawn. Overlaps and placements are numerical estimates (floating point, tolerance 1e-9), not exact values.</p>';
   }
@@ -798,6 +999,7 @@ function rebuild() {
 }
 function setPreset(name, keepSub) {
   if (S.gold) clearGold(false);
+  if (name !== S.preset) S.sphKeys = null;
   S.preset = name; S.playing = false; clearInterval(playT);
   if (name === 'golden') { buildNest(); S.i = -1; } else buildPreset(name);
   sphGroup.clear();
@@ -810,13 +1012,15 @@ function setPreset(name, keepSub) {
 function maxVisibleR() { let r = 0.5; for (const L of LAYERS.values()) if (L.g.visible && !L.overlay) r = Math.max(r, L.R); if (S.preset === 'kepler') r = 1; return r; }
 let hashLock = false, hashRoute = '';
 const SUB_DEFAULT = { ...S.sub }, LOOKS = ['struts', 'glass', 'solid'];
-// The hash is a route (nest, step-n, make, golden-id: the old links) plus optional settings joined by &: unit=<UNITS key>, look=struts|glass|solid, out=0|1|2 (cycles further out), in=1 (cycle further in), tet=one|star|eight, opt=<the picked option of the nest or fill>. Only settings that differ from the defaults are written.
+// The hash is a route (nest, step-n, make, golden-id: the old links) plus optional settings joined by &: unit=<UNITS key>, look=struts|glass|solid, out=0|1|2 (cycles further out), in=1 (cycle further in), tet=one|star|eight, opt=<the picked option of the nest or fill>, pull=1 (star tetrahedra: the points pulled back from the vector equilibrium). Only settings that differ from the defaults are written.
 function hashParams() {
   const p = [];
   if (S.meas !== 'icosa') p.push('unit=' + S.meas);
   if (S.style !== 'struts') p.push('look=' + S.style);
   if (S.preset === 'golden') { if (S.outer) p.push('out=' + S.outer); if (S.inner) p.push('in=1'); if (S.tet !== 'one') p.push('tet=' + S.tet); }
   else if (S.sub[S.preset] !== undefined && S.sub[S.preset] !== SUB_DEFAULT[S.preset]) p.push('opt=' + S.sub[S.preset]);
+  if (S.preset === 'fill-tetra' && S.pull && (+S.sub['fill-tetra'] / 2) % 2 === 0) p.push('pull=1');
+  if (S.preset === 'fill-tetra' && (+S.sub['fill-tetra'] / 2) % 2 === 0) { if (S.cstruts) p.push('cstruts=1'); if (S.calone) p.push('calone=1'); }
   return p;
 }
 function setHash(route) {
@@ -835,7 +1039,10 @@ function applyParams(parts) {   // settings from the hash; a value that is not v
   if (q.look && LOOKS.includes(q.look) && q.look !== S.style) setStyle(q.look);
   if (q.out !== undefined && ['0', '1', '2'].includes(q.out) && +q.out !== S.outer) { S.outer = +q.out; $('#outer').value = q.out; dirty = true; }
   if (q.in !== undefined && (q.in === '1') !== S.inner) { S.inner = q.in === '1'; $('#inner').checked = S.inner; dirty = true; }
+  if (q.pull !== undefined && (q.pull === '1') !== S.pull) { S.pull = q.pull === '1'; dirty = true; }
   if (q.tet && ['one', 'star', 'eight'].includes(q.tet) && q.tet !== S.tet) { S.tet = q.tet; dirty = true; }
+  if (q.cstruts !== undefined && (q.cstruts === '1') !== S.cstruts) { S.cstruts = q.cstruts === '1'; dirty = true; }
+  if (q.calone !== undefined && (q.calone === '1') !== S.calone) { S.calone = q.calone === '1'; dirty = true; }
   return { dirty, opt: q.opt };
 }
 function fromHash() {
@@ -888,12 +1095,65 @@ function renderNests() {
   $('#nests').innerHTML = list(false); $('#fills').innerHTML = list(true);
   document.querySelectorAll('#nests button, #fills button').forEach((b) => b.onclick = () => setPreset(b.dataset.n));
 }
+// The rows are rebuilt only when the layers (or Customize colors) change, so an open color picker and the focus survive a redraw.
+let rowsSig = '', rowPick = new Map();
 function renderLayersList() {
   const list = [...LAYERS.values()].filter((L) => !L.overlay && L.key !== 'tetB');
-  $('#layers').innerHTML = list.map((L) => '<label class="tog"><input type="checkbox" data-l="' + L.key + '" ' + (L.userHidden ? '' : 'checked') + '>' + sw(L.color) + '<span>' + esc(L.label) + '</span><small>' + (L.edgeText ? esc((L.stell ? 'spikes ' : '') + L.edgeText) : '') + '</small></label>').join('');
-  $('#layers').querySelectorAll('input').forEach((c) => c.onchange = () => { const L = LAYERS.get(c.dataset.l); L.userHidden = !c.checked; const B = LAYERS.get('tetB'); if (c.dataset.l === 'tet' && B) B.userHidden = L.userHidden; applyVisibility(); });
   $('#stLayers').textContent = list.filter((L) => L.g.visible).length + ' of ' + list.length + ' shown';
+  $('#colorEdit').setAttribute('aria-pressed', String(S.colorEdit)); $('#colorEdit').textContent = S.colorEdit ? 'Done with colors' : 'Customize colors'; $('#colorNote').hidden = !S.colorEdit;
+  const rows = S.colorEdit ? [...LAYERS.values()].filter((L) => !L.overlay) : list, sig = JSON.stringify([S.preset, S.colorEdit, rows.map((L) => [L.key, L.label, L.edgeText, aloneHides(L)])]);
+  if (sig !== rowsSig) { rowsSig = sig; buildLayerRows(rows); }
+  for (const L of rows) {
+    const c = $('#layers').querySelector('[data-l="' + L.key + '"]'); if (c) c.checked = !(L.userHidden || aloneHides(L));
+    const s = $('#layers').querySelector('[data-sw="' + L.key + '"]'); if (s) s.style.background = L.color;
+    const p = rowPick.get(L.key); if (p) { if (p.pick.get() !== L.color) p.pick.set(L.color); p.reset.classList.toggle('none', L.color === L.base); }
+  }
+  $('#colorReset').hidden = !S.colorEdit || !rows.some((L) => L.color !== L.base);
 }
+function buildLayerRows(rows) {
+  const box = $('#layers'); rowPick = new Map();
+  const tick = (L) => '<input type="checkbox" data-l="' + L.key + '"' + (aloneHides(L) ? ' disabled' : '');
+  if (S.colorEdit) {
+    box.innerHTML = '';
+    for (const L of rows) {
+      const name = L.key === 'tetB' && S.preset === 'golden' ? L.label + ', second shade' : L.label, d = document.createElement('div'); d.className = 'crow';
+      d.innerHTML = (L.key === 'tetB' ? '<span class="nocheck"></span>' : tick(L) + ' aria-label="Show ' + esc(name) + '">') + '<span class="cname">' + esc(name) + (L.edgeText ? ' <span class="fine">' + esc((L.stell ? 'spikes ' : '') + L.edgeText) + '</span>' : '') + '</span>';
+      rowPick.set(L.key, pickRow(d, name + ' color', L.color, (v) => setLayerColor(L.key, v)));
+      box.appendChild(d);
+    }
+  } else box.innerHTML = rows.map((L) => '<label class="tog">' + tick(L) + '><span class="sw" data-sw="' + L.key + '"></span><span>' + esc(L.label) + '</span><small>' + (L.edgeText ? esc((L.stell ? 'spikes ' : '') + L.edgeText) : '') + '</small></label>').join('');
+  box.querySelectorAll('input[data-l]').forEach((c) => c.onchange = () => { const L = LAYERS.get(c.dataset.l); L.userHidden = !c.checked; if (c.dataset.l === 'ctrStruts') S.cstruts = c.checked; const B = LAYERS.get('tetB'); if (c.dataset.l === 'tet' && B) B.userHidden = L.userHidden; applyVisibility(); });
+}
+// A row of the color picker: the swatch and hex box of js/color-picker.js, and a reset that shows once the color is your own. set(hex) stores a pick, set(null) drops it.
+function pickRow(row, label, value, set) {
+  const pick = colorField({ label, value, onInput: (v) => { set(v); recolorSoon(); }, onCommit: (v) => { set(v); recolored(); } });
+  const reset = document.createElement('button'); reset.type = 'button'; reset.className = 'creset none'; reset.textContent = '↺'; reset.title = 'Back to the default color'; reset.setAttribute('aria-label', 'Reset: ' + label);
+  reset.onclick = () => { set(null); recolored(); row.querySelector('.color-in input').focus({ preventScroll: true }); };
+  row.append(pick.el, reset); return { pick, reset };
+}
+function setLayerColor(key, hex) { const L = LAYERS.get(key), id = S.preset + '/' + key; if (!L) return; if (hex && hex !== L.base) CUST.layers[id] = hex; else delete CUST.layers[id]; L.color = ownColor(key) || L.base; }
+function setHiColor(k, hex) { delete CUST.hi[k]; if (hex && hex !== hiBase(k)) CUST.hi[k] = hex; }
+let recT = 0;
+const recolorSoon = () => { if (!recT) recT = requestAnimationFrame(() => { recT = 0; recolor(); }); };   // while a color is dragged: once a frame
+function recolor() {   // everything on the model that takes a color
+  for (const pass of [false, true]) for (const L of LAYERS.values()) if (!!L.overlay === pass) paintLayer(L);   // layers first: a highlight is measured against them
+  if (S.gold) drawGold();
+  if (nineSquareFit() && S.sphN && S.sphRuler) renderNine(); else if (sphereMode() === 'three' && spheresOn()) renderSpheres();   // the dots and the list's swatches
+  renderLayersList(); syncHiColors(); invalidate();
+}
+function recolored() { saveColors(); recolor(); renderTour(); renderGolden(); if ($('#pane-make').innerHTML) renderMake(); }   // a settled pick: kept, and the cards and nets follow
+// Look: the highlight colors
+const hiPick = new Map();
+function renderHiColors() {
+  const box = $('#hiColors'), group = (t, keys) => { const l = document.createElement('div'); l.className = 'chiplab'; l.textContent = t; box.appendChild(l);
+    for (const k of keys) { const d = document.createElement('div'); d.className = 'crow'; d.innerHTML = '<span class="cname"><b>' + HI[k].sym + '</b>' + esc(HI[k].name) + '</span>'; hiPick.set(k, pickRow(d, (HI[k].ruler ? 'Golden ruler, ' : 'Golden cuts, ') + HI[k].sym + ' ' + HI[k].name + ' color', hiBase(k), (v) => setHiColor(k, v))); box.appendChild(d); } };
+  box.innerHTML = '<h3>Highlight colors</h3><p class="fine">Kept in this browser and used by every row and cut in the Golden tab, the golden cuts above and the golden ruler. Φ² and Φ³ follow Φ until you give them their own.</p>';
+  group('Golden cuts (Golden tab)', ['phi', 'phi2', 'phi3', 'one', 'ring']);
+  if (dv('nineSquare.ruler')) group('Golden ruler steps (Sphere checker)', ['rOne', 'rPhi', 'rPhi2']);
+  const b = document.createElement('div'); b.className = 'cbar'; b.innerHTML = '<button type="button" id="hiReset" hidden>Reset the highlight colors</button>'; box.appendChild(b);
+  $('#hiReset').onclick = () => { CUST.hi = {}; recolored(); }; syncHiColors();
+}
+function syncHiColors() { for (const [k, p] of hiPick) { const v = hiBase(k); if (p.pick.get() !== v) p.pick.set(v); p.reset.classList.toggle('none', !CUST.hi[k]); } if ($('#hiReset')) $('#hiReset').hidden = !Object.keys(CUST.hi).length; }
 function renderSphereSelect() {
   // Solids drawn now come first; picking one that is not drawn brings it in (its tour step, or its layer switched back on), so a sphere never shows round a solid you cannot see.
   const list = [...LAYERS.values()].filter((L) => L.solid && SPH[L.solid.kind] && !L.overlay && L.key !== 'tetB');
@@ -902,20 +1162,21 @@ function renderSphereSelect() {
   const shown = list.filter((L) => L.g.visible), hidden = list.filter((L) => !L.g.visible);
   $('#sphSolid').innerHTML = (S.preset === 'golden' ? '<option value="auto">Follow the tour</option>' : '')
     + (hidden.length ? '<optgroup label="Drawn now">' + shown.map(opt).join('') + '</optgroup><optgroup label="' + (S.preset === 'golden' ? 'Other steps: picking one goes there' : 'Switched off: picking one shows it') + '">' + hidden.map(opt).join('') + '</optgroup>' : shown.map(opt).join(''));
-  const cur = LAYERS.get(S.sphSel);
-  if (S.sphSel !== 'auto' && (!cur || !cur.g.visible)) S.sphSel = S.preset === 'golden' ? 'auto' : (shown[0] ? shown[0].key : 'auto');
-  $('#sphSolid').value = S.sphSel;
+  const on = sphereLayers(), one = !S.sphKeys && S.preset === 'golden' ? 'auto' : on.length === 1 && threeOf(on[0]) ? on[0].key : 'many';
+  if (one === 'many') $('#sphSolid').insertAdjacentHTML('afterbegin', '<option value="many">' + (!list.length ? 'No solid to check here' : on.length === 1 ? esc(on[0].label) + ' (tips)' : on.length ? on.length + ' layers, picked on the list' : 'No layer picked') + '</option>');   // picked on the closed info card's list
+  $('#sphSolid').value = one;
   const nine = !!nineSquareFit();
   $('#sec-spheres').hidden = S.preset === 'kepler' || (!!NESTS[S.preset].fill && !nine);
-  $('#sphSolidRow').hidden = nine; $('#sphNRow').hidden = !nine; document.querySelectorAll('.sphTri').forEach((el) => { el.hidden = nine; });
+  $('#sphSolidRow').hidden = nine; $('#sphNRow').hidden = !nine; $('#sphRulerRow').hidden = !nine; $('#sphRulerLines').hidden = !nine; document.querySelectorAll('.sphTri').forEach((el) => { el.hidden = nine; });
 }
 function pickSphereSolid(key) {
+  if (key === 'many') return;
   const L = LAYERS.get(key);
   if (key !== 'auto' && L && !L.g.visible) {
     const j = S.preset === 'golden' ? S.steps.findIndex((s) => s.key === key) : -1;
     L.userHidden = false; if (key === 'tet' && LAYERS.get('tetB')) LAYERS.get('tetB').userHidden = false;
-    if (j >= 0 && j > S.i && S.i >= 0) { S.sphSel = key; go(j); return; } S.sphSel = key; applyVisibility(); renderLayersList(); fitTo(maxVisibleR());
-  } else S.sphSel = key;
+    if (j >= 0 && j > S.i && S.i >= 0) { S.sphKeys = [key]; go(j); return; } S.sphKeys = [key]; applyVisibility(); renderLayersList(); fitTo(maxVisibleR());
+  } else S.sphKeys = key === 'auto' ? null : [key];
   renderSphereSelect(); renderSpheres();
 }
 
@@ -1083,9 +1344,10 @@ function fitNet(P, tabs, edgeMm) {   // turn the net (whole degrees) so it fits 
   const f = ([x, y]) => [x * best.c - y * best.sn, x * best.sn + y * best.c];
   return { P: P.map((q) => q.map(f)), tabs: tabs.map((t) => ({ ...t, poly: t.poly.map(f) })), wide: best.wide, fits: best.fits };
 }
+const netColor = (k) => { const own = ownColor({ icosa: 'ico1', octa: 'oct', tetra: 'tet', cube: 'cube', dodeca: 'dod1' }[k], 'golden'); return own ? paperInk(own) : COL[k]; };   // the nets take the golden nest's colors
 function netList() {   // the five nets at the chosen size, each with its tabs, turned to fit a page
   const { unit, size, mmPer } = netSettings();
-  return nets().map(([k, name, P0, e, f]) => { const edgeMm = eV(e) * size * mmPer, fit = fitNet(P0, netTabs(P0, DIH[k]), edgeMm); return { k, name, P: fit.P, f, edge: eV(e) * size, edgeMm, tabs: fit.tabs, wide: fit.wide, fits: fit.fits, color: COL[k], unit }; });
+  return nets().map(([k, name, P0, e, f]) => { const edgeMm = eV(e) * size * mmPer, fit = fitNet(P0, netTabs(P0, DIH[k]), edgeMm); return { k, name, P: fit.P, f, edge: eV(e) * size, edgeMm, tabs: fit.tabs, wide: fit.wide, fits: fit.fits, color: netColor(k), unit }; });
 }
 function netTitle(n) { return n.name + ', edge ' + fx(n.edge, 2) + ' ' + n.unit; }
 const SCALE_W = 140;
@@ -1138,7 +1400,7 @@ function renderMake() {
     + '<p class="fine">Every row keeps Euler\'s count: corners − edges + faces = 2.</p>'
     + '<p>The <a href="https://www.thingiverse.com/thing:693660" target="_blank" rel="noopener">Nested Platonic Solids model by wwebber on Thingiverse (thing 693660)</a> prints the five Platonic shells in one piece, in the order of steps 1 to 5. Measured from its file, each shell\'s edge is within 0.2% of the values on this page.</p>'
     + '<h2>Draw them</h2><ul class="plain"><li>Start from the Pentagon view: looking down a five-fold axis, the dodecahedron is a pentagon inside a pentagon, the figure of the <a href="https://sacred-geometry.github.io/golden-section/pentagon/" target="_blank" rel="noopener">pentagon page</a>.</li><li>Leonardo da Vinci drew the solids both solid and as open frames, like the Struts style here, for Luca Pacioli\'s <i>De divina proportione</i> (1509), a book on the golden ratio.</li><li>Kepler drew the small and great stellated dodecahedra in <i>Harmonices Mundi</i> (1619).</li></ul>'
-    + '<h2>Where they come from</h2><ul class="plain"><li>Plato\'s <i>Timaeus</i> (about 360 BC) gives four solids to the elements: tetrahedron fire, cube earth, octahedron air, icosahedron water, and the dodecahedron to the whole cosmos. The colors here follow it.</li><li>Euclid\'s <i>Elements</i>, Book XIII (about 300 BC), constructs all five in a sphere and shows there are no others.</li><li>Kepler\'s <i>Mysterium Cosmographicum</i> (1596) nested them between the planets\' spheres (Nests → Kepler).</li><li>Louis Poinsot described the great dodecahedron and great icosahedron in 1809, completing the four regular star polyhedra with Kepler\'s two.</li></ul>'
+    + '<h2>Where they come from</h2><ul class="plain"><li>Plato\'s <i>Timaeus</i> (about 360 BC) gives four solids to the elements: tetrahedron fire, cube earth, octahedron air, icosahedron water, and the dodecahedron to the whole cosmos. The default colors here follow it.</li><li>Euclid\'s <i>Elements</i>, Book XIII (about 300 BC), constructs all five in a sphere and shows there are no others.</li><li>Kepler\'s <i>Mysterium Cosmographicum</i> (1596) nested them between the planets\' spheres (Nests → Kepler).</li><li>Louis Poinsot described the great dodecahedron and great icosahedron in 1809, completing the four regular star polyhedra with Kepler\'s two.</li></ul>'
     + '<h3>Sources</h3><ul class="plain"><li><a href="https://mathcs.clarku.edu/~djoyce/elements/bookXIII/bookXIII.html" target="_blank" rel="noopener">Euclid, Elements Book XIII (D. E. Joyce)</a></li><li><a href="https://en.wikipedia.org/wiki/Platonic_solid" target="_blank" rel="noopener">Platonic solid</a> · <a href="https://en.wikipedia.org/wiki/Kepler%E2%80%93Poinsot_polyhedron" target="_blank" rel="noopener">Kepler–Poinsot polyhedron</a> · <a href="https://en.wikipedia.org/wiki/Mysterium_Cosmographicum" target="_blank" rel="noopener">Mysterium Cosmographicum</a> · <a href="https://en.wikipedia.org/wiki/De_divina_proportione" target="_blank" rel="noopener">De divina proportione</a> (Wikipedia)</li><li><a href="https://www.thingiverse.com/thing:693660" target="_blank" rel="noopener">Nested Platonic Solids by wwebber, Thingiverse thing 693660 (2015)</a></li><li>Golden nest: some steps were inspired by Dan Winter\'s Star-Mother Kit, among others who shared designs online.</li><li><a href="https://sacred-geometry.github.io/golden-section/" target="_blank" rel="noopener">Golden Section: the 2D pages</a></li></ul>'
     + '<p class="foot">By Giacomo Aureo</p>';
   $('#netSize').onchange = (e) => { const v = parseFloat(e.target.value); if (v > 0) { S.size = v; renderMake(); } };
@@ -1259,9 +1521,11 @@ function renderPrint() {
 const GOLD = dv('golden') || { groups: [], aspects: [] };
 const G_LAYER = { 1: 'ico1', 2: 'oct', 3: 'tet', 4: 'cube', 5: 'dod1', 7: 'ico2', 9: 'dod2' };
 const G_COL = { 1: COL.icosa, 2: COL.octa, 3: COL.tetra, 4: COL.cube, 5: COL.dodeca, 7: COL.ico2, 9: COL.dod2 };
+const gBase = (st) => ownColor(G_LAYER[st], 'golden') || G_COL[st];   // a step's color, as picked
 const G_NAME = { 1: 'icosahedron', 2: 'octahedron', 3: 'tetrahedron', 4: 'cube', 5: 'dodecahedron', 7: 'step 7 icosahedron', 9: 'step 9 dodecahedron' };
 const G_SHORT = { 1: 'icosahedron', 2: 'octahedron', 3: 'tetrahedron', 4: 'cube', 5: 'dodecahedron', 7: 'icosahedron (7)', 9: 'dodecahedron (9)' };
-const GC = { get long() { return tone('#e6b84a'); }, get short() { return tone('#c43c2a'); }, get rule() { return tone('#a8874f'); }, get ring() { return tone('#fff1b8', 3); }, get fill() { return tone('#e6b84a'); }, dashed: true };   // the short part in red dashes (owner's pick, S17)
+const cutRatio = () => { const a = goldAspect(); return a && a.cuts ? a.cuts[Math.min(S.goldCut, a.cuts.length - 1)].ratio : 'Φ'; };
+const GC = { get long() { return hiTone(ratioKey(cutRatio())); }, get short() { return hiTone('one'); }, get rule() { return tone('#a8874f'); }, get ring() { return hiTone('ring', 3); }, get fill() { return GC.long; }, dashed: true };   // the short part in red dashes (owner's pick, S17)
 const goldGroup = new THREE.Group(); world.add(goldGroup);
 const gPts = (a) => (a.points || []).map(([, q]) => q.map(exv));
 const lenT = (x) => { const e = ident(x); return e ? eT(e) : fx(inU(x), 4); };   // a length in the chosen unit, exactly where it is a monomial
@@ -1295,7 +1559,7 @@ function gBalls(pts, color, r) {
   m.count = pts.length; ballMatrices(m, pts, r); goldGroup.add(m);
 }
 function gRing(p, axis, r) {   // a ring round the cut point, square to the line
-  const t = new THREE.Mesh(new THREE.TorusGeometry(r * 3.6, r * 0.55, 10, 48), new THREE.MeshStandardMaterial({ color: GC.ring, emissive: '#b08a2a', emissiveIntensity: 0.6, metalness: 0.3, roughness: 0.3 }));
+  const t = new THREE.Mesh(new THREE.TorusGeometry(r * 3.6, r * 0.55, 10, 48), new THREE.MeshStandardMaterial({ color: GC.ring, emissive: CUST.hi.ring ? GC.ring : '#b08a2a', emissiveIntensity: 0.6, metalness: 0.3, roughness: 0.3 }));
   t.position.set(...p); t.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...unit(axis))); goldGroup.add(t);
 }
 function gTag(text, pos) { const d = document.createElement('div'); d.className = 'tag gtag'; d.textContent = text; const o = new CSS2DObject(d); o.position.set(...pos); goldGroup.add(o); }
@@ -1304,7 +1568,7 @@ const goldNest = (a) => a.nest || 'golden';
 function goldR(a) { const st = a.nest ? null : S.steps.find((x) => x.n === a.step); return st ? st.R : maxVisibleR(); }
 // A point's tag: a step of the golden nest (a number), a layer key, or "a×b" where an edge of layer a crosses one of layer b
 const isX = (t) => typeof t === 'string' && t.includes('×');
-function gCol(t) { if (typeof t === 'number') return tone(G_COL[t]); if (isX(t)) return GC.ring; const L = LAYERS.get(t); return L ? tone(L.color) : GC.rule; }
+function gCol(t) { if (typeof t === 'number') return tone(gBase(t)); if (isX(t)) return GC.ring; const L = LAYERS.get(t); return L ? tone(L.color) : GC.rule; }
 function gNm(a, t, short) {
   if (typeof t === 'number') return (short ? G_SHORT : G_NAME)[t];
   if (isX(t)) return t.split('×').map((k) => gNm(a, k, short)).join(' × ');
@@ -1347,15 +1611,15 @@ function drawGold() {
     for (const [st] of a.edges) {
       const L = LAYERS.get(G_LAYER[st]); if (!L || !L.solid) continue;
       const s = L.solid, e = s.E.reduce((b, [i, j]) => { const m = mul(add(s.V[i], s.V[j]), 0.5), sc = dot(unit(m), d); return sc > b.sc ? { sc, seg: [s.V[i], s.V[j]] } : b; }, { sc: -2 });
-      gStruts([e.seg], G_COL[st], L.rad * 2.1); gBalls(e.seg, G_COL[st], L.rad * 2.6);
+      gStruts([e.seg], gBase(st), L.rad * 2.1); gBalls(e.seg, gBase(st), L.rad * 2.6);
       gTag(lenT(dist(...e.seg)), mul(add(...e.seg), 0.5));
     }
   } else if (a.kind === 'spheres') {
     for (const [st, which] of a.spheres) {
       const L = LAYERS.get(G_LAYER[st]); if (!L || !L.solid) continue;
       const f = sphereFacts(L.solid)[which];
-      goldGroup.add(sphereViz(f.r, G_COL[st], f.P, L.R * 0.025, 0.05));
-      gTag(lenT(f.r), [0, f.r, 0]);
+      goldGroup.add(sphereViz(f.r, gBase(st), f.P, L.R * 0.025, 0.05, { center: f.C }));
+      gTag(lenT(f.r), add(f.C, [0, f.r, 0]));
     }
   }
   invalidate();
@@ -1367,14 +1631,14 @@ function goldView(a) {
     const P = gPts(a), u = unit(sub(P[P.length - 1], P[0])), m = mul(add(P[0], P[P.length - 1]), 0.5);
     let n = cross(u, len(m) > 1e-6 ? m : [0, 1, 0]); if (len(n) < 1e-6) n = cross(u, [1, 0, 0]);
     n = unit(n); if (dot(n, VIEW_DIRS.free) < 0) n = mul(n, -1);
-    return add(n, mul(unit(m), 0.35));
+    return len(m) > 1e-6 ? add(n, mul(unit(m), 0.35)) : n;   // a line through the center has its midpoint there: no direction to lean toward (unit(0) was NaN and blanked the model)
   }
   return VIEW_DIRS.free;
 }
 function selectGold(id, cut = 0, opts = {}) {
   const a = GOLD.aspects.find((x) => x.id === id);
   if (a && id === S.gold && cut !== S.goldCut && !opts.force) { S.goldCut = cut; drawGold(); renderGolden(); renderTour(); return; }   // another cut of the same aspect: keep the view
-  if (!a || (id === S.gold && cut === S.goldCut && !opts.force)) { clearGold(); return; }
+  if (!a || (id === S.gold && cut === S.goldCut && !opts.force)) { clearHighlight(); return; }
   if (a.kind === 'nest') { S.gold = null; if (a.sub) S.sub[a.nest] = a.sub; setPreset(a.nest, true); setHash(a.nest); toast(a.title + ': ' + a.where); renderGolden(); return; }
   if (a.nest) {   // another nest or fill: open it (with its option), dim its shells and draw the aspect there
     if (S.preset !== a.nest || (a.sub && S.sub[a.nest] !== a.sub)) { if (a.sub) S.sub[a.nest] = a.sub; setPreset(a.nest, true); }
@@ -1387,7 +1651,7 @@ function selectGold(id, cut = 0, opts = {}) {
     const j = S.steps.findIndex((x) => x.n === a.step);
     go(j, false, true);
   }
-  drawGold(); renderGolden();
+  drawGold(); renderGolden(); syncClear();
   setSpin(false);   // hold still so the lit part stays square to the view (Spin turns it again)
   S.view = 'free'; document.querySelectorAll('#views button').forEach((b) => b.setAttribute('aria-pressed', 'false'));
   fitTo(goldR(a), false, goldView(a));
@@ -1398,7 +1662,14 @@ function selectGold(id, cut = 0, opts = {}) {
 function clearGold(hash = true) {
   const had = !!S.gold; S.gold = null; S.goldCut = 0; gClear(); invalidate();
   if (had) { applyVisibility(); renderGolden(); if (hash) setHash('golden'); }
+  syncClear();
 }
+// Clear the highlight: on the title card, on the bar it leaves when closed, and in the Golden tab. The view stays where it is; the tour card goes back to the step or nest.
+function clearHighlight() {
+  if (!S.gold) return;
+  clearGold(false); renderTour(); setHash(S.preset !== 'golden' ? S.preset : S.i >= 0 ? stepHash(S.steps[S.i], S.i) : '');
+}
+function syncClear() { document.querySelectorAll('.clearHi').forEach((b) => b.setAttribute('aria-disabled', String(!S.gold))); }
 function goldRowEq(a) {
   if (a.kind === 'line') { const P = gPts(a); return P.slice(1).map((p, i) => lenT(dist(P[i], p))).join(' · '); }
   if (a.kind === 'plane') { const P = gPts(a); return 'sides ' + a.outlines.map((o) => lenT(dist(P[o[0]], P[o[1]]))).join(', '); }
@@ -1426,7 +1697,7 @@ function goldDetail(a) {
     const list = a.kind === 'edges' ? a.edges.map(([st, v]) => [st, exv(v), 'edge']) : a.spheres.map(([st, w, v]) => [st, exv(v), w === 0 ? 'through the corners' : 'touching the edges']);
     h += '<p class="gstate num">each ÷ the one before = Φ</p>' + dl([['Where', esc(a.where)]])
       + '<div class="scroll"><table><thead><tr><th>Solid</th><th class="num">' + (a.kind === 'edges' ? 'Edge' : 'Radius') + '</th><th class="num">÷ before</th></tr></thead><tbody>'
-      + list.map(([st, v, what], i) => '<tr><td><span class="gsw" style="background:' + G_COL[st] + '"></span>' + esc(G_NAME[st]) + (a.kind === 'spheres' ? ', ' + what : '') + '</td><td class="num">' + esc(lenT(v)) + ' ≈ ' + fx(inU(v), 4) + '</td><td class="num">' + (i ? powT(v / list[i - 1][1]) : '') + '</td></tr>').join('') + '</tbody></table></div>'
+      + list.map(([st, v, what], i) => '<tr><td><span class="gsw" style="background:' + gBase(st) + '"></span>' + esc(G_NAME[st]) + (a.kind === 'spheres' ? ', ' + what : '') + '</td><td class="num">' + esc(lenT(v)) + ' ≈ ' + fx(inU(v), 4) + '</td><td class="num">' + (i ? powT(v / list[i - 1][1]) : '') + '</td></tr>').join('') + '</tbody></table></div>'
       + dl([['Exactly', esc(a.work)]]);
   }
   if (a.note) h += '<p class="gnote">' + esc(a.note) + '</p>';
@@ -1460,14 +1731,16 @@ function renderGolden() {
   const rows = (g) => GOLD.aspects.filter((x) => x.group === g.id).map((x) => '<li><button type="button" class="gold-row" data-g="' + x.id + '" aria-pressed="' + (x.id === S.gold) + '"><span class="gname">' + esc(x.title) + '</span><span class="geq num">' + esc(goldRowEq(x)) + '</span></button></li>').join('');
   let sect = null; const head = (g) => { const k = g.nest ? 'other' : 'golden'; if (k === sect) return ''; sect = k; return '<h3 class="gold-nest">' + (k === 'golden' ? esc(NESTS.golden.name) : 'The other nests and fills') + '</h3>'; };
   box.innerHTML = '<p class="fine">Golden cuts and ratios found so far in the golden nest and the other nests and fills, each checked in SymPy (tools/check-solids.py; tools/find-golden.py searches a nest for more). Lengths are in ' + esc(UNITS[S.meas].what) + '.</p>'
-    + '<div id="gold-detail" class="gold-detail" aria-live="polite">' + (a ? goldDetail(a) : '<p class="fine">Pick a row. Its corners and lines light up on the model at the step that shows them: the long part gold, the short part in red dashes, with a ring on the cut point. The exact lengths and the ratio are worked out here.</p>') + '</div>'
-    + (a ? '<button type="button" class="link" id="gold-clear">Clear the highlight</button>' : '')
+    + '<div id="gold-detail" class="gold-detail" aria-live="polite">' + (a ? goldDetail(a) : '<p class="fine">Pick a row. Its corners and lines light up on the model at the step that shows them: the ' + cutKey('phi') + 'long part solid, the ' + cutKey('one', true) + 'short part in dashes, with a ring on the cut point.'
+      + ' The exact lengths and the ratio are worked out here.</p>') + '</div>'
+    + '<div class="cbar">' + (a ? '<button type="button" id="gold-clear">Clear the highlight</button>' : '') + '<button type="button" id="gold-colors">Highlight colors</button></div>'
     + GOLD.groups.map((g) => head(g) + '<h4 class="gold-group">' + esc(g.title) + '</h4>' + (g.intro ? '<p class="fine">' + esc(g.intro) + '</p>' : '') + '<ul class="gold-list">' + rows(g) + '</ul>').join('')
     + (GOLD.searched ? '<p class="fine gold-searched">' + esc(GOLD.searched) + '</p>' : '')
     + '<p class="foot">By Giacomo Aureo</p>';
   box.querySelectorAll('.gold-row').forEach((b) => b.onclick = () => selectGold(b.dataset.g, 0, { row: true }));
   box.querySelectorAll('[data-gcut]').forEach((b) => b.onclick = () => selectGold(S.gold, +b.dataset.gcut, { focus: false }));
-  const cl = $('#gold-clear'); if (cl) cl.onclick = () => clearGold();
+  const cl = $('#gold-clear'); if (cl) cl.onclick = () => { clearHighlight(); $('#gold-colors').focus({ preventScroll: true }); };
+  $('#gold-colors').onclick = () => { setTab('explore'); $('#sec-look').open = true; $('#hiColors').scrollIntoView({ block: 'center' }); const f = $('#hiColors input'); if (f) f.focus({ preventScroll: true }); };
   if (had === 'cut') { const b = box.querySelector('[data-gcut][aria-pressed="true"]'); if (b) b.focus({ preventScroll: true }); }
 }
 
@@ -1476,19 +1749,27 @@ window.addEventListener('beforeprint', buildNetSheet);   // Ctrl+P prints the ne
 const fitR = () => (S.preset === 'golden' && S.i >= 0 ? S.steps[S.i].R : maxVisibleR()) * (pinsShown() ? PIN_ROOM : 1);
 const { setSheet, setTab } = bindShell(V, { tabs: ['explore', 'golden', 'numbers', 'make'], fitR, onTab: (t) => { if (t === 'make' && !$('#pane-make').innerHTML) renderMake(); if (t === 'golden') renderGolden(); updatePrintStats(); } });
 new MutationObserver(syncHints).observe($('#sheet'), { attributes: true, attributeFilter: ['class'] });
-new MutationObserver(syncHints).observe($('#left'), { attributes: true, attributeFilter: ['hidden'] });
-$('#sheetHint button').onclick = () => $('#titleShow').click();
+new MutationObserver(syncHints).observe($('#tourBox'), { attributes: true, attributeFilter: ['hidden'] });
+$('#sheetHint button').onclick = () => $('#tourShow').click();
 function setStyle(v) { S.style = v; $('#style').value = v; $('#style2').value = v; for (const L of LAYERS.values()) styleLayer(L); $('#stLook').textContent = { struts: 'struts', glass: 'glass', solid: 'solid' }[v]; invalidate(); }
 
 document.querySelectorAll('#views button').forEach((b) => b.onclick = () => setView(b.dataset.v));
 $('#style').onchange = (e) => { setStyle(e.target.value); setHash(); }; $('#style2').onchange = (e) => { setStyle(e.target.value); setHash(); };
 $('#spinSpeed').onchange = (e) => V.setSpinSpeed(e.target.value);
 $('#sphN').onchange = (e) => { S.sphN = e.target.checked; renderSpheres(); };
-$('#spheres').onclick = () => { if (nineSquareFit()) { S.sphN = !S.sphN; $('#sphN').checked = S.sphN; renderSpheres(); return; } const on = !(S.sphR || S.sphI); S.sphR = S.sphI = on; if (!on) S.sphM = false; $('#sphR').checked = $('#sphI').checked = on; $('#sphM').checked = S.sphM; $('#spheres').setAttribute('aria-pressed', String(on)); renderSpheres(); };
-['sphR', 'sphM', 'sphI'].forEach((id) => $('#' + id).onchange = (e) => { S[id] = e.target.checked; $('#spheres').setAttribute('aria-pressed', String(S.sphR || S.sphM || S.sphI)); renderSpheres(); });
+$('#sphRuler').onchange = (e) => { S.sphRuler = e.target.checked; renderSpheres(); };
+$('#sphRulerSteps').onchange = (e) => { S.rulerSteps = e.target.checked; renderSpheres(); };
+document.querySelectorAll('[data-rl]').forEach((el) => el.onchange = () => { S.rulerLines[el.dataset.rl] = el.checked; renderSpheres(); });
+$('#barFold').onclick = () => { S.barFold = !S.barFold; syncSpheres(); };
+$('#spheres').onclick = $('#barSph').onclick = () => setSpheres(!spheresOn());
+TRI.forEach((id) => $('#' + id).onchange = (e) => { S[id] = e.target.checked; S.sphOn = TRI.some((k) => S[k]); renderSpheres(); });
+document.querySelectorAll('#barTri [data-sph]').forEach((b, i) => { b.firstElementChild.style.background = SPHC[i]; b.onclick = () => { S[b.dataset.sph] = !S[b.dataset.sph]; renderSpheres(); }; });   // with all three off the checker stays on, so the next one can be picked
 $('#sphSolid').onchange = (e) => pickSphereSolid(e.target.value);
 $('#cuts').onchange = (e) => { S.cuts = e.target.checked; S.cutsTouched = true; applyVisibility(); };
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { applyVisibility(); if (S.gold) drawGold(); renderTour(); });   // the line colors follow the scheme (tone)
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { applyVisibility(); if (S.gold) drawGold(); if (nineSquareFit() && S.sphN) renderNine(); renderTour(); renderGolden(); syncHiColors(); });   // the line colors follow the scheme (tone)
+document.querySelectorAll('.clearHi').forEach((b) => b.onclick = clearHighlight);
+$('#colorEdit').onclick = () => { S.colorEdit = !S.colorEdit; renderLayersList(); };
+$('#colorReset').onclick = () => { for (const L of LAYERS.values()) setLayerColor(L.key, null); recolored(); $('#colorEdit').focus(); };
 $('#dimPast').onchange = (e) => { S.dimPast = e.target.checked; applyVisibility(); };
 $('#inner').onchange = (e) => { S.inner = e.target.checked; rebuild(); setHash(); };
 function applyUnitLabels() { $('#unitLine').textContent = UNITS[S.meas].line; $('#stUnit').textContent = UNITS[S.meas].short + ' = 1'; $('#unitSel').value = S.meas; }
@@ -1517,12 +1798,12 @@ V.onLabels(() => {   // each pinned label's leader runs from its point up to jus
 V.onLabels(() => { if (labelObjs.length) { const k = innerHeight / 2 / Math.tan(camera.fov * DEG / 2), dd = camera.position.distanceTo(controls.target); labelObjs.forEach((o) => { o.visible = o.userData.rad / dd * k > 72; }); } });
 
 // ---------- start ----------
-applyUnitLabels(); renderNests(); buildNest(); applyVisibility(); renderTour(); renderSphereSelect(); renderNumbers(); renderGolden(); setStyle('struts');
+applyUnitLabels(); renderNests(); renderHiColors(); buildNest(); applyVisibility(); renderTour(); renderSphereSelect(); renderNumbers(); renderGolden(); setStyle('struts');
 $('#stNest').textContent = NESTS.golden.name;
 camera.position.set(...mul(unit(VIEW_DIRS.free), distFor(S.steps[S.steps.length - 1].R)));
 if (location.hash) fromHash(); else buildIn();
 V.start();
 if (!DATA) $('#dataNote').hidden = false;
 loaded('__psReady');
-window.__ps = { selectGold, clearGold, drawGold, GC, GOLD, GROUPS, exv, nineSquareFit, nineGeom, printMesh, printPlan, stlBinary, snapshot, S, LAYERS, eT, eV, sym, overlapVol, dodecaFill, tetraFacts, cubeFacts, tetIcosaFacts, go, setPreset, setStyle, setView, BASE, S0, spikes, stellCycle, sphereFacts, render: () => { applyOffset(); renderer.render(scene, camera); labelR.render(scene, camera); }, controls, camera };
+window.__ps = { checkLayers, sphereLayers, layerFacts, spheresOn, CUST, HI, recolor, tone, dimTone, liftTone, hiTone, minRatio, rgbOf, apart, selectGold, clearGold, clearHighlight, drawGold, GC, GOLD, GROUPS, exv, nineSquareFit, nineGeom, printMesh, printPlan, stlBinary, snapshot, S, LAYERS, eT, eV, sym, overlapVol, dodecaFill, tetraFacts, cubeFacts, tetIcosaFacts, go, setPreset, setStyle, setView, BASE, S0, spikes, stellCycle, sphereFacts, render: () => { applyOffset(); renderer.render(scene, camera); labelR.render(scene, camera); }, controls, camera };
 }
