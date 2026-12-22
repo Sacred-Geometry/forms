@@ -24,8 +24,7 @@ Torus page on `main`: `torus/index.html`, `js/torus.js` (`?v=10`, css `?v=5`, da
 - Checks pass: `validate`, `check-torus-draw` (518), `check-torus.py`, `check-nets`, `smoke torus`.
 
 ## Known problems
-- Platonic Solids: `#constructor`, `#toString`, `#__proto__` make it treat the name as a nest (see ledger-sync).
-- Shared viewer: no keyboard orbit help.
+- None open; the two listed here before (odd Platonic links, no keyboard control) were fixed on 22 Dec 2026.
 
 ## Next
-S7 owner sign-off, then `"status": "live"` for `torus`; then Platonic Solids S8 (run the audits again with `--think=off`).
+See `docs/HANDOFF.md`.

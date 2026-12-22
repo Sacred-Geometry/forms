@@ -20,14 +20,14 @@
 <link rel="icon" href="favicon.png" type="image/png" sizes="48x48">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="../css/viewer3d.css?v=8">
-<link rel="stylesheet" href="../css/platonic-solids.css?v=11">
+<link rel="stylesheet" href="../css/viewer3d.css?v=9">
+<link rel="stylesheet" href="../css/platonic-solids.css?v=12">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" crossorigin>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js" crossorigin>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js" crossorigin>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/renderers/CSS2DRenderer.js" crossorigin>
-<link rel="modulepreload" href="../js/viewer3d.js?v=6">
+<link rel="modulepreload" href="../js/viewer3d.js?v=7">
 <link rel="modulepreload" href="../js/polyhedra.js?v=1">
 <link rel="modulepreload" href="../js/color-picker.js?v=1">
 </head>
@@ -35,7 +35,7 @@
 <noscript><style>#noGL{display:grid!important}#loader{display:none}</style></noscript>
 <div id="noGL" hidden><div><h1>Platonic Solids</h1><p>This page draws the five Platonic solids nested by the golden ratio in 3D. It needs JavaScript, WebGL and access to cdn.jsdelivr.net, and one of them is missing here.</p><img src="og-image.png?v=3" width="2400" height="1260" alt="The five Platonic solids drawn as struts, nested one inside another by the golden ratio."><p>From a small icosahedron out: an octahedron, a tetrahedron, a cube and a dodecahedron, each touching the next at its corners, its edges or a golden cut. Steps 5 to 9 multiply every length by Φ³ = 2 + √5 ≈ 4.236.</p><table><caption>The nine steps, as exact lengths in units of the step 5 dodecahedron's edge (a stellation: the length of a spike's side)</caption><thead><tr><th scope="col">Step</th><th scope="col">Solid</th><th scope="col">Length</th><th scope="col">≈</th></tr></thead><tbody><tr><th scope="row">1</th><td>icosahedron</td><td>φ</td><td>0.618</td></tr><tr><th scope="row">2</th><td>octahedron</td><td>Φ/√2</td><td>1.144</td></tr><tr><th scope="row">3</th><td>tetrahedron</td><td>Φ√2</td><td>2.288</td></tr><tr><th scope="row">4</th><td>cube</td><td>Φ</td><td>1.618</td></tr><tr><th scope="row">5</th><td>dodecahedron</td><td>1</td><td>1.000</td></tr><tr><th scope="row">6</th><td>small stellated dodecahedron</td><td>spike Φ</td><td>1.618</td></tr><tr><th scope="row">7</th><td>icosahedron</td><td>Φ²</td><td>2.618</td></tr><tr><th scope="row">8</th><td>great stellated dodecahedron</td><td>spike Φ³</td><td>4.236</td></tr><tr><th scope="row">9</th><td>dodecahedron</td><td>Φ³</td><td>4.236</td></tr></tbody></table><p><a href="../">More Forms pages</a> · <a href="https://sacred-geometry.github.io/golden-section/">Golden Section</a></p></div></div>
 <section id="print-sheet" class="print-sheet" aria-hidden="true"></section>
-<div id="view" aria-label="3D model of the nested Platonic solids; drag to turn, scroll or pinch to zoom"></div>
+<div id="view" aria-label="3D model of the nested Platonic solids; drag to turn, scroll or pinch to zoom; with the keyboard, arrow keys turn it, plus and minus zoom, 0 fits it"></div>
 <div id="labels"></div>
 
 <div id="left">
@@ -86,7 +86,7 @@
     <p class="hint" id="sheetHint" hidden>The info card is closed. Its step buttons and notes are back with <button type="button">Open info</button></p>
     <details class="sec" open id="sec-unit"><summary>Unit <span id="stUnit"></span></summary><div class="secBody">
       <p class="fine">Every length on the page is a multiple of one unit. Pick which one is 1.</p>
-      <div class="field"><span>Measure in</span><select id="unitSel"></select></div>
+      <label class="field"><span>Measure in</span><select id="unitSel"></select></label>
     </div></details>
     <details class="sec" open id="sec-nests"><summary>Nests <span id="stNest"></span></summary><div class="secBody">
       <p class="fine">The golden nest is the tour. The others are classic ways the same solids fit together.</p>
@@ -102,11 +102,11 @@
       <div id="layers"></div>
       <div id="cycleBox">
         <label class="tog"><input type="checkbox" id="inner"> Start one cycle further in</label>
-        <div class="field"><span>Cycles further out</span><select id="outer"><option value="0">None: stop at step 9</option><option value="1">One more (to Φ⁶)</option><option value="2">Two more (to Φ⁹)</option></select></div>
+        <label class="field"><span>Cycles further out</span><select id="outer"><option value="0">None: stop at step 9</option><option value="1">One more (to Φ⁶)</option><option value="2">Two more (to Φ⁹)</option></select></label>
       </div>
     </div></details>
     <details class="sec" id="sec-spheres"><summary>Sphere checker <span id="stSpheres"></span></summary><div class="secBody">
-      <div class="field" id="sphSolidRow"><span>Solid</span><select id="sphSolid"></select></div>
+      <label class="field" id="sphSolidRow"><span>Solid</span><select id="sphSolid"></select></label>
       <label class="tog" id="sphNRow" hidden><input type="checkbox" id="sphN"> The Nine Square sphere and circles</label>
       <label class="tog" id="sphRulerRow" hidden><input type="checkbox" id="sphRuler" checked> The golden ruler: marks and cuts on each grid</label>
       <div class="chips" id="sphRulerLines" role="group" aria-label="Lines that carry the ruler" hidden>
@@ -121,12 +121,12 @@
       <ul class="readout" id="sphOut"></ul>
     </div></details>
     <details class="sec" id="sec-look"><summary>Look <span id="stLook"></span></summary><div class="secBody">
-      <div class="field"><span>Style</span><select id="style2"><option value="struts">Struts, like the printed model</option><option value="glass">Glass faces</option><option value="solid">Solid faces</option></select></div>
+      <label class="field"><span>Style</span><select id="style2"><option value="struts">Struts, like the printed model</option><option value="glass">Glass faces</option><option value="solid">Solid faces</option></select></label>
       <label class="tog"><input type="checkbox" id="cuts"> Show golden cuts on the octahedron's edges</label>
       <div id="hiColors"></div>
       <label class="tog"><input type="checkbox" id="dimPast" checked> Dim the earlier steps in the tour</label>
-      <div class="field"><span>Spin direction</span><select class="spinDir" id="spinDir2"><option value="cw">↻ Clockwise, seen from above</option><option value="ccw">↺ Counterclockwise</option></select></div>
-      <div class="field"><span>Spin speed</span><select id="spinSpeed"><option value="0.6">Slow</option><option value="1.4" selected>Gentle</option><option value="3">Brisk</option></select></div>
+      <label class="field"><span>Spin direction</span><select class="spinDir" id="spinDir2"><option value="cw">↻ Clockwise, seen from above</option><option value="ccw">↺ Counterclockwise</option></select></label>
+      <label class="field"><span>Spin speed</span><select id="spinSpeed"><option value="0.6">Slow</option><option value="1.4" selected>Gentle</option><option value="3">Brisk</option></select></label>
     </div></details>
     <p class="foot">By Giacomo Aureo</p>
   </section>
@@ -161,6 +161,6 @@
 setTimeout(function(){ if(!window.__psReady){ var m=document.getElementById('loadMsg'); if(m) m.textContent='Still loading. The viewer needs WebGL and access to cdn.jsdelivr.net.'; } }, 15000);
 setTimeout(function(){ if(!window.__psReady){ var n=document.getElementById('noGL'); if(n) n.hidden=false; } }, 30000);
 </script>
-<script type="module" src="../js/platonic-solids.js?v=20"></script>
+<script type="module" src="../js/platonic-solids.js?v=21"></script>
 </body>
 </html>

@@ -2,10 +2,10 @@
 // One torus in units of its tube's radius r = 1, with k = R : r from a slider: ring, horn and spindle tori, a cut-away,
 // the golden tori of data/torus.json, Villarceau circles, torus knots, flows over the surface, rings rolling round the tube,
 // dual tori (nested, a horn pair, the two-holed surface) and the pictures from the sources. All text and exact values live in the data.
-import { createViewer, bindShell, toast, loaded, THREE, CSS2DObject } from './viewer3d.js?v=6';
+import { createViewer, bindShell, toast, loaded, THREE, CSS2DObject } from './viewer3d.js?v=7';
 import { MarchingCubes } from 'three/addons/objects/MarchingCubes.js';
 import { colorField, normHex } from './color-picker.js?v=1';
-import { PHI, phi, TAU, DEG, exv, facts, onTorus, villCircle, gcd, knotKey, knotFromId, knotPoint, knotPath, knotSteps, knotInfo, KNOT_MAX } from './torus-math.js?v=1';
+import { PHI, phi, TAU, DEG, exv, facts, onTorus, villCircle, gcd, knotKey, knotFromId, knotPoint, knotPath, knotSteps, knotInfo, KNOT_MAX } from './torus-math.js?v=2';
 
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -504,16 +504,15 @@ function renderExplore() {
     + '<details class="sec" open><summary>Show <span>' + S.show.size + ' on</span></summary><div class="secBody">'
       + SHOW.map(([k, l]) => '<label class="tog"><input type="checkbox" data-show="' + k + '"' + (S.show.has(k) ? ' checked' : '') + '> ' + esc(l) + '</label>').join('')
       + '<p class="fine dualOff" id="dualOffNote" hidden></p>'
-      + '<div class="field"><span>Cut away</span><select id="cutSel2"><option value="none">Nothing</option><option value="quarter">A quarter</option><option value="half">The front half</option></select></div></div></details>'
+      + '<label class="field"><span>Cut away</span><select id="cutSel2"><option value="none">Nothing</option><option value="quarter">A quarter</option><option value="half">The front half</option></select></label></div></details>'
     + '<details class="sec"' + (S.show.has('vill') ? ' open' : '') + '><summary>Villarceau circles</summary><div class="secBody">' + villChips() + '<p class="fine">' + esc(villNote()) + '</p></div></details>'
     + '<details class="sec"' + (S.show.has('knot') ? ' open' : '') + '><summary>Torus knots <span>' + esc(knotLabel(S.knot)) + '</span></summary><div class="secBody">' + knotChips('fib') + '<p class="fine">' + esc(D.knotText) + '</p><p class="fine knotNote">' + esc(knotNote()) + '</p><p class="fine"><button type="button" data-open="knots">More knots, and your own p and q ›</button></p></div></details>'
     + '<details class="sec"' + (S.show.has('flow') || S.show.has('roll') ? ' open' : '') + '><summary>Flow</summary><div class="secBody">' + flowChips() + '<p class="fine">Round the tube the points rise through the middle and fall down the outside; round the axis they turn clockwise, seen from above. Rings rolling round the tube move the lines of the surface the same way; the torus itself keeps its shape.</p></div></details>'
     + '<details class="sec"' + (S.dual ? ' open' : '') + '><summary>Dual tori <span>' + (S.dual ? esc(D.duals.find((d) => d.id === S.dual).name) : 'off') + '</span></summary><div class="secBody">' + dualChips() + dualNote() + '<p class="fine">Pick the lit one again to go back to the single torus.</p></div></details>'
-    + '<details class="sec"><summary>Look</summary><div class="secBody"><div class="field"><span>Style</span><select id="style2"><option value="glass">Glass</option><option value="solid">Solid</option><option value="lines">Lines only</option></select></div>'
+    + '<details class="sec"><summary>Look</summary><div class="secBody"><label class="field"><span>Style</span><select id="style2"><option value="glass">Glass</option><option value="solid">Solid</option><option value="lines">Lines only</option></select></label>'
       + '<div class="crow" id="colorRow"><span class="cname">Torus color</span><button type="button" class="creset" id="colorReset" aria-label="Back to the default color" title="Back to the default">↺</button></div>'
-      + '<div class="field"><span>Spin direction</span><select class="spinDir" id="spinDir2"><option value="cw">↻ Clockwise, seen from above</option><option value="ccw">↺ Counterclockwise</option></select></div>'
-      + '<div class="field"><span>Spin speed</span><select id="spinSpeed"><option value="0.5">Slow</option><option value="1.2" selected>Gentle</option><option value="3">Brisk</option></select></div></div></details>'
-    + '<p class="foot">By Giacomo Aureo</p>';
+      + '<label class="field"><span>Spin direction</span><select class="spinDir" id="spinDir2"><option value="cw">↻ Clockwise, seen from above</option><option value="ccw">↺ Counterclockwise</option></select></label>'
+      + '<label class="field"><span>Spin speed</span><select id="spinSpeed"><option value="0.5">Slow</option><option value="1.2" selected>Gentle</option><option value="3">Brisk</option></select></label></div></details>';
   $('#cutSel2').value = S.cut; $('#style2').value = S.style;
   $('#cutSel2').onchange = (e) => setCut(e.target.value); $('#style2').onchange = (e) => setStyle(e.target.value);
   p.querySelectorAll('[data-show]').forEach((c) => c.onchange = () => { c.checked ? S.show.add(c.dataset.show) : S.show.delete(c.dataset.show); if (c.dataset.show === 'marks' && c.checked) V.fitTo(fitR()); build(); renderNumbers(); });
@@ -566,9 +565,9 @@ function knotReadHtml() {
   li.push('<b>Turns:</b> p = ' + K.p + ' round the axis, q = ' + K.q + ' round the tube' + (K.rev ? ', the other way round the tube (the mirror image)' : '') + '.');
   li.push('<b>Counts:</b> the line crosses the outer rim ' + K.q + (K.q === 1 ? ' time' : ' times') + ' and any cross-section of the tube ' + K.p + (K.p === 1 ? ' time' : ' times') + '.');
   li.push('<b>Turn ratio:</b> ' + knotNote().replace(/^Turn ratio /, ''));
-  li.push('<b>Lists:</b> ' + (I.seq ? 'neighboring ' + I.seq + ' numbers.' : 'not neighbors in the Fibonacci or Lucas lists, so not one of the golden pairs.'));
+  if (K.p !== 1 || K.q !== 1) li.push('<b>Lists:</b> ' + (I.seq ? 'neighboring ' + I.seq + ' numbers' + (I.unknot ? ', where the list starts' : '') + '.' : 'not neighbors in the Fibonacci or Lucas lists, so not one of the golden pairs.'));
   if (I.unknot) li.push('With p or q equal to 1 the line can be loosened into a plain circle: it is the unknot.');
-  else if (I.g === 1) li.push('<b>Crossings:</b> at least ' + I.crossings + ' in any drawing of this knot (the formula pq − max(p, q), from Murasugi), and the braid drawing has ' + I.drawn + '. <b>Genus:</b> ' + I.genus + ' (the surface the knot bounds has that many handles).');
+  else if (I.g === 1) li.push('<b>Crossings:</b> at least ' + I.crossings + ' in any drawing of this knot (the formula pq − max(p, q), from Murasugi), and the braid drawing has ' + I.drawn + '. <b>Genus:</b> ' + I.genus + ' (the simplest two-sided surface with this knot as its only edge has that many handles).');
   else li.push('<b>Rings:</b> each is a ' + (I.a === 1 || I.b === 1 ? 'plain circle' : '(' + I.a + ', ' + I.b + ') torus knot') + ', and any two link ' + I.linking + (I.linking === 1 ? ' time' : ' times') + '. The braid drawing has ' + I.drawn + ' crossings.');
   if (K.p !== K.q) li.push('(' + K.q + ', ' + K.p + ') is the same ' + (I.g === 1 ? 'knot' : 'link') + ', drawn with the turns swapped.');
   const note = (D.knots.find((x) => x.id === knotKey(K)) || {}).note;
@@ -829,12 +828,16 @@ function views(v) {
   else V.fitTo(fitR(), false, v === 'fit' ? null : [0.5, 0.45, 0.8]);
 }
 async function main() {
-  try { const r = await fetch(new URL('../data/torus.json?v=6', import.meta.url)); if (!r.ok) throw new Error(r.status); D = await r.json(); }
+  try { const r = await fetch(new URL('../data/torus.json?v=7', import.meta.url)); if (!r.ok) throw new Error(r.status); D = await r.json(); }
   catch (e) { console.error('Torus data not loaded:', e); $('#dataNote').hidden = false; $('#dataRetry').onclick = () => location.reload(); loaded('__toReady'); return; }
   ({ setSheet, setTab } = bindShell(V, { tabs: TABS, fitR, onTab: (t) => { if (t === 'golden') renderGolden(); if (t === 'knots') { if (!S.show.has('knot') || S.dual) { S.show.add('surface'); S.show.add('knot'); S.dual = null; refresh(); } renderKnots(); } if (t === 'numbers') renderNumbers(); if (t === 'sources') renderSources(); if (t === 'make') renderMake(); } }));
   const dl = document.createElement('datalist'); dl.id = 'kmarks'; dl.innerHTML = D.marks.map((m) => '<option value="' + exv(m.k) + '">').join(''); document.body.appendChild(dl);
   $$('#views button').forEach((b) => b.onclick = () => views(b.dataset.v));
   $('#cutSel').onchange = (e) => setCut(e.target.value);
+  addEventListener('keydown', (e) => {   // the arrow keys step the tour, as on Platonic Solids; the tabs, sliders and the focused model use them themselves
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || (e.target.closest && e.target.closest('input,select,textarea'))) return;
+    if (e.key === 'ArrowRight' && S.i < D.steps.length - 1) go(S.i + 1); else if (e.key === 'ArrowLeft' && S.i >= 0) go(S.i - 1);
+  });
   $('#style').onchange = (e) => setStyle(e.target.value);
   $$('.resetTo').forEach((b) => b.onclick = resetAll);
   marksNarrow.addEventListener('change', () => { if (S.show.has('marks')) build(); });
@@ -846,4 +849,4 @@ async function main() {
   V.fitTo(fitR(), true); V.start(); loaded('__toReady');
 }
 main();
-window.__to = { S, exv, KCOL, IO, KCUST, printParts, printMesh, stlBinary, signedVol, fileStem, snapshot, facts, go, selectGolden, selectKnot, setCustomKnot, knotInfo, setK, build, O, G, get mc() { return mc; }, get D() { return D; } };
+window.__to = { camera, S, exv, KCOL, IO, KCUST, printParts, printMesh, stlBinary, signedVol, fileStem, snapshot, facts, go, selectGolden, selectKnot, setCustomKnot, knotInfo, setK, build, O, G, get mc() { return mc; }, get D() { return D; } };
