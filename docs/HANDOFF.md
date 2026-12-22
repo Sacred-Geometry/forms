@@ -9,6 +9,7 @@ Updated 17 Dec 2026, after the Platonic Solids audit session (outside audit, rep
 ## This session (audit)
 - Checks all pass: `validate`, `check-nets`, `check-solids` (about 90 s), `check-torus`, `check-torus-draw`, `smoke` at 1280 and 375 px. SymPy is not preinstalled here: `pip install sympy numpy`.
 - Outside audit, two free readings (NVIDIA nemotron-3.5-lightning, OpenRouter nemotron-3.5-super-vl:free, `--think=off`): about 60 notes, every one dismissed after a hand check except one wording slip (Nine Square `note`: "radius √10/2, or 2"), now fixed. Both read each solid's edge as 1 instead of the nest's units. Details under Outside audits in `AGENTS.md`.
+- Earlier GPT audit (S9, 14 Dec, [forms#12](https://github.com/Sacred-Geometry/forms/pull/12)), dismissed there, so no need to raise again: smoke test in CI (owner's rule: slower, less steady), a data-fetch warning (no failure found), a Φ/φ key (the box exists), self-hosting three.js (pinned, not needed now). Its three open items are done (I33, I34, I35).
 - Share card (`og-image.png`) kicker now says FORMS, not GOLDEN SECTION.
 - No-WebGL fallback (`#noGL`) has a table of the nine steps, recomputed from the data by `tools/validate.mjs` (I33).
 - `tools/check-live.mjs` and `.github/workflows/check-live.yml`: after each Pages deploy, the published files must match the commit (I35). A manual run in Actions and a local run against the live site passed on 17 Dec; the automatic run after a deploy is not yet seen, so check that the next deploy of `main` starts "Check deployed site".
