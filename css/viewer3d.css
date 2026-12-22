@@ -19,6 +19,7 @@ h1,h2,h3{font-family:var(--serif);font-weight:600;margin:0;text-wrap:balance}
 .num{font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #view{position:fixed;inset:0;isolation:isolate}
+#view:focus-visible{outline:2px solid var(--bronze);outline-offset:-4px}
 #view canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
 #labels{position:fixed;inset:0;pointer-events:none}
 .tag{font:600 12px/1.2 var(--sans);color:#1d1a16;background:rgba(252,249,242,.88);padding:3px 8px;border-radius:999px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.2)}
@@ -53,9 +54,10 @@ button[aria-disabled=true]{opacity:.5;cursor:default}button[aria-disabled=true]:
   .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}.btnrow button{min-height:40px}
   #tour .readout{margin:0 0 10px}#tour .readout li{font-size:13px}#tour .fine{margin:0 0 10px}
   .nav{display:flex;gap:6px;align-items:center;margin-top:4px}
+  #tour .nav{position:sticky;bottom:0;z-index:1;padding:8px 0;background:var(--sheet)}   /* the tour's buttons stay in reach while a long card scrolls */
   .nav button{flex:1}
   .nav #play{flex:0 0 auto;width:48px;padding:0}
-  .dots{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+  .dots{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
   .dots button{width:30px;min-height:30px;padding:0;font:600 12px/1 var(--sans);border-radius:50%}
   .dots button.past{border-color:var(--bronze);color:var(--bronze)}
   #replay{min-height:32px;padding:0 10px;font-size:13px}

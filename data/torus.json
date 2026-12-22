@@ -604,7 +604,7 @@
   "val": "R : r sets the shape; Φ makes it golden",
   "text": [
    "A torus is a circle turned round an axis. This page turns it, cuts it open, winds knots and flows over it, and lists the proportions found so far where its widths fall in golden ratios.",
-   "These are some of the tori, not all of them: every R : r makes a different one (type your own under the slider), and the golden ones listed are the ones found so far. Every length is in units of the tube's radius, r = 1. The tour runs through ten steps. Explore & numbers holds the slider and switches, the golden tori, the knots (presets and your own p and q) and every measure in the Numbers tab."
+   "Every R : r makes a different torus; the golden ones listed are those found so far. Lengths are in units of the tube's radius, r = 1. Explore & numbers holds the switches, the golden tori, knots with your own p and q, and every measure."
   ]
  },
  "sourceNote": "The Cosmic Core articles are background reading. Where a view below follows one of their pictures it says so; the page reports what the articles say as their claim and makes no claim from them.",

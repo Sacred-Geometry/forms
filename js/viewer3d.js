@@ -111,6 +111,24 @@ export function createViewer({ fov = 38, camPos = [2.2, 1.6, 3.4], spinSpeed = 1
     render();
   }
   controls.addEventListener('change', invalidate);
+  // a hand on the model stops a running camera move, and the view is no longer one of the dock's
+  const takeOver = () => { tween = null; document.querySelectorAll('#views button').forEach((b) => b.setAttribute('aria-pressed', 'false')); };
+  controls.addEventListener('start', takeOver);
+  // Keyboard: with the model focused (Tab), the arrow keys turn it, + and − zoom, 0 fits it (the dock's Fit button). A click does not focus it, so a page's own arrow keys still work after a drag.
+  const view = $('#view'), ORBIT = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }, sph = new THREE.Spherical();
+  view.tabIndex = 0; view.setAttribute('role', 'application');
+  view.addEventListener('mousedown', (e) => { e.preventDefault(); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); });
+  view.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const turn = ORBIT[e.key], zoom = e.key === '+' || e.key === '=' ? 1 / 1.1 : e.key === '-' || e.key === '_' ? 1.1 : 0;
+    if (e.key === '0') { const f = $('#views [data-v=fit]'); if (f) { e.preventDefault(); f.click(); } return; }
+    if (!turn && !zoom) return;
+    e.preventDefault(); takeOver();
+    sph.setFromVector3(camera.position.clone().sub(controls.target));
+    if (turn) { sph.theta += turn[0] * 5 * DEG; sph.phi = Math.min(Math.PI - 0.01, Math.max(0.01, sph.phi - turn[1] * 5 * DEG)); }
+    else sph.radius = Math.min(controls.maxDistance, Math.max(controls.minDistance, sph.radius * zoom));
+    camera.position.setFromSpherical(sph).add(controls.target); camera.lookAt(controls.target); invalidate();
+  });
   addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; renderer.setSize(innerWidth, innerHeight); labelR.setSize(innerWidth, innerHeight); invalidate(); });
   renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); toast('The graphics context was lost. Reload the page to draw the model again.'); });
   const spinB = $('#spin'); if (spinB) spinB.setAttribute('aria-pressed', String(controls.autoRotate));
@@ -166,6 +184,13 @@ export function bindShell(V, { tabs = [], onTab, fitR } = {}) {
   tabs.forEach((k) => { const el = $('#tab-' + k); el.onclick = () => setTab(k); el.onkeydown = (e) => {   // arrow keys, Home and End move between tabs (the tabs are one stop in the Tab order)
     const i = tabs.indexOf(k), j = e.key === 'ArrowRight' ? (i + 1) % tabs.length : e.key === 'ArrowLeft' ? (i + tabs.length - 1) % tabs.length : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : -1;
     if (j < 0) return; e.preventDefault(); setTab(tabs[j]); $('#tab-' + tabs[j]).focus(); }; });
+  // the keyboard help, the same on every page, at the foot of the Explore pane
+  const ex = $('#pane-explore');
+  if (ex) {
+    const d = document.createElement('details'); d.className = 'sec'; d.id = 'sec-keys';
+    d.innerHTML = '<summary>Keyboard</summary><div class="secBody"><ul class="plain"><li><b>Tab</b> to the model, then the <b>arrow keys</b> turn it, <b>+</b> and <b>−</b> zoom, <b>0</b> fits it to the screen.</li><li>Elsewhere, <b>←</b> and <b>→</b> step through the tour.</li><li><b>Esc</b> closes this panel.</li></ul></div>';
+    ex.insertBefore(d, ex.querySelector(':scope > .foot'));
+  }
   const spin = $('#spin'); if (spin) spin.onclick = () => V.setSpin(!V.controls.autoRotate);
   document.querySelectorAll('select.spinDir').forEach((el) => { el.value = V.spinDir(); el.onchange = () => { V.setSpinDir(el.value); if (!V.controls.autoRotate) V.setSpin(true); }; });
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#sheet').classList.contains('off') && !(e.target.closest && e.target.closest('input,select,textarea'))) setSheet(false, { focus: true }); });

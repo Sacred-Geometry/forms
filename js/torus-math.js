@@ -67,6 +67,6 @@ export function knotInfo(p, q) {
   info.drawn = Math.min(q * (p - 1), p * (q - 1));   // crossings of the braid drawing: (σ1…σ(p−1))^q on p strands, or the same with p and q swapped
   if (g === 1 && lo >= 2) { info.crossings = p * q - hi; info.genus = (p - 1) * (q - 1) / 2; }
   if (g > 1) info.linking = a * b;   // any two of the g parts link this many times
-  info.seq = lo >= 2 && g === 1 ? (neighbors(FIB, p, q) ? 'Fibonacci' : neighbors(LUC, p, q) ? 'Lucas' : null) : null;
+  info.seq = g === 1 && hi > 1 ? (neighbors(FIB, p, q) ? 'Fibonacci' : neighbors(LUC, p, q) ? 'Lucas' : null) : null;
   return info;
 }

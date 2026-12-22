@@ -133,9 +133,9 @@
  ],
  "orientation": "cube corners (±Φ/2, ±Φ/2, ±Φ/2); the icosahedron turned as the dodecahedron's dual, corners at cyclic (0, ±1/2, ±φ/2); the single tetrahedron on the cube corners with xyz > 0",
  "model": {
-  "name": "Nested Polyhedra",
+  "name": "Nested Platonic Solids",
   "url": "https://www.thingiverse.com/thing:693660",
-  "note": "the five Platonic shells of steps 1 to 5; its edges match these within 0.2%. Designer and license not confirmed, so the file is not in this repo."
+  "note": "the five Platonic shells of steps 1 to 5; its edges match these within 0.2%. By wwebber (Thingiverse, 2015); its license is not confirmed, so the file is not in this repo."
  },
  "coordinates": {
   "note": "corner generators for the five solids, dodecahedron edge = 1. \"signs\": all sign changes; \"cyclic\": also the cyclic turns (x,y,z) → (z,x,y) → (y,z,x). The dodecahedron is the cube plus the extra corners; one tetrahedron is the cube corners with x·y·z > 0, its mirror those with x·y·z < 0.",
