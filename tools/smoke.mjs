@@ -164,6 +164,35 @@ for (const path of paths) {
       if ((await p.inputValue('#unitSel')) !== to) throw new Error('unit did not change');
     });
 
+    // Keyboard: with the model focused the arrow keys turn it and + zooms, and the tour stays put; elsewhere they step the tour; between tabs they move the tab only.
+    await step('keyboard', async () => {
+      const must = (ok, m) => { if (!ok) throw new Error(m); };
+      const T = torus ? '__to' : '__ps', at = () => p.evaluate((t) => window[t].S.i, T);
+      const cam = () => p.evaluate((t) => window[t].camera.position.toArray(), T), len = (v) => Math.hypot(...v);
+      if (!torus) await p.evaluate(() => window.__ps.setPreset('golden'));
+      await p.evaluate((t) => window[t].go(1), T);
+      if (await p.evaluate(() => document.querySelector('#spin').getAttribute('aria-pressed') === 'true')) await p.$eval('#spin', (b) => b.click());
+      await p.waitForTimeout(1400);
+      await p.focus('#view'); const a = await cam(); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(60); const b = await cam();
+      const turn = Math.acos((a[0] * b[0] + a[2] * b[2]) / Math.hypot(a[0], a[2]) / Math.hypot(b[0], b[2])) * 180 / Math.PI;
+      must(Math.abs(turn - 5) < 0.5 && Math.abs(len(a) - len(b)) < 1e-6 && (await at()) === 1, `ArrowRight on the model turned it ${turn.toFixed(2)} degrees, tour step ${await at()}`);
+      await p.keyboard.press('+'); await p.waitForTimeout(60); must(len(await cam()) < len(b), '+ did not zoom in');
+      await p.evaluate(() => document.activeElement.blur()); await p.keyboard.press('ArrowRight'); must((await at()) === 2, 'ArrowRight did not step the tour');
+      await openSheet('explore'); await p.focus('#tab-explore'); await p.keyboard.press('ArrowRight');
+      must((await at()) === 2 && (await p.getAttribute('#tab-golden', 'aria-selected')) === 'true', 'ArrowRight on a tab must move the tab and leave the tour alone');
+      await openSheet('explore');
+    });
+
+    // Odd links: a name every JavaScript object has (constructor) once opened as a nest and broke the page.
+    await step('odd nest links', async () => {
+      if (torus) return;
+      await p.evaluate(() => window.__ps.go(-1));
+      for (const h of ['#constructor', '#toString', '#__proto__', '#unit=constructor', '#nonsense']) {
+        await p.evaluate((h) => { location.hash = h; }, h); await p.waitForTimeout(100);
+        if (!(await p.evaluate(() => window.__ps.S.preset === 'golden' && document.querySelector('#tour #start')))) throw new Error(`${h} did not open the golden nest`);
+      }
+    });
+
     // Torus: the slider and golden chips change the shape, a knot and a dual torus build, the cut and style switch, and the four tabs fill.
     if (torus) {
       await step('torus controls', async () => {

@@ -71,5 +71,10 @@ for (const f of files.filter((f) => /\.(html|js|mjs|css)$/.test(f) && !rel(f).st
     ok(r && Math.abs(x - parseFloat(r[4])) < 5e-4, 'no-WebGL table, step ' + s.n + ': ' + exact + ' is ' + x.toFixed(3) + ', the table says ' + (r && r[4]));
   }
 }
+// the hub's no-JavaScript cards (index.html, noscript; js/hub.js shows them too when data/pages.json does not load): one per live page, with its title
+{
+  const cards = (fs.readFileSync(path.join(root, 'index.html'), 'utf8').match(/<noscript>([\s\S]*?)<\/noscript>/) || ['', ''])[1];
+  for (const p of pages.filter((x) => x.status === 'live')) ok(cards.includes('href="' + p.path + '"') && cards.includes('<h2>' + p.title + '</h2>'), 'index.html: the noscript cards lack ' + p.title);
+}
 if (problems.length) { console.log(problems.map((p) => 'FAIL ' + p).join('\n') + '\n' + problems.length + ' problem(s)'); process.exit(1); }
 console.log('ok: ' + pages.length + ' page(s), ' + files.length + ' files checked');

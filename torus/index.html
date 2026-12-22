@@ -18,19 +18,19 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://sacred-geometry.github.io/forms/torus/og-image.png?v=3">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../css/viewer3d.css?v=7">
-<link rel="stylesheet" href="../css/torus.css?v=6">
+<link rel="stylesheet" href="../css/viewer3d.css?v=8">
+<link rel="stylesheet" href="../css/torus.css?v=7">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" crossorigin>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js" crossorigin>
-<link rel="modulepreload" href="../js/viewer3d.js?v=6">
+<link rel="modulepreload" href="../js/viewer3d.js?v=7">
 <link rel="modulepreload" href="../js/color-picker.js?v=1">
-<link rel="modulepreload" href="../js/torus-math.js?v=1">
+<link rel="modulepreload" href="../js/torus-math.js?v=2">
 </head>
 <body>
 <noscript><style>#noGL{display:grid!important}#loader{display:none}</style></noscript>
 <div id="noGL" hidden><div><h1>Torus</h1><p>This page draws tori in 3D. It needs JavaScript, WebGL and access to cdn.jsdelivr.net, and one of them is missing here.</p><img src="og-image.png?v=3" width="2400" height="1260" alt="A golden torus drawn in glass with a (5, 7) torus knot on it, blue where the line runs toward the hole and red where it runs away from it."><p>A torus is a circle of radius r turned round an axis at distance R from its center. With R : r = Φ its outer width, tube and hole run Φ³ : Φ : 1.</p><p><a href="../">More Forms pages</a> · <a href="https://sacred-geometry.github.io/golden-section/">Golden Section</a></p></div></div>
-<div id="view" aria-label="3D model of a torus; drag to turn, scroll or pinch to zoom"></div>
+<div id="view" aria-label="3D model of a torus; drag to turn, scroll or pinch to zoom; with the keyboard, arrow keys turn it, plus and minus zoom, 0 fits it"></div>
 <div id="labels"></div>
 
 <div id="left">
@@ -63,7 +63,7 @@
     </div>
     <button id="sheetClose" aria-label="Close the sheet">×</button>
   </div>
-  <section id="pane-explore" role="tabpanel" aria-labelledby="tab-explore"><div id="exploreBody"></div></section>
+  <section id="pane-explore" role="tabpanel" aria-labelledby="tab-explore"><div id="exploreBody"></div><p class="foot">By Giacomo Aureo</p></section>
   <section id="pane-golden" role="tabpanel" aria-labelledby="tab-golden" hidden></section>
   <section id="pane-knots" role="tabpanel" aria-labelledby="tab-knots" hidden></section>
   <section id="pane-numbers" role="tabpanel" aria-labelledby="tab-numbers" hidden></section>
@@ -95,6 +95,6 @@
 setTimeout(function(){ if(!window.__toReady){ var m=document.getElementById('loadMsg'); if(m) m.textContent='Still loading. The viewer needs WebGL and access to cdn.jsdelivr.net.'; } }, 15000);
 setTimeout(function(){ if(!window.__toReady){ var n=document.getElementById('noGL'); if(n) n.hidden=false; } }, 30000);
 </script>
-<script type="module" src="../js/torus.js?v=11"></script>
+<script type="module" src="../js/torus.js?v=12"></script>
 </body>
 </html>

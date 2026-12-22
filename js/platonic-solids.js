@@ -1,6 +1,6 @@
 // platonic-solids.js · the Platonic Solids page: the golden nest, the other nests, the sphere checker, numbers and nets.
 // The viewer and shell come from viewer3d.js, the pure geometry and exact text from polyhedra.js, the numbers from data/platonic-solids.json.
-import { createViewer, bindShell, toast, loaded, CSS2DObject, THREE } from './viewer3d.js?v=6';
+import { createViewer, bindShell, toast, loaded, CSS2DObject, THREE } from './viewer3d.js?v=7';
 import { colorField, normHex } from './color-picker.js?v=1';
 import { PHI, phi, S2, S3, S5, DEG, KAPPA, SUP, pw, fx, add, sub, mul, dot, cross, len, dist, unit, uniq, cyc, sgn, rot, mono, monoV, sym, ident, exactNum,
   SOLID_NAME, SOLID_S0, EX, P3, BASE, solidOf, scaled, spikes, S0, SPHERE_FACTORS, contactSets } from './polyhedra.js?v=1';
@@ -11,7 +11,7 @@ $('#loadBar i').style.width = '45%'; $('#loadMsg').textContent = 'Building the n
 
 // ---------- exact data: data/platonic-solids.json (tools/check-solids.py checks every claim in it) ----------
 let DATA = null;
-try { const r = await fetch('../data/platonic-solids.json?v=7'); if (!r.ok) throw new Error('HTTP ' + r.status); DATA = await r.json(); } catch (e) { DATA = null; }
+try { const r = await fetch('../data/platonic-solids.json?v=8'); if (!r.ok) throw new Error('HTTP ' + r.status); DATA = await r.json(); } catch (e) { DATA = null; }
 const dv = (path) => path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), DATA);
 // Fallbacks, used only when the data file does not load. Each is a copy of the field named by its key in data/platonic-solids.json
 // (checked there by tools/check-solids.py): the lists the fill nests need, the cycle factors, the corner and edge counts, Kepler's order and the planets.
@@ -861,10 +861,10 @@ function renderTour() {
   if (S.i < 0) {
     t.innerHTML = '<div class="tk">' + sw('#c9a24a') + '<span>The golden nest · ' + n + ' steps</span></div><h2>Nine steps, nested by the golden ratio</h2>'
       + '<p class="val">steps 5 to 9 multiply every length by Φ³ = 2 + √5 <small>≈ 4.236</small></p>'
-      + '<p>The solids nest inside one another, with sizes set by the golden ratio. The tour starts with the default nest; more cycles in or out are under Explore. Lengths are in units of ' + UNITS[S.meas].what + ' (change it under Explore).</p>'
-      + '<p>Steps 5 to 9 are one cycle: a dodecahedron, two stellations and an icosahedron, back to a dodecahedron Φ³ times larger. The next cycle repeats from there.</p>'
-      + '<p>The nine steps: the five Platonic solids, one inside the next (1 to 5: icosahedron, octahedron, tetrahedron, cube, dodecahedron), then two stellated forms (6 and 8) with the icosahedron (7) and the dodecahedron (9) at the next scale.</p>'
-      + '<p class="note">The five Platonic solids sit in the order of the printed Nested Polyhedra model; the stellations carry the nest on.</p>'
+      + '<p><b>Steps 1 to 5</b> are the five Platonic solids, one inside the next. The golden ratio makes the first fit (the icosahedron\'s corners cut the octahedron\'s edges Φ : 1) and the last (the cube\'s edge is Φ times the dodecahedron\'s). The two between come from edge midpoints and the diagonal of a square.</p>'
+      + '<p><b>Steps 5 to 9</b> are one cycle: a dodecahedron, two stellations and an icosahedron, back to a dodecahedron Φ³ times larger.</p>'
+      + '<p>Lengths are in units of ' + UNITS[S.meas].what + '. Explore changes the unit and adds cycles in or out.</p>'
+      + '<p class="note">The five Platonic solids sit in the order of the printed Nested Platonic Solids model (credited under Make it); the stellations carry the nest on.</p>'
       + '<div class="nav"><button id="replay" title="Play the opening again">↻ Replay</button><button id="start">Start the tour ›</button></div>' + dotsHtml();
     $('#start').onclick = () => go(0); $('#replay').onclick = () => buildIn(); bindDots(); CARD_OPTS = ''; syncNestOpts(); return;
   }
@@ -1035,7 +1035,7 @@ function refreshView() {
 function applyParams(parts) {   // settings from the hash; a value that is not valid is ignored
   const q = {}; for (const t of parts) { const i = t.indexOf('='); q[t.slice(0, i)] = t.slice(i + 1); }
   let dirty = false;
-  if (q.unit && UNITS[q.unit] && q.unit !== S.meas) { S.meas = q.unit; S.size = null; applyUnitLabels(); dirty = true; }
+  if (q.unit && Object.hasOwn(UNITS, q.unit) && q.unit !== S.meas) { S.meas = q.unit; S.size = null; applyUnitLabels(); dirty = true; }
   if (q.look && LOOKS.includes(q.look) && q.look !== S.style) setStyle(q.look);
   if (q.out !== undefined && ['0', '1', '2'].includes(q.out) && +q.out !== S.outer) { S.outer = +q.out; $('#outer').value = q.out; dirty = true; }
   if (q.in !== undefined && (q.in === '1') !== S.inner) { S.inner = q.in === '1'; $('#inner').checked = S.inner; dirty = true; }
@@ -1048,7 +1048,7 @@ function applyParams(parts) {   // settings from the hash; a value that is not v
 function fromHash() {
   const parts = location.hash.slice(1).split('&'), h0 = parts.filter((t) => !t.includes('=')).join('');
   const P = applyParams(parts.filter((t) => t.includes('=')));
-  if (NESTS[h0] && h0 !== 'golden') {
+  if (Object.hasOwn(NESTS, h0) && h0 !== 'golden') {
     setPreset(h0, true);
     if (P.opt !== undefined && P.opt !== S.sub[h0] && document.querySelector('[data-sub="' + CSS.escape(h0 + ':' + P.opt) + '"]')) { S.sub[h0] = P.opt; setPreset(h0, true); }   // only an option the page offers
     if (P.dirty) refreshView(); return;
@@ -1210,7 +1210,7 @@ function renderNumbers() {
     + '<p class="box"><span class="ok">✓ Recomputed here</span> from the coordinates drawn: every edge within <span class="num">' + worst.toExponential(0) + '</span>; the spike tips land on the next solid\'s corners: ' + (tipOk ? '<span class="ok">yes</span>' : 'no') + '; spikes of ' + eT(P3(0)) + ' on the icosahedron ' + eT(EX.icosa) + ' reach the dodecahedron\'s corners: ' + (sc ? '<span class="ok">yes</span>' : 'no') + '. tools/check-solids.py checks the same claims in exact arithmetic (SymPy).</p>'
     + '<h3>The cycle</h3><p>Steps 5 to 9 take the dodecahedron ' + esc(eT(EX.dode)) + ' to the dodecahedron ' + esc(eT(P3(3))) + ', and the first icosahedron ' + esc(eT(EX.icosa)) + ' to the icosahedron ' + esc(eT(P3(2))) + '. Each round multiplies every length by ' + esc(cyc.length) + ' (' + esc(cyc.note) + ' ≈ ' + fx(PHI ** 3, 3) + '), every area by ' + esc(cyc.area) + ' and every volume by ' + esc(cyc.volume) + '.</p>'
     + '<div class="box"><b>Φ and φ.</b> Phi is the 21st letter of the Greek alphabet. Here capital Φ = (1 + √5)/2 ≈ 1.618 is the golden ratio, and small φ = 1/Φ = Φ − 1 ≈ 0.618. Powers step by adding: Φ² = Φ + 1, Φ³ = 2Φ + 1.</div>'
-    + '<h2>Terms</h2><ul class="plain terms">' + ['Stellated dodecahedron: a dodecahedron with a pyramid ("spike") raised on each face, so its faces run out to meet at new corners.', 'Midsphere: the sphere that touches every edge of a solid at its midpoint.', 'Vector equilibrium: the cuboctahedron, whose center-to-corner distance equals its edge, so twelve equal vectors balance.', 'Nine Square sphere: the sphere that contains the Nine Square circle of a fill holding a centered 3 × 3 grid of edges (see the Sphere checker).'].map((x) => { const i = x.indexOf(':'); return '<li><b>' + esc(x.slice(0, i)) + '</b>' + esc(x.slice(i)) + '</li>'; }).join('') + '</ul>'
+    + '<h2>Terms</h2><ul class="plain terms">' + ['Stellated dodecahedron: a star whose faces are pentagrams that cut through one another. It looks like a solid with a pyramid ("spike") on each face: the small one like 12 spikes on a dodecahedron, the great one like 20 spikes on an icosahedron.', 'Midsphere: the sphere that touches every edge of a solid; on the Platonic solids it does so at the midpoints.', 'Vector equilibrium: the cuboctahedron, whose center-to-corner distance equals its edge, so twelve equal vectors balance.', 'Nine Square sphere: the sphere that contains the Nine Square circle of a fill holding a centered 3 × 3 grid of edges (see the Sphere checker).'].map((x) => { const i = x.indexOf(':'); return '<li><b>' + esc(x.slice(0, i)) + '</b>' + esc(x.slice(i)) + '</li>'; }).join('') + '</ul>'
     + '<h2>Spheres</h2><p class="fine">The sphere through a solid\'s corners, the one touching its edges at their midpoints, and the one touching its faces at their centers. Radii for the edge shown, in the same unit.</p>'
     + '<div class="scroll"><table><thead><tr><th>Solid</th><th class="num">Corners</th><th class="num">Edges</th><th class="num">Faces</th></tr></thead><tbody>' + sph.map(([n, s]) => { const f = sphereFacts(s); return '<tr><td>' + esc(n) + '</td>' + f.map((x) => '<td class="num">' + fx(inU(x.r), 4) + '</td>').join('') + '</tr>'; }).join('') + '</tbody></table></div>'
     + '<p class="fine">' + Object.values(SPH).map((v) => v.name + ': ' + v.t.map((t, i) => /√\(/.test(t) ? t + ' = a' + sym(v.fac[i]).replace(/^1(?=\/)/, '') : t).join(', ')).map(esc).join(' · ') + '</p>'
@@ -1776,10 +1776,9 @@ function applyUnitLabels() { $('#unitLine').textContent = UNITS[S.meas].line; $(
 $('#unitSel').innerHTML = Object.entries(UNITS).map(([k, u]) => '<option value="' + k + '">' + esc(u.label) + '</option>').join('');
 $('#unitSel').onchange = (e) => { S.meas = e.target.value; S.size = null; applyUnitLabels(); if (S.preset === 'golden') rebuild(); else { buildPreset(S.preset); applyVisibility(); renderTour(); renderSphereSelect(); } renderNumbers(); renderGolden(); if ($('#pane-make').innerHTML) renderMake(); setHash(); };
 $('#outer').onchange = (e) => { S.outer = +e.target.value; rebuild(); setHash(); };
-controls.addEventListener('start', () => { V.stopTween(); document.querySelectorAll('#views button').forEach((b) => b.setAttribute('aria-pressed', 'false')); });
 addEventListener('hashchange', () => { if (!hashLock) fromHash(); });
 addEventListener('keydown', (e) => {
-  if (e.target.closest && e.target.closest('input,select,textarea')) return;
+  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || (e.target.closest && e.target.closest('input,select,textarea'))) return;   // the tabs and the focused model use the arrow keys themselves
   if (S.preset !== 'golden') return;
   if (e.key === 'ArrowRight') go(Math.min(S.steps.length - 1, S.i + 1)); else if (e.key === 'ArrowLeft') go(S.i - 1);
 });

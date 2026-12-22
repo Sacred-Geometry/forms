@@ -89,6 +89,7 @@ ok(I(4, 6).g === 2 && I(4, 6).a === 2 && I(4, 6).b === 3 && I(4, 6).linking === 
 ok(I(2, 2).linking === 1 && I(2, 2).g === 2, '(2, 2): the Hopf link, linking number 1');
 ok(I(1, 7).unknot && I(7, 1).unknot && !I(2, 3).unknot, 'p or q = 1 is the unknot');
 ok(I(5, 8).seq === 'Fibonacci' && I(3, 4).seq === 'Lucas' && I(5, 7).seq === null && I(4, 7).seq === 'Lucas', 'Fibonacci, Lucas and neither');
+ok(I(1, 2).seq === 'Fibonacci' && I(2, 1).seq === 'Fibonacci' && I(1, 3).seq === 'Lucas' && I(1, 5).seq === null && I(4, 6).seq === null, 'the lists start at 1, 2 and 1, 3; a link is in neither');
 ok(KNOT_MAX === DATA.knotMax, 'KNOT_MAX matches data knotMax');
 console.log(`  knots and links: ${nKnots} (p, q) pairs, each plain and mirrored`);
 

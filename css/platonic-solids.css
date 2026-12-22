@@ -68,3 +68,5 @@ button.link{background:none;border:0;min-height:36px;padding:0;color:var(--bronz
 #noGL caption{caption-side:top;padding:0 0 6px;font-size:.85rem;opacity:.85;text-align:left}
 #noGL th,#noGL td{padding:5px 8px;border-bottom:1px solid var(--line)}
 #noGL thead th{font-weight:600}
+
+#pane-golden{padding-top:14px}

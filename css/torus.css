@@ -38,3 +38,6 @@
 .tog.off{opacity:.45;cursor:not-allowed}.tog.off input{cursor:not-allowed}
 .dualOff{border-left:3px solid var(--bronze);padding:2px 0 2px 10px;margin:6px 0 10px}
 select:disabled{opacity:.5;cursor:not-allowed}
+
+/* six tabs in two even rows on a phone */
+@media(max-width:480px){.tabs{display:grid;grid-template-columns:repeat(3,1fr);flex:1}.tabs button{padding:0 4px}}
