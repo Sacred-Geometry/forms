@@ -54,10 +54,10 @@ button[aria-disabled=true]{opacity:.5;cursor:default}button[aria-disabled=true]:
   .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}.btnrow button{min-height:40px}
   #tour .readout{margin:0 0 10px}#tour .readout li{font-size:13px}#tour .fine{margin:0 0 10px}
   .nav{display:flex;gap:6px;align-items:center;margin-top:4px}
-  #tour .nav{position:sticky;bottom:0;z-index:1;padding:8px 0;background:var(--sheet)}   /* the tour's buttons stay in reach while a long card scrolls */
+  #tour .nav{position:sticky;bottom:-14px;z-index:1;padding:8px 0 12px;background:var(--sheet)}   /* the tour's buttons stay in reach while a long card scrolls */
   .nav button{flex:1}
   .nav #play{flex:0 0 auto;width:48px;padding:0}
-  .dots{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+  .dots{display:flex;flex-wrap:wrap;gap:5px;margin-top:0}
   .dots button{width:30px;min-height:30px;padding:0;font:600 12px/1 var(--sans);border-radius:50%}
   .dots button.past{border-color:var(--bronze);color:var(--bronze)}
   #replay{min-height:32px;padding:0 10px;font-size:13px}

@@ -13,8 +13,12 @@ Public steps from the owner's Stage 2 ledger. One step is one session and one PR
 - [x] S12 Golden ruler in 3D: the Nine Square ruler (marks ±1, ±√5, ±3 at g/2 edges, steps φ² teal, φ gold, 1 blue, the Φ : 1 cuts on the center lines, diagonals and inner grid lines) on each 3 × 3 grid of the cubes and star tetrahedra of the sphere checker; every grid of each model listed; checked in `tools/check-solids.py` and `tools/validate.mjs`.
 - [x] 15 Dec owner notes: color picker for layers and highlights, Clear the highlight on the title card, title and info cards that close on their own (outside the numbered steps).
 - [x] 17 Dec audit and housekeeping (outside the numbered steps): outside readings checked and dismissed, share card kicker, Nine Square wording, no-WebGL table (I33), deployed-site check `tools/check-live.mjs` (I35), the tour's nine-step line (I34, already built).
+- [x] 22 Dec audit (outside the numbered steps): keyboard control of the model, wording of the golden fits, hub text, phone tabs, labels.
 - [~] S9 Ongoing: outside audit calls (NVIDIA · OpenRouter free); last run 17 Dec.
 - [ ] S8 Release the next 3D pages (each on its own, D3).
 
-## Torus (`to`), Human Body (`hb`), Cosmic Planes (`cp`)
+## Torus (`to`)
+- [x] Built, audited and live on the hub (19 Dec 2026); details in `docs/stage2/to-HANDOFF.md`.
+
+## Human Body (`hb`), Cosmic Planes (`cp`)
 - [ ] Each: settle the artifact in chat, then port it onto the shared viewer here.
