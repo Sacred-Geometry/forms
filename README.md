@@ -1,3 +1,5 @@
+<img src="favicon.svg" width="72" height="72" alt="">
+
 # Forms
 
 Sacred geometry in three dimensions: interactive 3D pages on the golden ratio in solid shapes. By Giacomo Aureo.
