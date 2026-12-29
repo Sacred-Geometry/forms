@@ -23,3 +23,21 @@
 @media(pointer:coarse){#title .hrow .resetTo{min-height:40px}#colorsReset,#pane-numbers table button{min-height:44px}}
 #tour .cnt{white-space:nowrap}#tour .cnt::before{content:'· '}
 @media(max-width:820px){#solidSel{max-width:210px}#tour .made{font-size:13px}#title .hrow h1{font-size:20px}}
+/* the cut slider: its stops are marked with the faces of the solid there */
+.kslide{margin:2px 0 6px}
+.kslide label{display:block;font-size:14px;line-height:1.35;margin:0 0 2px;min-height:38px}.kslide label b{font-family:var(--serif);font-size:17px;color:var(--bronze)}
+.kslide .kkind{color:var(--muted)}
+.kin{display:block;width:100%;min-height:36px;accent-color:#8a5a2b;margin:0}
+.ticks{position:relative;height:34px;margin:0 12px 4px}
+.ticks button{position:absolute;top:0;transform:translateX(-50%);display:flex;align-items:center;gap:1px;min-height:30px;padding:0 4px;border-radius:7px;background:none;border-color:transparent}
+.ticks button::before{content:'';position:absolute;left:50%;top:-5px;width:1px;height:6px;background:var(--muted)}
+.ticks button:hover{border-color:var(--line)}.ticks button[aria-current=true]{border-color:var(--bronze);background:var(--chip)}
+.ticks .poly{width:14px;height:14px}
+#slRead{min-height:3em;margin:0 0 8px!important}
+#slHold .field,#sec-cut .field{margin:8px 0}
+#slideEnd{width:100%;min-height:40px;font-size:13px;margin-top:2px}
+.tog.off{opacity:.5}
+@media(pointer:coarse){.ticks{height:46px}.ticks button{min-height:44px}#slideEnd{min-height:44px}}
+@media(max-width:820px){.kslide label{min-height:0}#slRead{min-height:0}}
+#title .now{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:820px){.sliding #title .start{display:none}}

@@ -40,6 +40,30 @@ async function archimedean(p, step, must) {
     must(seen.size === 13 && (await id()) === 'truncated-tetrahedron', 'Next should pass all 13 and come round');
     await p.click('#tour #back'); must((await id()) === 'snub-dodecahedron', 'Back from the first should reach the last');
   });
+  await step('cut slider', async () => {
+    const st = () => p.evaluate(() => { const a = window.__as, S = a.S; return { u: S.u, id: S.id, sliding: S.sliding, r: a.shown(), name: document.querySelector('#cName').textContent, read: document.querySelector('#slRead').textContent }; });
+    const near = (a, b) => Math.abs(a - b) < 1e-3, drag = (v) => p.$eval('#cutU', (e, x) => { e.value = x; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, v);
+    await p.click('#title .resetTo'); must(near((await st()).u, 1 / 3) && !(await st()).sliding, 'the opening solid should sit at its stop, not sliding');
+    await drag(0.2); let s = await st(); must(s.sliding && s.id === null && /Partly cut tetrahedron/.test(s.name), 'a drag should start the slide: ' + s.name);
+    await drag(0.34); s = await st(); must(s.id === 'truncated-tetrahedron' && /23\/27/.test(s.read), 'a drag near a stop should land on it: ' + s.read);
+    for (const f of ['tetrahedron', 'cube', 'octahedron', 'dodecahedron', 'icosahedron']) {
+      await p.evaluate((x) => window.__as.startCut(x), f); await p.focus('#cutU'); const names = [(await st()).name];
+      for (let i = 0; i < 4; i++) { await p.keyboard.press('PageUp'); names.push((await st()).name); }
+      must(near((await st()).u, 1) && new Set(names).size === (f === 'tetrahedron' ? 3 : 5), f + ' stops: ' + names.join(', '));
+      must(!/NaN|undefined/.test(await p.textContent('#tour')), f + ': NaN or undefined on the card');
+    }
+    await p.keyboard.press('Home'); for (let i = 0; i < 40; i++) await p.keyboard.press('ArrowRight'); must((await st()).u > 0.38, 'the arrow keys stick at a stop: ' + (await st()).u);
+    await openTab('explore'); await p.click('[data-cut=cube]'); await drag(0.4);
+    const held = {}; for (const h of ['edge', 'mid', 'corner', 'start']) { await p.selectOption('#hold2', h); await p.waitForTimeout(900); held[h] = (await st()).r; must((await p.$eval('#hold', (e) => e.value)) === h, 'the two Hold still lists differ'); }
+    must(near(held.corner, 2.2) && held.start < 2.2, 'held sizes: ' + JSON.stringify(held));
+    await p.check('#corners'); must(await p.evaluate(() => window.__as.cut.pieces.visible), 'the cut corners do not show');
+    must((await p.evaluate(() => location.hash)) === '#cut-cube&at=0.4&corners=1', 'slide link: ' + (await p.evaluate(() => location.hash)));
+    await openTab('numbers'); must(/Edge left of the cube/.test(await p.textContent('#pane-numbers')) && !/NaN|undefined/.test(await p.textContent('#pane-numbers')), 'the numbers of a slide'); await p.click('#sheetClose');
+    await p.evaluate(() => window.__as.slideTo(0.9)); await p.click('#play'); await p.waitForFunction(() => window.__as.S.u === 1 && !window.__as.S.playing, null, { timeout: 15000 });
+    await p.evaluate(() => { location.hash = '#cut-dodecahedron&at=0.6&hold=mid'; }); await p.waitForTimeout(100); s = await st(); must(near(s.u, 0.6) && s.sliding && (await p.evaluate(() => window.__as.S.hold)) === 'mid', 'a slide link does not set the page');
+    await p.click('#title .resetTo'); s = await st(); must(!s.sliding && s.id === 'truncated-tetrahedron' && (await p.evaluate(() => window.__as.S.hold === 'start' && !window.__as.S.corners && !location.hash)), 'Reset should leave the slide');
+    await p.click('#tour #back');
+  });
   await step('views and looks', async () => {
     for (const v of ['face', 'corner', 'edge', 'fit', 'free']) { await p.click(`#views [data-v=${v}]`); must((await p.getAttribute(`#views [data-v=${v}]`, 'aria-pressed')) === 'true', v + ' is not pressed'); }
     for (const l of ['solid', 'struts', 'glass']) { await p.selectOption('#style', l); must((await p.evaluate(() => window.__as.faceMeshes.length)) === (l === 'struts' ? 0 : 2), 'look ' + l); }

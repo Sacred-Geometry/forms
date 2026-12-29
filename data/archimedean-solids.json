@@ -285,7 +285,7 @@
  "platonic": [
   {
    "id": "tetrahedron",
-   "name": "Tetrahedron",
+   "name": "Tetrahedron", "dual": "tetrahedron",
    "faces": [{"n": 3, "count": 4}],
    "coordinates": {"edge": "2√2", "rule": "all-even", "seeds": [["1", "1", "1"]]},
    "area": "√3",
@@ -293,7 +293,7 @@
   },
   {
    "id": "cube",
-   "name": "Cube",
+   "name": "Cube", "dual": "octahedron",
    "faces": [{"n": 4, "count": 6}],
    "coordinates": {"edge": "2", "rule": "all", "seeds": [["1", "1", "1"]]},
    "area": "6",
@@ -301,7 +301,7 @@
   },
   {
    "id": "octahedron",
-   "name": "Octahedron",
+   "name": "Octahedron", "dual": "cube",
    "faces": [{"n": 3, "count": 8}],
    "coordinates": {"edge": "√2", "rule": "all", "seeds": [["1", "0", "0"]]},
    "area": "2√3",
@@ -309,7 +309,7 @@
   },
   {
    "id": "dodecahedron",
-   "name": "Dodecahedron",
+   "name": "Dodecahedron", "dual": "icosahedron",
    "faces": [{"n": 5, "count": 12}],
    "coordinates": {"edge": "2φ", "rule": "cyclic", "seeds": [["1", "1", "1"], ["0", "φ", "Φ"]]},
    "area": "3√(25 + 10√5)",
@@ -317,7 +317,7 @@
   },
   {
    "id": "icosahedron",
-   "name": "Icosahedron",
+   "name": "Icosahedron", "dual": "dodecahedron",
    "faces": [{"n": 3, "count": 20}],
    "coordinates": {"edge": "2", "rule": "cyclic", "seeds": [["0", "Φ", "1"]]},
    "area": "5√3",
@@ -342,6 +342,12 @@
     "expand": "Move the faces of {a} apart until every gap fills with regular faces.",
     "expand and twist": "Move the faces of {a} apart and twist them, until the gaps fill with equal triangles."
   },
+  "holds": [
+    { "id": "start", "name": "The starting solid", "text": "The solid you began with stays put, drawn as a pale outline, and you see its corners cut away." },
+    { "id": "edge", "name": "The edge length", "text": "The longest edge, marked in violet, keeps its length, so the solid grows as it gains faces." },
+    { "id": "mid", "name": "The sphere touching the edges", "text": "The violet ball touches the nearest edges at their middles and keeps its size. The faces cut slightly into it and the corners stick out." },
+    { "id": "corner", "name": "The sphere through the corners", "text": "The violet ball passes through every corner and keeps its size, so the solid always fits exactly inside it." }
+  ],
   "about": [
     "An Archimedean solid has regular faces of two or more kinds, and the same faces in the same order round every corner. All its edges have one length.",
     "There are 13, leaving out prisms and antiprisms, which form endless families of their own. The two snub solids each come in a left-hand and a right-hand form, counted here as one.",

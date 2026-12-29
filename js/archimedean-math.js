@@ -3,7 +3,7 @@
 // builds the solid with solidOf (js/polyhedra.js) at edge 1 and measures it. The page recomputes in floating point;
 // tools/check-archimedean.py checks every value in exact arithmetic.
 // All 13 stand as the Platonic solids of js/polyhedra.js do (same axes), so a solid lines up with the one it is cut from.
-import { PHI, phi, dot, len, sub, add, mul, dist, cyc, sgn, uniq, solidOf, scaled } from './polyhedra.js';
+import { PHI, phi, dot, len, unit, sub, add, mul, dist, cyc, sgn, uniq, solidOf, scaled } from './polyhedra.js';
 
 // ---------- exact text ----------
 // Reads numbers, Φ, φ, the constants given, √n, √(…), ², ³, + − / and · , with a product written by juxtaposition: "(3 + 2√5)√3/6", "10ξ/(3√(3 − ξ²))".
@@ -103,3 +103,38 @@ export function measure(s) {
 // ---------- cutting ----------
 // The corners left when a share t of each edge is cut from each end (0 ≤ t ≤ 1/2); at 1/2 two corners of each edge meet at its midpoint.
 export const cutCorners = (s, t) => uniq(s.E.flatMap(([a, b]) => [add(mul(s.V[a], 1 - t), mul(s.V[b], t)), add(mul(s.V[b], 1 - t), mul(s.V[a], t))]));
+
+// The cut slider. A slide runs from a Platonic solid P (u = 0) through its midpoint solid (u = 1/2) to its dual (u = 1).
+// Up to the middle, u is the share of each edge of P cut from each end; past it, 1 − u is that share on the dual, whose faces are the cuts themselves.
+// All of it is P with one flat cut square to each corner's axis, moving inward, so every shape lies inside P; at u = 1 the dual's corners are P's face centers.
+// Each half has a fixed set of corners, faces and edges that only move (one corner for each edge and end), so a slide rebuilds nothing.
+function cutStage(P) {
+  const corners = [], id = new Map(), at = (a, b) => id.get(a + '>' + b);
+  for (const [a, b] of P.E) for (const e of [[a, b], [b, a]]) { id.set(e.join('>'), corners.length); corners.push(e); }
+  const old = P.F.map((f) => ({ n: f.n, idx: f.idx.flatMap((a, i) => { const b = f.idx[(i + 1) % f.idx.length]; return [at(a, b), at(b, a)]; }) }));   // a face of n sides becomes one of 2n
+  const cut = P.V.map((v, a) => {   // the new face at corner a, round its axis
+    const n = unit(v), near = corners.filter((e) => e[0] === a).map((e) => e[1]), u = unit(sub(P.V[near[0]], mul(n, dot(n, P.V[near[0]])))), w = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]];
+    const turn = (b) => { const t = Math.atan2(dot(P.V[b], w), dot(P.V[b], u)); return t < -1e-9 ? t + 2 * Math.PI : t; };
+    return { n, idx: near.sort((b, c) => turn(b) - turn(c)).map((b) => at(a, b)) };
+  });
+  return { P, corners, old, cut, oldEdges: P.E.map(([a, b]) => [at(a, b), at(b, a)]), cutEdges: cut.flatMap((f) => f.idx.map((i, k) => [i, f.idx[(k + 1) % f.idx.length]])), sides: [P.F[0].idx.length, cut[0].idx.length] };
+}
+export function cutRoute(P) {
+  const Q = solidOf(P.F.map((f) => f.n), 'dual'), [a, b] = Q.E[0];   // the dual, its corners at distance 1
+  return { P, Q, stages: [cutStage(P), cutStage(Q)], inner: dot(P.F[0].n, P.F[0].c), cos: dot(Q.V[a], Q.V[b]) };
+}
+// The corners at u, on P's own scale: { stage, t, V }; t is the share cut from each end of an edge of stage.P.
+export function cutAt(route, u) {
+  const half = u <= 0.5 ? 0 : 1, stage = route.stages[half], t = half ? 1 - u : u, k = half ? route.inner / ((1 - t) + t * route.cos) : 1;
+  return { stage, half, t, V: stage.corners.map(([a, b]) => mul(add(mul(stage.P.V[a], 1 - t), mul(stage.P.V[b], t)), k)) };
+}
+// Lengths, distances, area and volume at u. `longest` and `nearest` are what the page can hold still (ledger I8): the old and the new edges swap roles where they are equal, so neither jumps.
+export function cutFacts(route, u) {
+  const { stage, t, half, V } = cutAt(route, u), side = ([a, b]) => dist(V[a], V[b]), off = ([a, b]) => len(mul(add(V[a], V[b]), 0.5));
+  const oldEdge = side(stage.oldEdges[0]), newEdge = side(stage.cutEdges[0]), oldOff = off(stage.oldEdges[0]), newOff = off(stage.cutEdges[0]);
+  let area = 0, volume = 0; const away = [];
+  for (const list of [stage.old, stage.cut]) list.forEach((f, i) => { const d = dot(f.n, V[f.idx[0]]), c = mul(f.n, d), a = faceArea({ V }, { ...f, c }); area += a; volume += a * d / 3; if (!i) away.push(d); });
+  return { t, half, oldEdge, newEdge, oldOff, newOff, longest: Math.max(oldEdge, newEdge), nearest: Math.min(oldOff, newOff), corner: len(V[0]), oldFace: away[0], cutFace: away[1], area, volume };
+}
+// The same position in the family's triangle (P's corner, an edge's middle, a face's center) as weights that add to 1: the one point that all the slides of a family share.
+export const trianglePoint = (u) => (u <= 0.5 ? [1 - 2 * u, 2 * u, 0] : [0, 2 - 2 * u, 2 * u - 1]);

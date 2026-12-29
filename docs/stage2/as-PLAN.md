@@ -7,7 +7,7 @@ Mirrors the public steps in the owner's Stage 2 ledger. One Code step is one ses
 - [x] S2 The page: 13 solids in the shared viewer, picker, colors and Reset (Opus · high)
 
 ## Phase 1 · Sliders
-- [ ] S3 Truncation sliders: from a Platonic solid to its Archimedean solids (Opus · high)
+- [x] S3 Truncation sliders: from a Platonic solid to its Archimedean solids (Opus · high)
 - [ ] S4 Expand, full truncation and snub sliders, and the triangle map (Opus · high)
 - [ ] S5 Try the solids and the sliders, and pick what holds still (owner)
 
