@@ -103,6 +103,10 @@ The page is in progress and not on the hub. Every length, area and volume is for
 | `coordinates` | `seeds` (corners as exact text), the `rule` that repeats them, and the `edge` at that scale. Rules: `all` (every order and sign), `all-even` (every order, an even number of minus signs), `cyclic` (the three cyclic orders, every sign), `cyclic-even` (cyclic orders, an even number of plus signs), `rotation` (the cube's 24 turns). The axes are those of `js/polyhedra.js`, so a solid lines up with the one it is cut from. |
 | `platonic[]` | The five starting solids in the same form, shorter. |
 | `cuts[]` | Cutting `from` at depth `t` (the share of each edge cut from each end) leaves `to`; `volumeLeft` and `areaLeft` as shares of the start. |
+| `moves` | The card's sentence for each move in `from`: `{a}` is the Platonic solid with its article, `{t}` the depth from `cuts`. |
+| `about[]` | The paragraphs under What makes a solid Archimedean. |
 | `sources[]` | `title`, `url`, `for` (what was taken from it). |
 
 `tools/check-archimedean.py` builds each solid in its number field and compares without rounding; `tools/check-archimedean.mjs` measures the solids the page draws, both hands of the snubs included, to 1e-12.
+
+Links to the page: `#<solid id>&unit=edge|corner|mid&look=glass|solid|struts&center=0`. A setting at its default is left out, and picked colors are not in the link. `#explore` and `#numbers` open a tab.

@@ -1,0 +1,25 @@
+/* archimedean-solids.css · rules only the Archimedean Solids page uses: the picker, the face glyphs, the numbers */
+#title .hrow{display:flex;align-items:center;gap:12px;margin:0 0 6px}#title .hrow h1{margin:0;font-size:24px;white-space:nowrap}
+#title .hrow .resetTo{min-height:34px;padding:0 12px;font-size:14px;flex:none}
+#titleBar{flex-direction:column;align-items:stretch}
+#dataNote{color:light-dark(#b3341f,#ff8a70)}
+/* a regular polygon in its face color; the colors live in --f3 … --f10 on :root and follow every pick */
+.poly{width:18px;height:18px;flex:none;vertical-align:-4px;stroke:var(--ink);stroke-width:1;stroke-linejoin:round}
+.cfg{display:inline-flex;align-items:center;gap:3px}
+.solids h3{font-size:14px!important;color:var(--muted);margin:12px 0 6px!important}
+.solids h3:first-child{margin-top:0!important}
+.solids button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;padding:6px 12px;margin:0 0 6px;text-align:left;line-height:1.25}
+.solids button[aria-pressed=true] .poly{stroke:var(--onInk)}
+.solids .cfg{flex:none}.solids .cfg .poly{width:15px;height:15px}
+#tour .faces{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:15px}
+#tour .faces li{display:flex;align-items:center;gap:6px}
+#tour .made{margin:0 0 10px;padding:0 0 0 18px;font-size:14px;line-height:1.45}#tour .made li{margin:0 0 3px}
+#colors .crow .poly{order:0}
+#colors .crow small{color:var(--muted);font-size:13px}
+#colorsReset{min-height:38px;font-size:13px;margin-top:6px}
+#pane-numbers td.ex{overflow-wrap:anywhere}
+#pane-numbers table button{min-height:32px;padding:4px 8px;text-align:left;line-height:1.25;background:none;border-color:transparent;color:var(--bronze);text-decoration:underline;text-underline-offset:3px}
+#pane-numbers tr[aria-current] td{background:var(--chip)}
+@media(pointer:coarse){#title .hrow .resetTo{min-height:40px}#colorsReset,#pane-numbers table button{min-height:44px}}
+#tour .cnt{white-space:nowrap}#tour .cnt::before{content:'· '}
+@media(max-width:820px){#solidSel{max-width:210px}#tour .made{font-size:13px}#title .hrow h1{font-size:20px}}

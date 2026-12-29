@@ -336,7 +336,18 @@
   {"from": "icosahedron", "to": "truncated-icosahedron", "t": "1/3", "volumeLeft": "(40 + √5)/45", "areaLeft": "2/3 + √(75 + 30√5)/45"},
   {"from": "icosahedron", "to": "icosidodecahedron", "t": "1/2", "volumeLeft": "(25 + 3√5)/40", "areaLeft": "1/4 + √(75 + 30√5)/20"}
  ],
- "sources": [
+ "moves": {
+    "cut": "Cut the corners off {a}, taking {t} of each edge from each end.",
+    "cut both": "Cut both the corners and the edges off {a}, until every edge left has one length.",
+    "expand": "Move the faces of {a} apart until every gap fills with regular faces.",
+    "expand and twist": "Move the faces of {a} apart and twist them, until the gaps fill with equal triangles."
+  },
+  "about": [
+    "An Archimedean solid has regular faces of two or more kinds, and the same faces in the same order round every corner. All its edges have one length.",
+    "There are 13, leaving out prisms and antiprisms, which form endless families of their own. The two snub solids each come in a left-hand and a right-hand form, counted here as one.",
+    "A name such as 3.6.6 lists the faces round a corner by their number of sides: a triangle and two hexagons."
+  ],
+  "sources": [
   {
    "title": "Archimedean solid (Wikipedia)",
    "url": "https://en.wikipedia.org/wiki/Archimedean_solid",

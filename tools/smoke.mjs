@@ -4,7 +4,7 @@
 // one other nest is picked, every Golden row is lit, a color is picked and kept, the cards are closed and opened, the unit is switched, and the Numbers and Make it tabs are opened.
 // Any console error, page error or failed request (other than the CDN checks below) fails the run.
 //
-//   node tools/smoke.mjs [platonic-solids torus ...]    needs Playwright and Chromium (not run in CI)
+//   node tools/smoke.mjs [platonic-solids torus archimedean-solids ...]    needs Playwright and Chromium (not run in CI)
 //   CHROME=/usr/bin/google-chrome node tools/smoke.mjs     to use another browser binary
 //
 // The repo is served from disk with page.route (https://site.test/), so no local server is needed. three.js is
@@ -26,6 +26,44 @@ const paths = process.argv.slice(2).length ? process.argv.slice(2) : hub.pages.f
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const problems = [];
 
+// The Archimedean Solids page has no tour yet: its card steps through the 13 solids.
+async function archimedean(p, step, must) {
+  const id = () => p.evaluate(() => window.__as.S.id), openTab = async (t) => { if (!(await p.isVisible('#sheet'))) await p.click('#sheetBtn'); await p.click('#tab-' + t); await p.waitForSelector('#pane-' + t + ':not([hidden])'); };
+  await step('solids', async () => {
+    must((await id()) === 'truncated-tetrahedron', 'the page should open on the truncated tetrahedron');
+    const seen = new Set();
+    for (let i = 0; i < 13; i++) {
+      seen.add(await id());
+      must(await p.evaluate(() => { const e = window.__as.D.solids.find((x) => x.id === window.__as.S.id), m = window.__as.model; return m.V.length === e.corners && m.E.length === e.edges && window.__as.faceMeshes.length === e.faces.length && document.querySelector('#tour h2').textContent === e.name; }), 'the model or the card does not match ' + (await id()));
+      await p.click('#tour #next');
+    }
+    must(seen.size === 13 && (await id()) === 'truncated-tetrahedron', 'Next should pass all 13 and come round');
+    await p.click('#tour #back'); must((await id()) === 'snub-dodecahedron', 'Back from the first should reach the last');
+  });
+  await step('views and looks', async () => {
+    for (const v of ['face', 'corner', 'edge', 'fit', 'free']) { await p.click(`#views [data-v=${v}]`); must((await p.getAttribute(`#views [data-v=${v}]`, 'aria-pressed')) === 'true', v + ' is not pressed'); }
+    for (const l of ['solid', 'struts', 'glass']) { await p.selectOption('#style', l); must((await p.evaluate(() => window.__as.faceMeshes.length)) === (l === 'struts' ? 0 : 2), 'look ' + l); }
+  });
+  await step('colors, unit and numbers', async () => {
+    await openTab('explore');
+    await p.evaluate(() => { const i = document.querySelector('#colors [data-k="3"] input[type=color]'); i.value = '#112233'; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); });
+    must(await p.evaluate(() => /112233/.test(localStorage.getItem('forms.archimedean.colors')) && window.__as.faceMeshes[0].material.color.getHexString() === '112233'), 'a picked color is not drawn or not kept');
+    await p.click('#sec-unit > summary'); await p.selectOption('#unitSel', 'corner'); await openTab('numbers');
+    must(/corner radius = 1/.test(await p.textContent('#pane-numbers')), 'the numbers do not follow the unit');
+    must(!/NaN|undefined/.test(await p.textContent('#pane-numbers')), 'NaN or undefined in the numbers');
+    await p.click('#sheetClose');
+  });
+  await step('reset and links', async () => {
+    await p.selectOption('#style', 'solid');
+    must((await p.evaluate(() => location.hash)) === '#snub-dodecahedron&unit=corner&look=solid', 'link: ' + (await p.evaluate(() => location.hash)));
+    await p.click('#title .resetTo');
+    must(await p.evaluate(() => { const S = window.__as.S; return S.id === 'truncated-tetrahedron' && S.look === 'glass' && S.unit === 'edge' && S.center && !location.hash && window.__as.CUST[3] === '#112233'; }), 'Reset should bring back the opening settings and keep the colors');
+    await p.evaluate(() => { location.hash = '#snub-cube&look=struts&center=0'; }); await p.waitForTimeout(100);
+    must(await p.evaluate(() => { const S = window.__as.S; return S.id === 'snub-cube' && S.look === 'struts' && !S.center; }), 'a link does not set the page');
+    must(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the page scrolls sideways');
+  });
+}
+
 for (const path of paths) {
   for (const [w, h] of [[1280, 800], [375, 740]]) {
     const label = `${path} at ${w}px`;
@@ -46,12 +84,13 @@ for (const path of paths) {
     await step('load', async () => {
       await p.goto(`https://site.test/${path}/`, { waitUntil: 'load' });
       await p.waitForSelector('#view canvas, #view', { timeout: 20000 });
-      await p.waitForSelector('#tour #start', { timeout: 20000 });
+      await p.waitForSelector(path === 'archimedean-solids' ? '#tour #next' : '#tour #start', { timeout: 20000 });
       if (await p.isVisible('#noGL')) throw new Error('#noGL fallback is showing (no WebGL)');
       await p.waitForSelector('#loader.done', { state: 'attached', timeout: 20000 }); // the loader fades out once the model is built
       if (!(await p.$('#view canvas'))) throw new Error('no canvas');
     });
 
+    if (path === 'archimedean-solids') { await archimedean(p, step, (c, m) => { if (!c) throw new Error(m); }); await p.close(); continue; }
     await step('tour', async () => {
       const text = () => p.textContent('#tour');
       await p.click('#tour #start'); // the opening card, then step 1

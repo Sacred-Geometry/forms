@@ -4,7 +4,7 @@ Mirrors the public steps in the owner's Stage 2 ledger. One Code step is one ses
 
 ## Phase 0 · Exact data and the solids
 - [x] S1 Exact geometry, data file and SymPy checks for the 13 solids (Opus · high)
-- [ ] S2 The page: 13 solids in the shared viewer, picker, colors and Reset (Opus · high)
+- [x] S2 The page: 13 solids in the shared viewer, picker, colors and Reset (Opus · high)
 
 ## Phase 1 · Sliders
 - [ ] S3 Truncation sliders: from a Platonic solid to its Archimedean solids (Opus · high)
