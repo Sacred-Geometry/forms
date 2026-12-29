@@ -101,8 +101,11 @@ The page is in progress and not on the hub. Every length, area and volume is for
 | `families[]` | `id` (`tetra`, `cube`, `dodeca`), `name`, `solids` in the picker's order. `start` is the solid the page opens on and resets to. |
 | `solids[]` | `id`, `name`, `config` (the faces round a corner, `3.6.6`), `family`, `from` (Platonic solid and move: `cut`, `expand`, `cut both`, `expand and twist`), `corners`, `edges`, `faces[]` (`n` sides, `count`, `distance` from the center), `area`, `volume`, `cornerRadius`, `edgeRadius`, `angles[]` (`between` the numbers of sides of two faces that share an edge, `count` of such edges, `cos` of the angle inside the solid) and `chiral` for the two snubs. |
 | `coordinates` | `seeds` (corners as exact text), the `rule` that repeats them, and the `edge` at that scale. Rules: `all` (every order and sign), `all-even` (every order, an even number of minus signs), `cyclic` (the three cyclic orders, every sign), `cyclic-even` (cyclic orders, an even number of plus signs), `rotation` (the cube's 24 turns). The axes are those of `js/polyhedra.js`, so a solid lines up with the one it is cut from. |
-| `platonic[]` | The five starting solids in the same form, shorter, each with its `dual`, where its cut slider ends. |
-| `holds[]` | What can hold still while the cut slider moves: `id` (`start`, `edge`, `mid`, `corner`), `name`, `text`. |
+| `platonic[]` | The five starting solids in the same form, shorter, each with its `dual`, where its sliders end. The icosahedron also has `from`: it is what the tetrahedron's twist reaches. |
+| `routes[]` | The sliders' moves: `id` (`cut`, `expand`, `both`, `turn`, `trim`, `twist`; their lines through the triangle are `ROUTES` in `js/archimedean-math.js`), `name`, `going` (over the card's title) and `between` (the title between stops), where `{from}`, `{mid}` and `{expand}` stand for the solid at that point, and `text`. |
+| `trims[]` | Cutting the corners off the midpoint solid `of` plainly leaves rectangles with sides 1 : `sides`; made square, it is `to`. |
+| `twistCut` | Twisting the tetrahedron's cuboctahedron shut: each corner runs along an edge of the octahedron and is at the share `at` of it for the icosahedron. `text` is shown on the page. |
+| `holds[]` | What can hold still while a slider moves: `id` (`start`, `edge`, `mid`, `corner`), `name`, `text`. |
 | `cuts[]` | Cutting `from` at depth `t` (the share of each edge cut from each end) leaves `to`; `volumeLeft` and `areaLeft` as shares of the start. |
 | `moves` | The card's sentence for each move in `from`: `{a}` is the Platonic solid with its article, `{t}` the depth from `cuts`. |
 | `about[]` | The paragraphs under What makes a solid Archimedean. |
@@ -110,4 +113,4 @@ The page is in progress and not on the hub. Every length, area and volume is for
 
 `tools/check-archimedean.py` builds each solid in its number field and compares without rounding; `tools/check-archimedean.mjs` measures the solids the page draws, both hands of the snubs included, to 1e-12.
 
-Links to the page: `#<solid id>&unit=edge|corner|mid&look=glass|solid|struts&center=0`. A setting at its default is left out, and picked colors are not in the link. `#explore` and `#numbers` open a tab. A cut slider is `#cut-<platonic id>&at=0.35&hold=edge|mid|corner&ghost=0&corners=1`, where `at` runs from 0 (the Platonic solid) through 0.5 (the midpoint solid) to 1 (the dual).
+Links to the page: `#<solid id>&unit=edge|corner|mid&look=glass|solid|struts&center=0`. A setting at its default is left out, and picked colors are not in the link. `#explore` and `#numbers` open a tab. A slide is `#<move>-<platonic id>&at=0.35&hold=edge|mid|corner&ghost=0&corners=1`, with a move from `routes`; `hand=right` shows the right-handed snub, and `map=0.2,0.3` in place of `at` is a place on the map off the sliders (its first two shares). On `cut`, `at` runs from 0 (the Platonic solid) through 0.5 (the midpoint solid) to 1 (the dual).

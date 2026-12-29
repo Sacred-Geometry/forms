@@ -64,6 +64,31 @@ async function archimedean(p, step, must) {
     await p.click('#title .resetTo'); s = await st(); must(!s.sliding && s.id === 'truncated-tetrahedron' && (await p.evaluate(() => window.__as.S.hold === 'start' && !window.__as.S.corners && !location.hash)), 'Reset should leave the slide');
     await p.click('#tour #back');
   });
+  await step('expand, cut both, twist and the map', async () => {
+    const st = () => p.evaluate(() => { const a = window.__as, S = a.S; return { move: S.move, u: S.u, id: S.id, free: !!S.w, r: a.shown(), m: a.place, name: document.querySelector('#cName').textContent, card: document.querySelector('#tour').textContent, hash: location.hash }; });
+    const ends = { cut: [5, 3], expand: [3, 3], both: [3, 3], turn: [3, 3], trim: [3, 2], twist: [3, 3] };
+    for (const f of ['tetrahedron', 'cube', 'octahedron', 'dodecahedron', 'icosahedron']) for (const m of Object.keys(ends)) {
+      const r = await p.evaluate(([f, m]) => { const a = window.__as, bad = []; a.startCut(f, m); a.slideTo(0); const names = [];
+        for (const x of a.route().stops) for (const u of [x.u, Math.min(1, x.u + 0.03)]) { a.slideTo(u); if (u === x.u) names.push(document.querySelector('#cName').textContent); const t = document.querySelector('#tour').textContent, n = +(/(\d+) corners, (\d+) edges, (\d+) faces/.exec(t) || [])[1]; if (/NaN|undefined|Infinity/.test(t)) bad.push('text at ' + u);
+          const s = new Set(); const V = a.corners(); for (const v of V) s.add(v.map((q) => Math.round(q * 1e6) + 0).join()); if (s.size !== n) bad.push(s.size + ' corners drawn, ' + n + ' on the card at ' + u.toFixed(3)); }
+        return { names, bad }; }, [f, m]);
+      must(!r.bad.length, f + ' ' + m + ': ' + r.bad.join('; ')); must(new Set(r.names).size >= ends[m][1] - (f === 'tetrahedron' ? 1 : 0), f + ' ' + m + ' stops: ' + r.names.join(', '));
+    }
+    await openTab('explore'); await p.click('[data-cut=cube]'); await p.click('[data-move=trim]'); must(/loose name/.test(await p.textContent('#moveText')), 'the rectangle note'); await p.focus('#cutU'); await p.keyboard.press('PageUp'); must(/rectangles, 1 : √2/.test((await st()).card), 'the plain cut should leave rectangles: ' + (await st()).name);
+    await p.keyboard.press('PageUp'); must((await st()).id === 'truncated-cuboctahedron', 'the adjusted cut should end on its solid'); await openTab('numbers'); await p.evaluate(() => window.__as.slideTo(0.3)); must(/Edge, cube face to gap/.test(await p.textContent('#pane-numbers')) && !/NaN|undefined/.test(await p.textContent('#pane-numbers')), 'the numbers between stops'); await p.click('#sheetClose');
+    // the hands
+    await p.evaluate(() => window.__as.startCut('cube', 'turn')); await p.focus('#cutU'); await p.keyboard.press('PageUp'); must((await st()).id === 'snub-cube', 'the twist should stop at the snub cube'); const a = await p.evaluate(() => JSON.stringify(window.__as.corners()[0])); await p.selectOption('[data-hand]', 'right'); must(a !== (await p.evaluate(() => JSON.stringify(window.__as.corners()[0]))) && /hand=right/.test((await st()).hash), 'the other hand');
+    // the map: tap, drag, arrow keys, link
+    await p.evaluate(() => window.__as.startCut('cube', 'cut')); if (!(await p.isVisible('#map'))) await p.click('#mapBox summary'); await p.evaluate(() => document.querySelector('#map').scrollIntoView({ block: 'center' }));
+    const at = async (x, y) => { const b = await p.locator('#map').boundingBox(), k = b.width / 240; return [b.x + x * k, b.y + y * k]; };
+    await p.mouse.click(...(await at(120, 116))); await p.waitForFunction(() => window.__as.S.id === 'rhombicuboctahedron', null, { timeout: 15000 }).catch(() => {}); let s = await st(); must(s.id === 'rhombicuboctahedron' && s.move === 'expand', 'a tap on the map: ' + s.name + ' ' + s.move);
+    await p.mouse.move(...(await at(44, 116))); await p.mouse.down(); await p.mouse.move(...(await at(70, 110)), { steps: 3 }); await p.mouse.move(...(await at(128, 60)), { steps: 5 }); await p.mouse.up(); s = await st(); must(s.free && /Between the solids/.test(s.name) && /map=/.test(s.hash), 'a drag on the map: ' + s.name + ' ' + s.hash); const link = s.hash;
+    await p.focus('#map'); await p.keyboard.press('ArrowLeft'); const n = await st(); must(n.m[0] > s.m[0], 'the arrow keys do not move the point');
+    await p.evaluate((h) => { location.hash = h; }, link); await p.waitForTimeout(100); must((await st()).free && Math.abs((await st()).m[1] - s.m[1]) < 1e-3, 'a map link does not set the page');
+    await p.click('#map [data-key=snub] text', { force: true }); await p.waitForFunction(() => window.__as.S.id === 'snub-cube', null, { timeout: 15000 }).catch(() => {}); s = await st(); must(s.id === 'snub-cube' && s.move === 'turn', 'the snub mark: ' + s.name);
+    await p.focus('#map'); for (let i = 0; i < 4; i++) await p.keyboard.press('ArrowUp'); s = await st(); must(s.move === 'twist' && !s.free, 'with the twist on the point keeps to its lines: ' + s.move);
+    await p.click('#title .resetTo'); s = await st(); must(s.id === 'truncated-tetrahedron' && s.move === 'cut' && !s.hash, 'Reset'); await p.click('#tour #back');
+  });
   await step('views and looks', async () => {
     for (const v of ['face', 'corner', 'edge', 'fit', 'free']) { await p.click(`#views [data-v=${v}]`); must((await p.getAttribute(`#views [data-v=${v}]`, 'aria-pressed')) === 'true', v + ' is not pressed'); }
     for (const l of ['solid', 'struts', 'glass']) { await p.selectOption('#style', l); must((await p.evaluate(() => window.__as.faceMeshes.length)) === (l === 'struts' ? 0 : 2), 'look ' + l); }

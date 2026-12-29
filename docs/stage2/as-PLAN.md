@@ -8,7 +8,7 @@ Mirrors the public steps in the owner's Stage 2 ledger. One Code step is one ses
 
 ## Phase 1 · Sliders
 - [x] S3 Truncation sliders: from a Platonic solid to its Archimedean solids (Opus · high)
-- [ ] S4 Expand, full truncation and snub sliders, and the triangle map (Opus · high)
+- [x] S4 Expand, full truncation and snub sliders, and the triangle map (Opus · high)
 - [ ] S5 Try the solids and the sliders, and pick what holds still (owner)
 
 ## Phase 2 · Explore tools

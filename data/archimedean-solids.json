@@ -317,7 +317,7 @@
   },
   {
    "id": "icosahedron",
-   "name": "Icosahedron", "dual": "dodecahedron",
+   "name": "Icosahedron", "dual": "dodecahedron", "from": [["tetrahedron", "expand and twist"]],
    "faces": [{"n": 3, "count": 20}],
    "coordinates": {"edge": "2", "rule": "cyclic", "seeds": [["0", "Φ", "1"]]},
    "area": "5√3",
@@ -342,10 +342,24 @@
     "expand": "Move the faces of {a} apart until every gap fills with regular faces.",
     "expand and twist": "Move the faces of {a} apart and twist them, until the gaps fill with equal triangles."
   },
+  "trims": [
+    { "of": "octahedron", "to": "truncated-octahedron", "sides": "1" },
+    { "of": "cuboctahedron", "to": "truncated-cuboctahedron", "sides": "√2" },
+    { "of": "icosidodecahedron", "to": "truncated-icosidodecahedron", "sides": "Φ" }
+  ],
+  "twistCut": { "from": "tetrahedron", "along": "octahedron", "to": "icosahedron", "at": "φ", "text": "Each corner runs along an edge of the octahedron, from its middle to its end. The regular icosahedron stands where every corner cuts its edge in the golden section, the longer part φ = 0.618 of the edge." },
+  "routes": [
+    { "id": "cut", "name": "Cut", "going": "Cutting {from}", "between": "Partly cut {from}", "text": "Each corner is cut off, deeper and deeper. Halfway along the edges the cuts meet in the midpoint solid; past it the dual comes out." },
+    { "id": "expand", "name": "Expand", "going": "Expanding {from}", "between": "Expanding {from}", "text": "The faces slide straight out and four-sided faces fill the gaps along the edges. Set Hold still to the edge length to see the faces keep their size and move out; with the starting solid held they shrink in place, which gives the same shapes." },
+    { "id": "both", "name": "Cut corners and edges", "going": "Cutting {from}", "between": "Partly cut {from}", "text": "Both kinds of cut at once, the corners and the edges, until every edge left has one length." },
+    { "id": "turn", "name": "Expand and twist", "going": "Expanding and twisting {from}", "between": "Twisting {from}", "text": "The faces move apart and turn, and two triangles fill the gap along each edge. Turning them the other way gives the mirror image." },
+    { "id": "trim", "name": "Cut the midpoint solid", "going": "Cutting {mid}", "between": "Partly cut {mid}", "text": "" },
+    { "id": "twist", "name": "Twist the expanded solid", "going": "Twisting {expand}", "between": "Twisting shut", "text": "Each four-sided face folds along a diagonal into two triangles, and the faces turn until the gaps close on the midpoint solid." }
+  ],
   "holds": [
     { "id": "start", "name": "The starting solid", "text": "The solid you began with stays put, drawn as a pale outline, and you see its corners cut away." },
     { "id": "edge", "name": "The edge length", "text": "The longest edge, marked in violet, keeps its length, so the solid grows as it gains faces." },
-    { "id": "mid", "name": "The sphere touching the edges", "text": "The violet ball touches the nearest edges at their middles and keeps its size. The faces cut slightly into it and the corners stick out." },
+    { "id": "mid", "name": "The sphere touching the edges", "text": "The violet ball touches the nearest edges at their middles and keeps its size. The nearest faces cut slightly into it and the corners stick out." },
     { "id": "corner", "name": "The sphere through the corners", "text": "The violet ball passes through every corner and keeps its size, so the solid always fits exactly inside it." }
   ],
   "about": [

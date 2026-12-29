@@ -5,8 +5,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { exact, constantsOf, solidFor, measure, cutCorners, configOf, cutRoute, cutAt, cutFacts, trianglePoint } from '../js/archimedean-math.js';
-import { S0, solidOf, unit, dot, dist, mul, uniq, len } from '../js/polyhedra.js';
+import { exact, constantsOf, solidFor, measure, cutCorners, configOf, familyOf, shapeAt, factsAt, normalOf, routeIn, ROUTES, toMap, fromMap, turnOf, snubOf } from '../js/archimedean-math.js';
+import { sub, S0, solidOf, unit, dot, dist, mul, uniq, len } from '../js/polyhedra.js';
 
 const D = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../data/archimedean-solids.json'), 'utf8'));
 const EPS = 1e-12, K = constantsOf(D); let n = 0, fails = 0;
@@ -49,30 +49,51 @@ for (const c of D.cuts) {
   const u = raw.map((v) => mul(v, 1 / s.edge)); ok(u.every((v) => to.V.some((w) => dist(v, w) < 1e-9)), id + ' is the ' + c.to + ', in place');
   near(m.volume / p.volume, exact(c.volumeLeft, K), id + ' volume left'); near(m.area / p.area, exact(c.areaLeft, K), id + ' area left');
 }
-// the cut slider, from each Platonic solid to its dual
+// the slides, from each Platonic solid along every route
+const TO = { cutP: ['cut', 0], cutQ: ['cut', 1], expand: ['expand'], both: ['cut both'], snub: ['expand and twist'] };
+const everything = [...D.solids, ...D.platonic];
 for (const p of D.platonic) {
-  const P = built[p.id], r = cutRoute(P), Q = built[p.dual], whole = cutFacts(r, 0), id = p.id + ' slide';
+  const P = built[p.id], Q = built[p.dual], fam = familyOf(P), id = p.id + ' slide', E = P.E.length;
   ok(D.platonic.find((q) => q.id === p.dual).dual === p.id && Q.V.length === P.F.length && Q.F.length === P.V.length, id + ': duals point at each other');
-  const same = (u, s) => { const V = uniq(cutAt(r, u).V), k = len(s.V[0]) / len(V[0]); return V.length === s.V.length && [1, -1].some((h) => V.every((v) => s.V.some((w) => dist(mul(v, k * h), w) < 1e-9))); };   // h −1: the tetrahedron's dual is the tetrahedron turned over
-  ok(same(0, P) && same(1, Q), id + ' runs from the solid to its dual');
-  ok(uniq(cutAt(r, 1).V).every((v) => P.F.some((f) => dist(f.c, v) < 1e-9)), id + ' ends on the face centers');
-  for (const c of D.cuts) for (const u of [c.from === p.id && exact(c.t, K), c.from === p.dual && 1 - exact(c.t, K)]) if (u !== false) {
-    ok(same(u, built[c.to]), id + ' stops at the ' + c.to); const f = cutFacts(r, u);
-    if (exact(c.t, K) < 0.5) { near(f.oldEdge, f.newEdge, id + ' ' + c.to + ': equal edges'); near(f.oldOff, f.newOff, id + ' ' + c.to + ': edges equally far'); }
-    if (u <= 0.5 && c.from === p.id) { near(f.volume / whole.volume, exact(c.volumeLeft, K), id + ' volume left'); near(f.area / whole.area, exact(c.areaLeft, K), id + ' area left'); }
+  const same = (w, turn, s) => { const V = uniq(shapeAt(fam, w, turn).V), k = len(s.V[0]) / len(V[0]); return V.length === s.V.length && (p.id === 'tetrahedron' ? [1, -1] : [1]).some((h) => V.every((v) => s.V.some((x) => dist(mul(v, k * h), x) < 1e-9))); };   // h −1: the tetrahedron's dual is the tetrahedron turned over; elsewhere it would let a snub pass as its mirror image
+  const equal = (w, turn) => { const l = Object.values(factsAt(fam, w, turn).edges).map((e) => e.length).filter((x) => x > 1e-9); return Math.max(...l) - Math.min(...l) < 1e-11; };
+  // the named points of the triangle are the solids the data says they are
+  const mid = D.cuts.find((c) => c.from === p.id && c.t === '1/2').to;
+  ok(same(fam.at.v, '', P) && same(fam.at.f, '', Q) && same(fam.at.e, '', built[mid]), id + ': the triangle\'s corners are the solid, its midpoint solid and its dual');
+  for (const [k, [how, dual]] of Object.entries(TO)) {
+    const from = dual ? p.dual : p.id, e = everything.find((x) => (x.from || []).some(([a, h]) => a === from && h === how) && (how !== 'cut' || D.cuts.some((c) => c.from === from && c.to === x.id && c.t !== '1/2')));
+    ok(!!e, id + ': the data names a solid for ' + k); if (!e) continue; const w = fam.at[k];
+    ok(w.every((x) => x > -1e-12) && equal(w, k === 'snub' ? 'left' : ''), id + ': equal edges at ' + e.id);
+    if (k === 'snub') ok(e.chiral ? ['left', 'right'].every((h) => same(w, turnOf(fam, h), snubOf(e, K, h)) && !same(w, turnOf(fam, h), snubOf(e, K, h === 'left' ? 'right' : 'left'))) : same(w, 'left', built[e.id]) || equal(w, 'right') && uniq(shapeAt(fam, w, 'left').V).length === 12, id + ': the ' + e.id + ', left and right');
+    else ok(same(w, '', built[e.id]), id + ': the ' + e.id + ', in place');
   }
-  let calm = true, inside = true, flat = true, round = true, sizes = true, last = null;
-  for (let i = 0; i <= 400; i++) {
-    const u = i / 400, { stage, V, t } = cutAt(r, u), f = cutFacts(r, u), R = V.map(len);
-    round &&= Math.max(...R) - Math.min(...R) < EPS; inside &&= V.every((v) => P.F.every((g) => dot(g.n, v) < r.inner + EPS));
-    flat &&= [...stage.old, ...stage.cut].every((g) => g.idx.every((j) => Math.abs(dot(g.n, V[j]) - dot(g.n, V[g.idx[0]])) < EPS));
-    if (last) calm &&= ['longest', 'nearest', 'corner', 'area', 'volume'].every((k) => Math.abs(f[k] - last[k]) < 0.05 * whole[k]) && f.volume < last.volume;
-    if (i % 40 === 20) { const m = measure(solidOf(V, 'x')); sizes &&= Math.abs(m.volume - f.volume) < 1e-9 && Math.abs(m.area - f.area) < 1e-9 && m.edges === stage.P.E.length * 3; if (u < 0.5) sizes &&= cutCorners(P, t).every((v) => V.some((w) => dist(v, w) < 1e-9)); }
-    last = f;
+  for (const [k, m] of Object.entries({ v: [1, 0, 0], e: [0, 1, 0], f: [0, 0, 1], cutP: [0.5, 0.5, 0], cutQ: [0, 0.5, 0.5], expand: [0.5, 0, 0.5], both: [1 / 3, 1 / 3, 1 / 3] })) { ok(dist(toMap(fam, fam.at[k]), m) < 1e-12, id + ': place of ' + k + ' on the map'); ok(dist(fromMap(fam, toMap(fam, fam.at[k])), fam.at[k]) < 1e-12, id + ': the map read back at ' + k); }
+  // left: P's faces turn counterclockwise seen from outside, from where the expanded solid has them
+  for (const [turn, sign] of [['left', 1], ['right', -1]]) { const g = fam[turn].groups[0].faces[0].idx[0], x = shapeAt(fam, fam.at.snub, turn).V[g], F = fam.flags[fam[turn].ids[g]], n = unit(F.f), a = sub(F.v, F.f), b = sub(x, F.f), s = dot(n, [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]); ok(s * sign > 0, id + ': ' + turn + ' turns the wrong way'); }
+  const cutR = routeIn(fam, 'cut'), whole = factsAt(fam, fam.at.v);
+  for (const c of D.cuts) for (const [u, own] of [[exact(c.t, K), true], [1 - exact(c.t, K), false]]) if (c.from === (own ? p.id : p.dual)) {
+    ok(cutR.us.some((x) => Math.abs(x - u) < EPS), id + ': a stop at the depth of ' + c.to);
+    if (own) { const f = factsAt(fam, cutR.at(u)); near(f.volume / whole.volume, exact(c.volumeLeft, K), id + ' volume left'); near(f.area / whole.area, exact(c.areaLeft, K), id + ' area left'); ok(cutCorners(P, u).every((v) => shapeAt(fam, cutR.at(u)).V.some((x) => dist(v, x) < 1e-9)), id + ': the corners of a plain cut'); }
   }
-  ok(round, id + ': corners equally far from the center'); ok(inside, id + ': stays inside the starting solid'); ok(flat, id + ': flat faces'); ok(calm, id + ': nothing jumps, the volume only falls'); ok(sizes, id + ': sizes match a fresh build');
+  // cutting the midpoint solid plainly leaves rectangles: 1 : 1 on the octahedron, 1 : √2 on the cuboctahedron, 1 : Φ on the icosidodecahedron
+  const pl = factsAt(fam, fam.at.plain).edges, sides = [pl.v.length, pl.f.length].sort((a, b) => a - b); near(sides[1] / sides[0], exact(D.trims.find((x) => x.of === mid).sides, K), id + ': the plain cut\'s rectangles');
+  ok(uniq(cutCorners(built[mid], 1 / 3)).length === uniq(shapeAt(fam, fam.at.plain).V).length && (() => { const V = uniq(shapeAt(fam, fam.at.plain).V), W = cutCorners(built[mid], 1 / 3), k = len(W[0]) / len(V[0]); return V.every((v) => W.some((x) => dist(mul(v, k), x) < 1e-9)); })(), id + ': the plain cut is the midpoint solid cut by 1/3');
+  if (p.id === 'tetrahedron') near((1 + routeIn(fam, 'twist').us[1]) / 2, exact(D.twistCut.at, K), 'twisting, a corner runs from the middle of an octahedron edge to its end and is at the edge\'s golden cut for the icosahedron');
+  for (const key of Object.keys(ROUTES)) for (const turn of key === 'turn' || key === 'twist' ? ['left', 'right'] : ['']) {
+    const r = routeIn(fam, key), n = id + ' (' + key + (turn ? ' ' + turn : '') + ')'; let calm = true, inside = true, flat = true, round = true, sizes = true, last = null;
+    for (let i = 0; i <= 200; i++) {
+      const w = r.at(i / 200), { V, topo } = shapeAt(fam, w, turn), f = factsAt(fam, w, turn), R = V.map(len);
+      round &&= Math.max(...R) - Math.min(...R) < EPS; inside &&= V.every((v) => P.F.every((g) => dot(g.n, v) < dot(g.n, g.c) + EPS));
+      flat &&= topo.groups.filter((g) => g.kind !== 't').every((g) => g.faces.every((q) => { const m = normalOf(V, q), d = dot(m, V[q.idx[0]]); return q.idx.every((j) => Math.abs(dot(m, V[j]) - d) < 1e-9); }));
+      if (last) calm &&= ['longest', 'nearest', 'corner', 'area', 'volume'].every((k) => Math.abs(f[k] - last[k]) < 0.05 * whole[k]);
+      if (i % 20 === 10) { const s = solidOf(uniq(V), 'x'), m = measure(s); sizes &&= Math.abs(m.volume - f.volume) < 1e-9 && Math.abs(m.area - f.area) < 1e-9 && m.edges === E * { cut: 3, expand: 4, both: 6, trim: 6, turn: 5, twist: 5 }[key]; }
+      last = f;
+    }
+    // what is held still, as the page scales it: a jump would stay as large when the steps are ten times finer, a steep stretch gets ten times smaller
+    for (const h of ['longest', 'nearest']) { const worst = (N) => { let most = 0, was = null; for (let i = 0; i <= N; i++) { const f = factsAt(fam, r.at(i / N), turn), x = f.corner / f[h]; if (was !== null) most = Math.max(most, Math.abs(x - was)); was = x; } return most; }; ok(worst(2000) < 0.13 * worst(200) + 1e-9, n + ': the size drawn jumps with the ' + h + ' held'); }
+    ok(round, n + ': corners equally far from the center'); ok(inside, n + ': inside the starting solid'); ok(flat, n + ': flat faces'); ok(calm, n + ': no jump in what is held still'); ok(sizes, n + ': sizes and edges match a fresh build of the same corners');
+  }
 }
-for (let i = 0; i <= 8; i++) ok(Math.abs(trianglePoint(i / 8).reduce((a, b) => a + b) - 1) < EPS, 'triangle point adds to 1');
 const ids = new Set(D.solids.map((s) => s.id));
 ok(ids.size === 13 && D.families.flatMap((f) => f.solids).sort().join() === [...ids].sort().join() && ids.has(D.start), '13 solids, each in one family, and a start');
 console.log(fails ? fails + ' of ' + n + ' checks failed' : 'ok: ' + n + ' checks (slowest solid built in ' + slow.toFixed(0) + ' ms)'); process.exit(fails ? 1 : 0);

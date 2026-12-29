@@ -514,6 +514,20 @@ for c in D['cuts']:
     check((read(c['volumeLeft'], F) * S['vol']).equals(Z['vol'] * r * root), name + ': volume left ' + c['volumeLeft'])
     check((read(c['areaLeft'], F) * S['area']).equals(Z['area'] * r), name + ': area left ' + c['areaLeft'])
 
+# cutting the corners off a midpoint solid plainly leaves rectangles like the four neighbors of a corner: their sides, as a ratio
+for c in D['trims']:
+    F, V, S = built[c['of']]
+    n = [V[i] for i in S['near'][0]]
+    d = sorted((dot(sub(a, b), sub(a, b)) for a, b in combinations(n, 2)), key=F.value)
+    want = in_field(c['sides'], F) ** 2 if c['sides'] != '√2' else F.q(2)
+    check(len(n) == 4 and d[0] == d[1] and d[2] == d[3] and d[4] == d[5] == d[0] + d[2] and d[2] == want * d[0], c['of'] + ': plain cuts leave rectangles 1 : ' + c['sides'])
+# twisting: points at the golden cut of the octahedron's twelve edges, the same way round every face, are a regular icosahedron
+c, F = D['twistCut'], built['dodecahedron'][0]
+g, z = in_field(c['at'], F), F.q(0)
+pts = [tuple(p[(i - k) % 3] for i in range(3)) for k in range(3) for a in (1, -1) for b in (1, -1) for p in [(z, F.q(a) * (F.q(1) - g), F.q(b) * g)]]
+d = sorted((dot(sub(a, b), sub(a, b)) for a, b in combinations(pts, 2)), key=F.value)
+check(len(set(pts)) == 12 and d[0] == d[29] and d[30] != d[0] and d[60] == d[65] == F.q(4) * dot(pts[0], pts[0]), 'the golden cuts of the octahedron\'s edges are a regular icosahedron')
+
 ids = [s['id'] for s in D['solids']]
 check(len(set(ids)) == 13 and sorted(i for f in D['families'] for i in f['solids']) == sorted(ids) and all(s['id'] in f['solids'] for f in D['families'] for s in D['solids'] if s['family'] == f['id']), '13 solids, each in its family')
 print(f'{len(fails)} of {count} checks failed' if fails else f'ok: {count} checks in exact arithmetic')

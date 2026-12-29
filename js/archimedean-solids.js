@@ -1,9 +1,9 @@
 // archimedean-solids.js · the Archimedean Solids page of the Forms site, on the shared viewer (js/viewer3d.js).
 // One of the 13 solids at a time, built by js/archimedean-math.js from the exact text in data/archimedean-solids.json:
-// the picker, a slider that cuts a Platonic solid down to its dual (with what holds still while it moves), three looks, a color for each kind of face, the center point, the unit switch, views onto a face, a corner or an edge, and the numbers.
+// the picker, sliders that cut, expand and twist a Platonic solid into them (with what holds still while it moves), a map of the same positions, three looks, a color for each kind of face, the center point, the unit switch, views onto a face, a corner or an edge, and the numbers.
 import { createViewer, bindShell, toast, loaded, THREE } from './viewer3d.js?v=7';
 import { colorField, normHex } from './color-picker.js?v=1';
-import { exact, constantsOf, solidFor, cutRoute, cutAt, cutFacts, trianglePoint } from './archimedean-math.js?v=1';
+import { exact, constantsOf, solidFor, familyOf, shapeAt, factsAt, normalOf, routeIn, toMap, fromMap, turnOf, snubOf } from './archimedean-math.js?v=1';
 import { add, mul, len, unit, dot, uniq, solidOf } from './polyhedra.js';
 
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
@@ -22,9 +22,9 @@ const UNITS = {
   mid: { label: 'The radius of the sphere touching the edges', line: 'edge-sphere radius = 1', of: (e) => num(e.edgeRadius) },
 };
 const DEFAULTS = { look: 'glass', unit: 'edge', center: true, hold: 'start', ghost: true, corners: false };   // hold: the owner picks the default in ledger D7
-// id: the Archimedean solid shown, null at a Platonic end of a slide or between stops. from, u: the slide's Platonic solid and position (0 to 1), null where no cut leads.
+// id: the Archimedean solid shown, null at a Platonic solid or between stops. from, move, u: the slide's Platonic solid, its route (data routes) and the position on it, 0 to 1. w: a place on the map off every slider (three weights), else null. hand: of the snubs.
 // sliding: false shows the solid on its own, filling the screen; true draws the slide (its ghost, its held size).
-const S = { id: null, last: null, from: null, u: 0, sliding: false, ...DEFAULTS, faceTurn: -1 };
+const S = { id: null, last: null, from: null, move: 'cut', u: 0, w: null, hand: 'left', sliding: false, ...DEFAULTS, faceTurn: -1 };
 let D = null, NAMES = {};
 const num = (t) => exact(t, NAMES);
 const entryOf = (id) => D.solids.find((e) => e.id === id);
@@ -62,7 +62,7 @@ const cfgHtml = (e) => '<span class="cfg" aria-hidden="true">' + e.config.split(
 
 // ---------- the model ----------
 const built = new Map();   // each solid is built once
-const modelOf = (id) => { if (!built.has(id)) built.set(id, solidFor(entryOf(id), NAMES)); return built.get(id); };
+const modelOf = (id) => { const e = entryOf(id), key = e.chiral ? id + ' ' + S.hand : id; if (!built.has(key)) built.set(key, e.chiral ? snubOf(e, NAMES, S.hand) : solidFor(e, NAMES)); return built.get(key); };
 let faceMeshes = [], edgeMat = null, ghostMat = null, model = null;
 const centerMat = new THREE.MeshBasicMaterial({ depthTest: false, depthWrite: false, transparent: true });   // drawn last, so it shows through solid faces too
 const centerMark = new THREE.Mesh(BALL, centerMat); centerMark.scale.setScalar(0.055); centerMark.renderOrder = 10; V.world.add(centerMark);
@@ -97,75 +97,100 @@ function build() {
   G.add(struts, joints); paint();
 }
 
-// ---------- the cut slider: a fixed set of corners, faces and edges for each half of the slide, moved in place ----------
+// ---------- the slides: one fixed set of corners, faces and edges for each kind of move, moved in place ----------
 const HOLD_C = '#7a4fc9';
-const routes = new Map();
-const routeOf = (from) => {
-  if (!routes.has(from)) {
-    const P = solidFor(platonic(from), NAMES), r = cutRoute(P), dual = platonic(from).dual;
-    // the stops: both ends, and every cut in the data that starts from this solid or, past the middle, from its dual
-    const stops = [{ u: 0, id: from, t: '0' }, { u: 1, id: dual, t: '0', past: true }];
-    for (const c of D.cuts) { if (c.from === from) stops.push({ u: num(c.t), id: c.to, t: c.t, cut: c }); if (c.from === dual && num(c.t) < 0.5) stops.push({ u: 1 - num(c.t), id: c.to, t: c.t, past: true }); }
-    stops.sort((a, b) => a.u - b.u);
-    // how large each held size may be drawn, so that the whole slide stays on screen
-    const HELD = { start: () => len(P.V[0]), edge: (f) => f.longest, mid: (f) => f.nearest, corner: (f) => f.corner }, most = {};
-    for (const h in HELD) most[h] = SIZE / Math.max(...[...Array(201)].map((_, i) => { const f = cutFacts(r, i / 200); return f.corner / HELD[h](f); }));
-    routes.set(from, { ...r, from, dual, stops, whole: cutFacts(r, 0), scale: (f) => most[S.hold] / HELD[S.hold](f), held: () => most[S.hold], thin: 0.055 });
+const fams = new Map(), routes = new Map();
+const everything = () => [...D.solids, ...D.platonic];
+const routeInfo = (move) => D.routes.find((r) => r.id === move);
+function famOf(from) {
+  if (!fams.has(from)) {
+    const P = solidFor(platonic(from), NAMES), fam = familyOf(P), dual = platonic(from).dual, cutTo = (a) => D.cuts.find((c) => c.from === a && c.t !== '1/2').to, by = (how) => everything().find((e) => (e.from || []).some(([a, h]) => a === from && h === how)).id;
+    // the solid at each named point of the triangle
+    fam.ids = { v: from, e: D.cuts.find((c) => c.from === from && c.t === '1/2').to, f: dual, cutP: cutTo(from), cutQ: cutTo(dual), expand: by('expand'), both: by('cut both'), snub: by('expand and twist') };
+    fam.whole = factsAt(fam, [1, 0, 0]); fam.dual = dual;
+    // how large each held size may be drawn, so that every shape of the family stays on screen; one scale for all its sliders, so they can be compared
+    const seen = Object.values(fam.at).map((w) => factsAt(fam, w)), N = 16; seen.push(factsAt(fam, fam.at.snub, 'left'));
+    for (let i = 0; i <= N; i++) for (let j = 0; j <= N - i; j++) seen.push(factsAt(fam, fromMap(fam, [i / N, j / N, (N - i - j) / N])));
+    fam.most = {}; for (const h in HELD) fam.most[h] = SIZE / Math.max(...seen.map((f) => f.corner / HELD[h](f, fam)));
+    fams.set(from, fam);
   }
-  return routes.get(from);
+  return fams.get(from);
+}
+const HELD = { start: (f, fam) => fam.whole.corner, edge: (f) => f.longest, mid: (f) => f.nearest, corner: (f) => f.corner };
+const routeOf = (from, move) => {
+  const key = move + ' ' + from;
+  if (!routes.has(key)) {
+    const fam = famOf(from), r = routeIn(fam, move), info = routeInfo(move);
+    const stops = r.keys.map((k, i) => { const cut = move === 'cut' && D.cuts.find((c) => c.to === fam.ids[k] && c.from === (r.us[i] > 0.5 ? fam.dual : from)); return { u: r.us[i], key: k, id: fam.ids[k] || null, t: cut ? cut.t : '0', cut: cut && r.us[i] <= 0.5 ? cut : null }; });
+    const say = (t) => t.replace(/\{(\w+)\}/g, (_, k) => low(nameOf(fam.ids[k === 'mid' ? 'e' : k === 'from' ? 'v' : k])));
+    const line = [...Array(201)].map((_, i) => { const u = i / 200; return [u, toMap(fam, r.at(u))]; });
+    // the place on this route nearest a place on the map
+    const near = (m) => { const d = (x) => gapOn(toMap(fam, r.at(x)), m); let u = line.reduce((a, b) => (gapOn(b[1], m) < gapOn(a[1], m) ? b : a))[0], h = 1 / 200; for (let i = 0; i < 24; i++) { h /= 1.6; for (const x of [u - h, u + h]) if (x >= 0 && x <= 1 && d(x) < d(u)) u = x; } return { u, d: d(u) }; };
+    routes.set(key, { ...r, move, fam, stops, near, name: info.name, going: say(info.going), between: say(info.between) });
+  }
+  return routes.get(key);
 };
-const route = () => routeOf(S.from);
-const stopAt = (u = S.u) => route().stops.find((x) => Math.abs(x.u - u) < 1e-9);
+const route = () => routeOf(S.from, S.move), fam = () => famOf(S.from);
+const stopAt = (u = S.u) => (S.w ? undefined : route().stops.find((x) => Math.abs(x.u - u) < 1e-9));
 const nameOf = (id) => (entryOf(id) || platonic(id)).name;
+const mark = (st) => (st.id ? nameOf(st.id) : nameOf(fam().ids.e) + ', cut plainly');
+const turnNow = () => (route().turned ? turnOf(fam(), S.hand) : '');
+// where the slide is: weights, corners, facts, and which kinds of edge there are
+let hereKey = '', hereIs = null;
+function here() {
+  const w = S.w || route().at(S.u), turn = turnNow(), key = S.from + turn + w.join();
+  if (key !== hereKey) { const f = factsAt(fam(), w, turn), has = {}; for (const k in f.edges) has[k] = f.edges[k].length > 1e-9; hereKey = key; hereIs = { w, turn, f, has, flat: turn && f.flat > 1 - 1e-9 }; }
+  return hereIs;
+}
 let cut = null, shownR = SIZE;   // cut: the meshes of the slide; shownR: the corners' distance from the center as drawn
+const REAL = ['v', 'e', 'f'];   // the kinds of edge; d, across a snub's pair of triangles, stands apart
 function buildCut() {
-  const r = route(), E = r.P.E.length;
-  cut = { halves: S.look === 'struts' ? [] : r.stages.map((st) => [st.old, st.cut].map((list, kind) => {
-    const n = list[0].idx.length, g = geoOf(list.length * n); let i = 0;
-    for (const f of list) for (let j = 0; j < 3 * n; j++) g.attributes.normal.setXYZ(i++, ...f.n);
-    const m = faceMesh(g); m.frustumCulled = false; m.children.forEach((c) => { c.frustumCulled = false; }); m.userData = { list, kind }; return m;
-  })) };
+  const F = fam(), { topo } = shapeAt(F, here().w, here().turn), k0 = F.most.start / F.whole.corner, still = (m) => { m.frustumCulled = false; m.children.forEach(still); return m; };
+  cut = { turn: here().turn, meshes: S.look === 'struts' ? [] : topo.groups.map((g) => { const m = still(faceMesh(geoOf(g.faces.length * g.faces[0].idx.length))); m.userData = { group: g }; return m; }) };
   edgeMat = new THREE.MeshStandardMaterial({ metalness: 0.3, roughness: 0.4 });
-  cut.struts = new THREE.InstancedMesh(CYL, edgeMat, 3 * E); cut.joints = new THREE.InstancedMesh(BALL, edgeMat, 2 * E); G.add(cut.struts, cut.joints);
+  const E = topo.edges; cut.list = REAL.flatMap((k) => E[k] || []); cut.struts = new THREE.InstancedMesh(CYL, edgeMat, cut.list.length); cut.joints = new THREE.InstancedMesh(BALL, edgeMat, topo.ids.length); G.add(cut.struts, cut.joints);
+  if (E.d) { cut.folds = new THREE.InstancedMesh(CYL, edgeMat, E.d.length); G.add(cut.folds); }
   if (S.hold === 'start' && S.ghost) {
-    ghostMat = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.55 }); const g = new THREE.BufferGeometry(), k = r.held() / len(r.P.V[0]);
-    g.setAttribute('position', new THREE.Float32BufferAttribute(r.P.E.flatMap(([a, b]) => [...mul(r.P.V[a], k), ...mul(r.P.V[b], k)]), 3)); G.add(new THREE.LineSegments(g, ghostMat));
+    ghostMat = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.55 }); const g = new THREE.BufferGeometry(), k = k0 * F.whole.corner / len(F.P.V[0]);
+    g.setAttribute('position', new THREE.Float32BufferAttribute(F.P.E.flatMap(([a, b]) => [...mul(F.P.V[a], k), ...mul(F.P.V[b], k)]), 3)); G.add(new THREE.LineSegments(g, ghostMat));
   }
   if (S.hold === 'mid' || S.hold === 'corner') {
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(r.held(), 64, 40), new THREE.MeshStandardMaterial({ color: HOLD_C, transparent: true, opacity: S.hold === 'mid' ? 0.4 : 0.16, depthWrite: false, roughness: 0.6 }));
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(F.most[S.hold], 64, 40), new THREE.MeshStandardMaterial({ color: HOLD_C, transparent: true, opacity: S.hold === 'mid' ? 0.4 : 0.16, depthWrite: false, roughness: 0.6 }));
     ball.renderOrder = 3; G.add(ball);
   }
   if (S.hold === 'edge') { cut.mark = new THREE.InstancedMesh(CYL, new THREE.MeshStandardMaterial({ color: HOLD_C, emissive: HOLD_C, emissiveIntensity: 0.3, roughness: 0.4 }), 1); G.add(cut.mark); }
-  if (cornersOn()) {   // the pieces cut away: a pyramid at each corner of the starting solid, moved out a little
-    const g = geoOf(2 * E); cut.pieces = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#b9a88a', roughness: 0.7, side: THREE.DoubleSide, flatShading: true })); cut.pieces.frustumCulled = false; G.add(cut.pieces);
+  if (cornersOn() && !cut.turn) {   // the pieces cut away: a pyramid at each corner of the starting solid, moved out a little
+    const g = geoOf(4 * F.P.E.length); cut.pieces = still(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#b9a88a', roughness: 0.7, side: THREE.DoubleSide, flatShading: true }))); G.add(cut.pieces);
   }
 }
-const cornersOn = () => S.corners && S.hold === 'start';
-function place() {   // move everything to S.u
-  const r = route(), f = cutFacts(r, S.u), { stage, half, t, V: raw } = cutAt(r, S.u), k = r.scale(f), V = raw.map((p) => mul(p, k)), [n, q] = stage.sides;
+const cornersOn = () => S.corners && S.hold === 'start' && S.move === 'cut';
+const ratio = (a, b) => (Math.max(a, b) < 1e-9 ? 0 : Math.min(a, b) / Math.max(a, b));
+function place() {   // move everything to where the slide is
+  const F = fam(), { w, turn, f, has } = here(), { topo, V: raw } = shapeAt(F, w, turn), k = F.most[S.hold] / HELD[S.hold](f, F), V = raw.map((p) => mul(p, k)), L = (x) => f.edges[x].length;
   shownR = f.corner * k; model = null;
-  // the old faces go from n sides to 2n and back to n: their color goes with them, fully changed where the faces are regular
-  const stop = r.stops.filter((x) => (half ? x.u > 0.5 && x.u < 1 : x.u > 0 && x.u < 0.5))[0], ts = half ? 1 - stop.u : stop.u, w = Math.max(0, Math.min(1, t <= ts ? t / ts : (0.5 - t) / (0.5 - ts)));
-  cut.halves.forEach((pair, h) => pair.forEach((m) => {
-    m.visible = h === half; if (!m.visible) return;
-    const p = m.geometry.attributes.position; let i = 0;
-    for (const face of m.userData.list) { const c = mul(face.n, dot(face.n, V[face.idx[0]])), len_ = face.idx.length; for (let j = 0; j < len_; j++) { p.setXYZ(i++, ...c); p.setXYZ(i++, ...V[face.idx[j]]); p.setXYZ(i++, ...V[face.idx[(j + 1) % len_]]); } }
-    p.needsUpdate = true; m.userData.mix = m.userData.kind ? [q, 0, 0] : [n, 2 * n, w];
-  }));
-  faceMeshes = cut.halves[half] || [];
-  const thick = Math.min(0.055, 0.075 * f.longest * k) * LOOK_R[S.look], edges = [...stage.oldEdges, ...stage.cutEdges].map(([a, b]) => [V[a], V[b]]);
-  strutMatrices(cut.struts, edges, thick); ballMatrices(cut.joints, V, thick * 1.45);
-  if (cut.mark) { const list = f.oldEdge >= f.newEdge ? stage.oldEdges : stage.cutEdges, best = list.map(([a, b]) => [V[a], V[b]]).sort((x, y) => dot(add(...y), DEFAULT_DIR) - dot(add(...x), DEFAULT_DIR))[0]; strutMatrices(cut.mark, [best], thick * 1.9); }
+  // a face with two kinds of side takes the color of the regular face with twice the sides, fully where the two kinds are equal; a flat pair of triangles is a square
+  const mix = (g) => { if (g.pair) return [g.n, 2 * g.n, ratio(L(g.pair[0]), L(g.pair[1]))]; if (g.kind !== 't') return [g.n, 0, 0]; const bent = factsAt(F, F.at.snub, turn).flat; return [3, 4, Math.max(0, (f.flat - bent) / (1 - bent))]; };
+  cut.meshes.forEach((m) => {
+    const g = m.userData.group; m.visible = f.faces[topo.groups.indexOf(g)].area > 1e-12; if (!m.visible) return;
+    const p = m.geometry.attributes.position, q = m.geometry.attributes.normal; let i = 0;
+    for (const face of g.faces) { const n = normalOf(V, face), c = mul(n, dot(n, V[face.idx[0]])), N = face.idx.length, mid = g.kind === 't' ? V[face.idx[0]] : c; for (let j = 0; j < N; j++) for (const x of [mid, V[face.idx[j]], V[face.idx[(j + 1) % N]]]) { q.setXYZ(i, ...n); p.setXYZ(i++, ...x); } }
+    p.needsUpdate = q.needsUpdate = true; m.userData.mix = mix(g);
+  });
+  faceMeshes = cut.meshes;
+  const thick = Math.min(0.055, 0.075 * f.longest * k) * LOOK_R[S.look];
+  strutMatrices(cut.struts, cut.list.map(([a, b]) => [V[a], V[b]]), thick); ballMatrices(cut.joints, V, thick * 1.45);
+  if (cut.folds) { cut.folds.visible = has.v && has.f && !here().flat; strutMatrices(cut.folds, topo.edges.d.map(([a, b]) => [V[a], V[b]]), thick * Math.min(1, 40 * (1 - f.flat))); }
+  if (cut.mark) { const kind = REAL.filter((x) => f.edges[x]).sort((a, b) => L(b) - L(a))[0], best = topo.edges[kind].map(([a, b]) => [V[a], V[b]]).sort((x, y) => dot(add(...y), DEFAULT_DIR) - dot(add(...x), DEFAULT_DIR))[0]; strutMatrices(cut.mark, [best], thick * 1.9); }
   if (cut.pieces) {
-    cut.pieces.visible = !half && t > 1e-6;   // past the middle the cuts overlap, so the pieces no longer come apart
-    if (!half) { const p = cut.pieces.geometry.attributes.position; let i = 0;
-      stage.cut.forEach((face, a) => { const tip = mul(r.P.V[a], k), out = mul(unit(tip), 0.14 * SIZE), v = face.idx.map((j) => add(V[j], out)), top = add(tip, out); v.forEach((x, j) => { const y = v[(j + 1) % v.length]; p.setXYZ(i++, ...top); p.setXYZ(i++, ...x); p.setXYZ(i++, ...y); }); });
-      for (; i < p.count; i++) p.setXYZ(i, 0, 0, 0); p.needsUpdate = true; cut.pieces.geometry.computeVertexNormals(); }
+    const on = !S.w && S.u <= 0.5 && S.u > 1e-6; cut.pieces.visible = on;   // past the middle the cuts overlap, so the pieces no longer come apart
+    if (on) { const p = cut.pieces.geometry.attributes.position; let i = 0;
+      topo.groups[1].faces.forEach((face, a) => { const tip = mul(F.P.V[a], k), out = mul(unit(tip), 0.14 * SIZE), v = face.idx.map((j) => add(V[j], out)), top = add(tip, out); v.forEach((x, j) => { for (const y of [top, x, v[(j + 1) % v.length]]) p.setXYZ(i++, ...y); }); });
+      p.needsUpdate = true; cut.pieces.geometry.computeVertexNormals(); }
   }
   paint();
 }
 // the solid as drawn now, in solidOf's form (a slide's is worked out only when a view asks for it)
-const modelNow = () => model || (model = solidOf(uniq(cutAt(route(), S.u).V), 'cut'));
+const modelNow = () => model || (model = solidOf(uniq(shapeAt(fam(), here().w, here().turn).V), 'cut'));
 
 // moving: a slide to a stop or the Play button runs through one animation; a change of size (what holds still, the start of a slide) eases through G.scale
 let glide = null, ease = null, pause = 0;
@@ -174,26 +199,91 @@ function resized(before) { if (V.reduced || Math.abs(before / shownR - 1) < 0.00
 V.onFrame((now) => {
   let busy = false;
   if (ease) { const k = Math.min(1, (now - ease.s) / 450), e = 1 - (1 - k) ** 3; G.scale.setScalar(ease.from + (1 - ease.from) * e); if (k >= 1) ease = null; busy = true; }
-  if (glide) { const k = Math.max(0, Math.min(1, (now - glide.s) / glide.dur)), e = k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) ** 2, g = glide; if (k >= 1) glide = null; slideTo(k >= 1 ? g.to : g.from + (g.to - g.from) * e); if (k >= 1 && g.then) g.then(); busy = true; }
+  if (glide) { const k = Math.max(0, Math.min(1, (now - glide.s) / glide.dur)), e = k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) ** 2, g = glide; if (k >= 1) glide = null; g.go(k >= 1 ? 1 : e); if (k >= 1 && g.then) g.then(); busy = true; }
   return busy;
 });
 const halt = () => { glide = null; clearTimeout(pause); if (S.playing) { S.playing = false; syncPlay(); } };
-function slideTo(u) {   // the one way the position changes
-  const was = showing(), start = !S.sliding; S.u = Math.max(0, Math.min(1, u)); const st = stopAt(); if (st) S.u = st.u;
-  S.id = st && entryOf(st.id) ? st.id : null; if (S.id) S.last = S.id;
-  if (start) { S.sliding = true; build(); resized(was); } else place();
+function moved(was) {   // after the position changed: rebuild only when the kind of shape did
+  const st = stopAt(); if (st) S.u = st.u; S.id = st && st.id && entryOf(st.id) ? st.id : null; if (S.id) S.last = S.id;
+  if (!S.sliding || cut.turn !== turnNow() || !!cut.pieces !== (cornersOn() && !turnNow())) { const start = !S.sliding; S.sliding = true; build(); if (start) resized(was); } else place();
   sync();
 }
-function glideTo(u, dur, then) { if (V.reduced || Math.abs(u - S.u) < 1e-9) { slideTo(u); if (then) then(); return; } glide = { from: S.u, to: u, s: performance.now(), dur, then }; invalidate(); }
+function slideTo(u, move = S.move) { const was = showing(); S.move = move; S.w = null; S.u = Math.max(0, Math.min(1, u)); moved(was); }   // the one way the position on a slider changes
+function placeAt(w) { const was = showing(); S.w = w; S.u = route().near(toMap(fam(), w)).u; moved(was); }   // a place on the map off every slider; the slider waits at its nearest point
+function glideTo(u, dur, then) { if (V.reduced || (!S.w && Math.abs(u - S.u) < 1e-9)) { slideTo(u); if (then) then(); return; } if (S.w) { glideMap(u, S.move, dur, then); return; } const a = S.u; glide = { go: (k) => slideTo(k === 1 ? u : a + (u - a) * k), s: performance.now(), dur, then }; invalidate(); }
+function glideMap(u, move, dur, then) {   // straight across the map to a point of another slider
+  const r = routeOf(S.from, move); if (V.reduced || !S.sliding || r.turned !== route().turned || r.turned) { slideTo(u, move); if (then) then(); return; }
+  const a = toMap(fam(), here().w), b = toMap(fam(), r.at(u)); glide = { go: (k) => (k === 1 ? slideTo(u, move) : placeAt(fromMap(fam(), a.map((x, i) => x + (b[i] - x) * k)))), s: performance.now(), dur, then }; invalidate();
+}
 const nextStop = (d) => { const l = route().stops.filter((x) => (d > 0 ? x.u > S.u + 1e-9 : x.u < S.u - 1e-9)); return d > 0 ? l[0] : l[l.length - 1]; };
 const goStop = (x) => { halt(); if (x) glideTo(x.u, 700, setHash); };
 function play() {
   if (S.playing) { halt(); setHash(); return; }
-  halt(); if (S.u > 1 - 1e-9) slideTo(0); S.playing = true; syncPlay();
+  halt(); if (S.w || S.u > 1 - 1e-9) slideTo(S.w ? S.u : 0); S.playing = true; syncPlay();
   const on = () => { const x = nextStop(1); if (!x || !S.playing) { halt(); setHash(); return; } glideTo(x.u, 1200 + 7000 * (x.u - S.u), () => { pause = setTimeout(on, V.reduced ? 1600 : 1000); }); };
   on();
 }
-function startCut(from) { halt(); S.from = from; const was = showing(); S.sliding = true; S.u = 0; S.id = null; build(); resized(was); sync(); setHash(); }
+// start a slide: another Platonic solid at its beginning, or another move from the same one, staying put where the two share a stop
+function startCut(from, move = S.move) {
+  halt(); const was = showing(), st = S.from === from && S.from && stopAt(), r = routeOf(from, move), i = st ? r.keys.indexOf(st.key) : -1;
+  S.from = from; S.move = move; S.w = null; S.u = i < 0 ? 0 : r.us[i]; const x = stopAt(); S.id = x.id && entryOf(x.id) ? x.id : null; S.sliding = true; build(); resized(was); sync(); setHash();
+}
+function setHand(h) { halt(); S.hand = h === 'right' ? 'right' : 'left'; build(); sync(); setHash(); }
+
+// ---------- the map: the triangle every solid of the family sits in ----------
+// Its corners are the Platonic solid, the midpoint solid and the dual. The sliders are lines across it; the snub needs the twist as well, so it has its own mark, off to one side.
+const MAP = { v: [44, 116], e: [120, 30], f: [196, 116] }, CENTER_KEYS = ['v', 'e', 'f', 'cutP', 'cutQ', 'expand', 'both'];
+const xy = (m) => [0, 1].map((i) => m[0] * MAP.v[i] + m[1] * MAP.e[i] + m[2] * MAP.f[i]);
+const gapOn = (a, b) => { const p = xy(a), q = xy(b); return Math.hypot(p[0] - q[0], p[1] - q[1]); };
+const DEF_ROUTE = { expand: 'expand', both: 'both', plain: 'trim', snub: 'turn' };
+const mapOf = (key) => toMap(fam(), fam().at[key]);
+function fromXY([x, y]) {   // the nearest place inside the triangle
+  const [a, b, c] = [MAP.v, MAP.e, MAP.f], D2 = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]), e = ((x - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (y - a[1])) / D2, f = ((b[0] - a[0]) * (y - a[1]) - (x - a[0]) * (b[1] - a[1])) / D2, m = [1 - e - f, e, f];
+  if (m.every((t) => t >= 0)) return m;
+  const on = [[0, 1], [1, 2], [0, 2]].map(([i, j]) => { const P = [a, b, c], p = P[i], q = P[j], t = Math.max(0, Math.min(1, ((x - p[0]) * (q[0] - p[0]) + (y - p[1]) * (q[1] - p[1])) / ((q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2))), o = [0, 0, 0]; o[i] = 1 - t; o[j] = t; return { o, d: Math.hypot(p[0] + t * (q[0] - p[0]) - x, p[1] + t * (q[1] - p[1]) - y) }; });
+  return on.sort((p, q) => p.d - q.d)[0].o;
+}
+function goNamed(key) { halt(); const move = route().keys.includes(key) ? S.move : DEF_ROUTE[key] || 'cut', r = routeOf(S.from, move); glideMap(r.us[r.keys.indexOf(key)], move, 600, setHash); }
+const TURNED = ['turn', 'twist'], FLAT_MOVES = ['cut', 'expand', 'both', 'trim'];
+function setMap(m, snap) {   // a place on the map: onto a slider's line or a stop where one is close, else free. With the twist on, only along the two dashed lines
+  const turned = route().turned, list = (turned ? TURNED : FLAT_MOVES).map((k) => ({ k, ...routeOf(S.from, k).near(m) })), cur = list.find((x) => x.k === S.move);
+  let best = list.reduce((a, b) => (b.d < a.d - 1e-6 ? b : a), cur); if (!turned && cur.d < snap) best = cur;
+  if (!turned && best.d >= snap) return placeAt(fromMap(fam(), m));
+  const r = routeOf(S.from, best.k), st = r.stops.find((x) => gapOn(toMap(fam(), r.at(x.u)), toMap(fam(), r.at(best.u))) < snap); slideTo(st ? st.u : best.u, best.k);
+}
+function renderMap() {
+  const F = fam(), g = (id, x, y, s = 13) => { const kinds = kindsOf(id), W = kinds.length * s; return kinds.map((n, i) => '<svg x="' + (x - W / 2 + i * s) + '" y="' + (y - s / 2) + '" width="' + s + '" height="' + s + '" viewBox="0 0 20 20"><polygon points="' + polyPts(n) + '" style="fill:var(--f' + n + ')"/></svg>').join(''); };
+  const OFF = { v: [-20, 6], f: [20, 6], e: [0, -15], cutP: [-22, -8], cutQ: [24, -3], expand: [0, 14], both: [0, -13] }, pts = (keys) => keys.map((k) => xy(mapOf(k)).map((x) => x.toFixed(1)).join()).join(' '), sn = xy(mapOf('snub'));
+  $('#map').innerHTML = '<polygon class="mTri" points="' + pts(['v', 'e', 'f']) + '"/><polyline class="mRoute" id="mRoute"/><polyline class="mRoute" id="mRoute2"/>'
+    + '<g data-key="snub"><title>' + esc(nameOf(F.ids.snub)) + ', with a twist</title><line class="mLead" x1="' + sn[0] + '" y1="' + sn[1] + '" x2="208" y2="34"/><path class="mSnub" d="M' + sn[0] + ' ' + (sn[1] - 4.5) + 'l4.5 4.5l-4.5 4.5l-4.5 -4.5z"/>' + g(F.ids.snub, 212, 25) + '<text x="212" y="12">twist</text></g>'
+    + CENTER_KEYS.map((k) => { const [x, y] = xy(mapOf(k)); return '<g data-key="' + k + '"><title>' + esc(nameOf(F.ids[k])) + '</title><circle class="mDot" cx="' + x + '" cy="' + y + '" r="3"/>' + g(F.ids[k], x + OFF[k][0], y + OFF[k][1]) + '</g>'; }).join('')
+    + '<circle class="mAt" id="mAt" r="6.5"/>';
+  $('#map').dataset.from = S.from;
+}
+function syncMap() {
+  if ($('#map').dataset.from !== S.from) renderMap();
+  const r = route(), pts = (k) => routeOf(S.from, k).keys.map((x) => xy(mapOf(x)).join()).join(' '), [x, y] = xy(toMap(fam(), here().w));
+  $('#mRoute').setAttribute('points', pts(S.move)); $('#mRoute2').setAttribute('points', r.turned ? pts(S.move === 'turn' ? 'twist' : 'turn') : ''); $('#map').classList.toggle('turned', r.turned);
+  $('#mAt').setAttribute('cx', x); $('#mAt').setAttribute('cy', y);
+}
+function bindMap() {
+  const el = $('#map'); let id = null;
+  const spot = (e) => { const b = el.getBoundingClientRect(), k = 240 / b.width; return [(e.clientX - b.left) * k, (e.clientY - b.top) * k]; };
+  el.onpointerdown = (e) => {
+    if (e.button) return; e.preventDefault(); el.focus({ preventScroll: true }); halt();
+    const p = spot(e), g = e.target.closest('[data-key]'), near = [...CENTER_KEYS, 'snub'].map((k) => { const q = xy(mapOf(k)); return { k, d: Math.hypot(q[0] - p[0], q[1] - p[1]) }; }).sort((a, b) => a.d - b.d)[0];
+    id = e.pointerId; el.setPointerCapture(id);
+    if (g && near.d > 9) goNamed(g.dataset.key); else if (near.d < 9) goNamed(near.k); else setMap(fromXY(p), 4);
+    el.dataset.x = e.clientX; el.dataset.y = e.clientY;
+  };
+  el.onpointermove = (e) => { if (e.pointerId !== id || Math.hypot(e.clientX - el.dataset.x, e.clientY - el.dataset.y) < 5) return; el.dataset.x = el.dataset.y = -99; halt(); setMap(fromXY(spot(e)), 4); };
+  el.onpointerup = el.onpointercancel = (e) => { if (e.pointerId !== id) return; id = null; if (!glide) setHash(); };
+  el.onkeydown = (e) => {
+    const d = { ArrowRight: [5, 0], ArrowLeft: [-5, 0], ArrowUp: [0, -5], ArrowDown: [0, 5] }[e.key]; if (!d || e.altKey || e.ctrlKey || e.metaKey) return; e.preventDefault(); halt();
+    const p = xy(toMap(fam(), here().w)); setMap(fromXY([p[0] + d[0], p[1] + d[1]]), 2.4); setHash();
+  };
+}
+
 
 // ---------- views ----------
 const DEFAULT_DIR = [0.45, 0.33, 0.9];
@@ -217,32 +307,51 @@ const facesText = (e) => e.faces.map((f) => f.count + ' ' + POLY[f.n][1]);
 const madeOf = (e) => e.from.map(([p, how]) => { const c = D.cuts.find((x) => x.from === p && x.to === e.id); return D.moves[how].replace('{a}', article(p)).replace('{t}', c ? c.t : ''); });
 const faceCount = (e) => e.faces.reduce((a, f) => a + f.count, 0);
 const order = () => D.families.flatMap((f) => f.solids);
-// the faces shown now: the solid's own, a Platonic solid's at the ends of a slide, else the two kinds a cut makes
+// the faces shown now, from which kinds of edge there are: [sides, count] of P's faces, of those at its corners, and of those along its edges
 function facesNow() {
-  if (at()) return at().faces; const st = stopAt(); if (st) return platonic(st.id).faces;
-  const { stage } = cutAt(route(), S.u), [n, q] = stage.sides, all = [{ n: 2 * n, count: stage.old.length }, { n: q, count: stage.cut.length }];
-  return all.sort((x, y) => x.n - y.n);
+  if (at()) return at().faces; const { has, turn, flat } = here(), P = fam().P, [n, k] = fam().sides, E = P.E.length, all = new Map();
+  const put = (sides, count) => { if (sides > 2) all.set(sides, (all.get(sides) || 0) + count); };
+  put(turn ? has.v * n : (has.v + has.e) * n, P.F.length); put(turn ? has.f * k : (has.e + has.f) * k, P.V.length); if (has.v && has.f) turn && !flat ? put(3, 2 * E) : put(4, E);
+  return [...all].map(([x, count]) => ({ n: x, count })).sort((a, b) => a.n - b.n);
 }
 const pct = (v) => (v * 100).toFixed(1) + '%';
 const low = (s) => s.toLowerCase();
-function slideText() {   // the name, the depth and the readout at S.u
-  const r = route(), f = cutFacts(r, S.u), st = stopAt(), past = S.u > 0.5, base = past ? r.dual : r.from;
-  const name = st ? nameOf(st.id) : 'Partly cut ' + low(nameOf(base));   // one line, so the card holds still under a drag
-  const depth = st ? st.t : dec(f.t, 3), whole = st && (st.u === 0 || st.u === 1);
-  const what = whole ? 'the whole ' + low(nameOf(st.id)) : 'of each ' + low(nameOf(base)) + ' edge, both ends';
-  const part = st && st.cut, share = (v, t) => pct(v) + (t ? ' = ' + t : '');
-  const split = f.t < 1e-9 ? 'not cut' : '1 : ' + fmt((1 - 2 * f.t) / f.t) + ' : 1';
-  return { name, depth: whole ? '0' : depth, what, split, volume: share(f.volume / r.whole.volume, part && part.volumeLeft), area: share(f.area / r.whole.area, part && part.areaLeft), base, f };
+const degrees = (v) => v.toFixed(1) + '°';
+function slideText() {   // the name, the place on the slider and the readout
+  const r = route(), F = fam(), { f, has, turn, flat } = here(), st = stopAt(), whole = st && ['v', 'f'].includes(st.key), L = (k) => f.edges[k].length, from = low(nameOf(S.from));
+  const name = S.w ? 'Between the solids' : st ? mark(st) : r.move === 'cut' && S.u > 0.5 ? 'Partly cut ' + low(nameOf(F.dual)) : r.between;   // one line, so the card holds still under a drag
+  const part = st && st.cut, share = (v, t) => pct(v) + (t ? ' = ' + t : ''), out = { name, f, volume: share(f.volume / F.whole.volume, part && part.volumeLeft), area: share(f.area / F.whole.area, part && part.areaLeft) };
+  if (S.w) return { ...out, depth: '', what: 'Set on the map, off the sliders. Move this one to come back to it.', read: kindsText() };
+  if (r.move === 'cut') {
+    const base = S.u > 0.5 ? F.dual : S.from, t = Math.min(S.u, 1 - S.u);
+    return { ...out, base, depth: whole ? '0' : st ? st.t : dec(t, 3), what: whole ? 'the whole ' + low(nameOf(st.id)) : 'of each ' + low(nameOf(base)) + ' edge, both ends', read: 'Each edge splits ' + (t < 1e-9 ? 'not at all' : '1 : ' + fmt((1 - 2 * t) / t) + ' : 1') + '.' };
+  }
+  const b = r.stops[r.stops.length - 1], turned = turn && !whole ? ', turned ' + degrees(r.move === 'twist' && S.u === 0 ? 0 : f.twist) : '';
+  const trim = r.move === 'trim' && S.u > 0 && ratio(L('v'), L('f'));
+  return { ...out, depth: Math.round(S.u * 100) + '%', what: 'of the way to ' + low(nameOf(b.id)) + turned, read: trim ? (trim > 1 - 1e-9 ? 'The cuts leave squares.' : 'The cuts leave rectangles, 1 : ' + (st ? D.trims.find((x) => x.of === F.ids.e).sides : fmt(1 / trim)) + '.') : kindsText() };
 }
+function kindsText() {   // how the kinds of edge compare
+  const { f, has, flat } = here(), l = Object.keys(f.edges).filter((k) => has[k] && !(k === 'd' && (flat || !has.v || !has.f))).map((k) => f.edges[k].length).sort((a, b) => b - a);
+  return l.length < 2 || l[0] - l[l.length - 1] < 1e-9 ? 'All edges are equal.' : 'The ' + (l.length === 2 ? 'two' : 'three') + ' kinds of edge are ' + l.map((x) => fmt(x / l[0])).join(' : ') + '.';
+}
+// what to know about the move in use
+function moveText() {
+  const r = route(), t = r.move === 'trim' && D.trims.find((x) => x.of === fam().ids.e);
+  if (t) return t.sides === '1' ? 'Cutting the corners off an octahedron, a third of each edge from each end, leaves squares: the truncated octahedron.' : 'A plain cut, a third of each edge from each end, leaves rectangles with sides 1 : ' + t.sides + ', not squares. The last part of the slider shifts the cuts until they are squares, so “' + low(nameOf(t.to)) + '” is a loose name.';
+  return routeInfo(r.move).text + (r.move === 'twist' && S.from === D.twistCut.from ? ' ' + D.twistCut.text : '');
+}
+const looseName = (id) => { const t = D.trims.find((x) => x.to === id && x.sides !== '1'); return t ? ['The name is loose: cutting the corners off the ' + low(nameOf(t.of)) + ' plainly leaves rectangles, 1 : ' + t.sides + ', which then have to be made square.'] : []; };
 const fmt = (v) => (Math.abs(v) < 1e-9 ? '0' : Math.abs(v - Math.round(v)) < 1e-9 ? String(Math.round(v)) : v.toFixed(3));
 const holdSelect = (id) => '<label class="field"><span>Hold still</span><select id="' + id + '" data-hold>' + D.holds.map((h) => '<option value="' + h.id + '">' + esc(h.name) + '</option>').join('') + '</select></label>';
+const handSelect = () => '<label class="field"><span>Hand</span><select data-hand><option value="left">Left-handed</option><option value="right">Right-handed</option></select></label>';
 function renderTour() {   // the card once; syncCard() fills it, so a drag on the slider never loses its handle
   $('#tour').innerHTML = '<div class="tk"><span id="cFam"></span><span class="cnt" id="cNum"></span></div><h2 id="cName" aria-live="polite"></h2>'
-    + '<div id="cSlide"><div class="kslide"><label for="cutU">Cut <b class="kval" id="slDepth"></b> <span class="kkind" id="slWhat"></span></label><input type="range" class="kin" id="cutU" min="0" max="1" step="0.001"><div class="ticks" id="slTicks"></div></div>'
-    + '<p class="fine" id="slRead"></p><div id="slHold">' + holdSelect('hold') + '</div></div>'
+    + '<div id="cSlide"><label class="moveRow"><span>Move</span><select id="move">' + D.routes.map((r) => '<option value="' + r.id + '">' + esc(r.name) + '</option>').join('') + '</select></label><div class="kslide"><label for="cutU"><b class="kval" id="slDepth"></b> <span class="kkind" id="slWhat"></span></label><input type="range" class="kin" id="cutU" min="0" max="1" step="0.001"><div class="ticks" id="slTicks"></div></div>'
+    + '<p class="fine" id="slRead"></p><details id="mapBox"' + (innerWidth > 820 ? ' open' : '') + '><summary>Map</summary><svg id="map" viewBox="0 0 240 140" tabindex="0" role="application" aria-label="Map of the solids between a Platonic solid, its midpoint solid and its dual. The arrow keys move the point."></svg></details>'
+    + '<div id="slHold">' + holdSelect('hold') + '</div></div><div id="cHand">' + handSelect() + '</div>'
     + '<p class="val" id="cCfg"></p><ul class="faces" id="cFaces"></ul><p id="cCounts"></p><ul class="made" id="cMade"></ul>'
-    + '<button type="button" id="slideEnd" hidden>Back to the solids</button><div class="nav"><button type="button" id="back"></button><button type="button" id="play" aria-label="Play the cut" title="Play the cut">▶</button><button type="button" id="next"></button></div>';
-  $('#back').onclick = () => step(-1); $('#next').onclick = () => step(1); $('#play').onclick = play; $('#slideEnd').onclick = endSlide;
+    + '<button type="button" id="slideEnd" hidden>Back to the solids</button><div class="nav"><button type="button" id="back"></button><button type="button" id="play" aria-label="Play the slide" title="Play the slide">▶</button><button type="button" id="next"></button></div>';
+  $('#back').onclick = () => step(-1); $('#next').onclick = () => step(1); $('#play').onclick = play; $('#slideEnd').onclick = endSlide; $('#move').onchange = (e) => startCut(S.from, e.target.value); bindMap();
   const el = $('#cutU');
   el.oninput = () => { halt(); const u = +el.value, near = route().stops.find((x) => Math.abs(x.u - u) < 0.014); slideTo(near ? near.u : u); };
   el.onchange = () => setHash();
@@ -252,37 +361,44 @@ function renderTour() {   // the card once; syncCard() fills it, so a drag on th
     if (d) { const x = nextStop(d); u = S.u + d * 0.01; if (x && d * (x.u - u) < 0) u = x.u; } else if (page) { const x = nextStop(page); u = x ? x.u : S.u; } else if (e.key === 'Home') u = 0; else if (e.key === 'End') u = 1; else return;
     e.preventDefault(); halt(); slideTo(u); setHash();
   };
-  bindHold($('#tour'));
+  bindHold($('#tour')); $$('[data-hand]').forEach((x) => { x.onchange = () => setHand(x.value); });
 }
 function syncCard() {
-  const e = at(), all = order(), fam = e && D.families.find((f) => f.id === e.family), sl = S.from && slideText(), st = S.from && stopAt(), name = e ? e.name : sl.name, faces = facesNow(), text = (id, t) => { const el = $(id); if (el.textContent !== t) el.textContent = t; };
-  text('#cFam', S.sliding ? 'Cutting ' + article(low(nameOf(S.from))) : fam.name); $('#cNum').hidden = S.sliding; text('#cNum', S.sliding ? '' : (all.indexOf(e.id) + 1) + ' of ' + all.length); text('#cName', name);
+  const e = at(), all = order(), family = e && D.families.find((f) => f.id === e.family), sl = S.from && slideText(), st = S.from && stopAt(), name = e ? e.name : sl.name, faces = facesNow(), text = (id, t) => { const el = $(id); if (el.textContent !== t) el.textContent = t; };
+  text('#cFam', S.sliding ? route().going : family.name); $('#cNum').hidden = S.sliding; text('#cNum', S.sliding ? '' : (all.indexOf(e.id) + 1) + ' of ' + all.length); text('#cName', name);
   $('#cSlide').hidden = !S.from; $('#play').hidden = !S.from; $('#slHold').hidden = $('#slideEnd').hidden = !S.sliding;
   if (S.from) {
-    const r = route(), el = $('#cutU'); if (Math.abs(+el.value - S.u) > 6e-4) el.value = S.u; el.setAttribute('aria-valuetext', 'cut ' + sl.depth + ', ' + sl.what + ', ' + low(name));
-    text('#slDepth', sl.depth); text('#slWhat', sl.what); text('#slRead', 'Each edge splits ' + sl.split + '. Left of the ' + low(nameOf(S.from)) + ': volume ' + sl.volume + ', area ' + sl.area + '.');
-    if ($('#slTicks').dataset.from !== S.from) {
-      $('#slTicks').dataset.from = S.from; $('#slTicks').innerHTML = r.stops.map((x) => '<button type="button" data-u="' + x.u + '" style="left:' + x.u * 100 + '%" title="' + esc(nameOf(x.id)) + '" aria-label="' + esc(nameOf(x.id)) + '">' + tickMark(x) + '</button>').join('');
+    const r = route(), el = $('#cutU'); if (Math.abs(+el.value - S.u) > 6e-4) el.value = S.u; el.setAttribute('aria-valuetext', [sl.depth, sl.what, low(name)].filter(Boolean).join(', ')); $('#move').value = S.move; syncMap();
+    text('#slDepth', sl.depth); text('#slWhat', sl.what); text('#slRead', sl.read + ' Left of the ' + low(nameOf(S.from)) + ': volume ' + sl.volume + ', area ' + sl.area + '.');
+    if ($('#slTicks').dataset.from !== S.move + S.from) {
+      $('#slTicks').dataset.from = S.move + S.from; $('#slTicks').innerHTML = r.stops.map((x) => '<button type="button" data-u="' + x.u + '" style="left:' + x.u * 100 + '%" title="' + esc(mark(x)) + '" aria-label="' + esc(mark(x)) + '">' + tickMark(x) + '</button>').join('');
       $$('#slTicks button').forEach((b) => b.onclick = () => goStop(r.stops.find((x) => x.u === +b.dataset.u)));
     }
-    $$('#slTicks button').forEach((b) => b.setAttribute('aria-current', String(S.u === +b.dataset.u)));
+    $$('#slTicks button').forEach((b) => b.setAttribute('aria-current', String(!S.w && S.u === +b.dataset.u)));
   }
-  const regular = e || st, cfg = e ? e.config : st ? Array(platonicAround(st.id)).fill(faces[0].n).join('.') : [cutAt(route(), S.u).stage.sides[1], ...Array(2).fill(2 * cutAt(route(), S.u).stage.sides[0])].join('.');
-  const key = cfg + (regular ? '' : '~'); if ($('#cCfg').dataset.key !== key) { $('#cCfg').dataset.key = key; $('#cCfg').innerHTML = '<span class="cfg" aria-hidden="true">' + cfg.split('.').map((n) => glyph(+n)).join('') + '</span> ' + cfg + ' <small>' + (regular ? 'round every corner' : 'sides of two lengths') + '</small>'; $('#cFaces').innerHTML = faces.map((f) => '<li>' + glyph(f.n) + f.count + ' ' + POLY[f.n][1] + '</li>').join(''); }
+  const regular = e || (st && st.id), cfg = e ? e.config : regular ? Array(platonicAround(st.id)).fill(faces[0].n).join('.') : cornerNow().join('.');
+  const key = cfg + (regular ? '' : '~'); if ($('#cCfg').dataset.key !== key) { $('#cCfg').dataset.key = key; $('#cCfg').innerHTML = '<span class="cfg" aria-hidden="true">' + cfg.split('.').map((n) => glyph(+n)).join('') + '</span> ' + cfg + ' <small>' + (regular ? 'round every corner' : 'edges not all equal') + '</small>'; $('#cFaces').innerHTML = faces.map((f) => '<li>' + glyph(f.n) + f.count + ' ' + POLY[f.n][1] + '</li>').join(''); }
   const c = countsNow(); text('#cCounts', c.corners + ' corners, ' + c.edges + ' edges, ' + c.faces + ' faces.');
-  $('#cMade').hidden = S.sliding; $('#cMade').innerHTML = S.sliding ? '' : madeOf(e).map((t) => '<li>' + esc(t) + '</li>').join('');
+  $('#cMade').hidden = S.sliding; $('#cMade').innerHTML = S.sliding ? '' : [...madeOf(e), ...looseName(e.id)].map((t) => '<li>' + esc(t) + '</li>').join('');
+  $('#cHand').hidden = !(e && e.chiral) && !(S.sliding && route().turned && !(st && ['v', 'e', 'f', 'expand'].includes(st.key))); $$('[data-hand]').forEach((x) => { x.value = S.hand; });
   text('#back', S.sliding ? '‹ Stop' : '‹ Back'); text('#next', S.sliding ? 'Stop ›' : 'Next ›');
   for (const [id, d, w] of [['#back', -1, 'Previous'], ['#next', 1, 'Next']]) { $(id).setAttribute('aria-label', w + (S.sliding ? ' stop' : ' solid')); $(id).disabled = S.sliding && !nextStop(d); }
 }
-const platonicAround = (id) => routeOf(id).stages[0].sides[1];   // faces round a corner
-const tickMark = (x) => { const e = entryOf(x.id), kinds = (e ? [...new Set(e.config.split('.'))] : [platonic(x.id).faces[0].n]); return kinds.map((n) => glyph(+n)).join(''); };
+const platonicAround = (id) => famOf(id).sides[1];   // faces round a corner
+const kindsOf = (id) => { const e = entryOf(id); return e ? [...new Set(e.config.split('.'))].map(Number) : [platonic(id).faces[0].n]; };
+const tickMark = (x) => (x.id ? kindsOf(x.id).map(glyph).join('') : '<svg class="poly" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5.5h16v9H2z" style="fill:var(--f4)"/></svg>');
+function cornerNow() {   // the faces round a corner between stops
+  const { has, turn, flat } = here(), [n, k] = fam().sides;
+  if (turn && !flat) return [n, 3, k, 3, 3]; if (turn || !has.e) return [n, 4, k, 4];
+  return !has.v ? [n, 2 * k, 2 * k] : !has.f ? [k, 2 * n, 2 * n] : [4, 2 * k, 2 * n];
+}
 function countsNow() {
   const e = at(); if (e) return { corners: e.corners, edges: e.edges, faces: faceCount(e) };
-  const r = route(), P = r.P, Q = r.Q, x = stopAt(), s = x && (x.u === 0 ? P : x.u === 1 ? Q : null);
-  if (x && !s) { const f = platonic(x.id).faces[0], E = f.n * f.count / 2; return { corners: E - f.count + 2, edges: E, faces: f.count }; }   // the octahedron in the middle of the tetrahedron's slide
-  return s ? { corners: s.V.length, edges: s.E.length, faces: s.F.length } : { corners: 2 * P.E.length, edges: 3 * P.E.length, faces: P.F.length + P.V.length };
+  const { has, turn } = here(), P = fam().P, E = P.E.length, faces = facesNow().reduce((a, f) => a + f.count, 0), kinds = REAL.filter((k) => has[k]), st = stopAt();
+  const corners = st && st.key === 'v' ? P.V.length : st && st.key === 'f' ? P.F.length : st && st.key === 'e' ? E : turn || kinds.length < 3 ? 2 * E : 4 * E;
+  return { corners, edges: corners + faces - 2, faces };
 }
-function syncPlay() { const b = $('#play'); b.textContent = S.playing ? '❚❚' : '▶'; b.setAttribute('aria-label', S.playing ? 'Pause' : 'Play the cut'); b.title = S.playing ? 'Pause' : 'Play the cut'; }
+function syncPlay() { const b = $('#play'); b.textContent = S.playing ? '❚❚' : '▶'; b.setAttribute('aria-label', S.playing ? 'Pause' : 'Play the slide'); b.title = S.playing ? 'Pause' : 'Play the slide'; }
 function endSlide() { pick(S.id || S.last || D.start); $('#next').focus({ preventScroll: true }); }
 function step(d) { if (S.sliding) return goStop(nextStop(d)); const all = order(); pick(all[(all.indexOf(S.id) + d + all.length) % all.length]); }
 // what holds still: the card's list and the one under Explore show the same choice
@@ -292,8 +408,9 @@ function reshape() { if (!S.sliding && S.from) slideTo(S.u); else if (S.sliding)
 // ---------- Explore ----------
 function renderExplore() {
   const p = $('#exploreBody');
-  p.innerHTML = '<details class="sec" open id="sec-cut"><summary>Cut a Platonic solid <span id="stCut"></span></summary><div class="secBody"><p class="fine">Pick a start, then drag the slider on the info card. It runs to the midpoint solid and on to the dual.</p>'
+  p.innerHTML = '<details class="sec" open id="sec-cut"><summary>Slide between solids <span id="stCut"></span></summary><div class="secBody"><p class="fine">Pick a start and a move, then drag the slider or the point on the map, both on the info card.</p>'
       + '<div class="chips" role="group" aria-label="Start from">' + D.platonic.map((e) => '<button type="button" data-cut="' + e.id + '" aria-pressed="false">' + esc(e.name) + '</button>').join('') + '</div>'
+      + '<div class="chips" role="group" aria-label="Move">' + D.routes.map((r) => '<button type="button" data-move="' + r.id + '" aria-pressed="false">' + esc(r.name) + '</button>').join('') + '</div><p class="fine" id="moveText"></p>'
       + holdSelect('hold2') + '<p class="fine" id="holdText"></p>'
       + '<label class="tog"><input type="checkbox" id="ghost"> Outline of the starting solid</label><label class="tog"><input type="checkbox" id="corners"> The corners cut away</label><p class="fine" id="cutNote" hidden></p></div></details>'
     + '<details class="sec" open id="sec-solids"><summary>Solids <span id="stSolid"></span></summary><div class="secBody solids">'
@@ -309,7 +426,7 @@ function renderExplore() {
     + '<details class="sec" id="sec-about"><summary>What makes a solid Archimedean</summary><div class="secBody">' + D.about.map((t) => '<p>' + esc(t) + '</p>').join('')
       + '<p class="fine">' + D.sources.map((s) => 'Source for ' + esc(s.for) + ': <a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.title) + '</a>.').join(' ') + '</p></div></details>';
   p.querySelectorAll('[data-solid]').forEach((b) => b.onclick = () => pick(b.dataset.solid));
-  p.querySelectorAll('[data-cut]').forEach((b) => b.onclick = () => startCut(b.dataset.cut)); bindHold(p);
+  p.querySelectorAll('[data-cut]').forEach((b) => b.onclick = () => startCut(b.dataset.cut)); p.querySelectorAll('[data-move]').forEach((b) => b.onclick = () => startCut(S.from, b.dataset.move)); bindHold(p);
   for (const k of ['ghost', 'corners']) $('#' + k).onchange = (e) => { S[k] = e.target.checked; reshape(); };
   $('#style2').onchange = (e) => setLook(e.target.value);
   $('#center').onchange = (e) => { S.center = e.target.checked; centerMark.visible = S.center; invalidate(); setHash(); };
@@ -341,13 +458,16 @@ function colorState() {
 const CHIRAL = 'It has no mirror symmetry, so its mirror image is a second form that cannot be turned into it.';
 // the numbers of a slide at a Platonic end or between stops: measured, not looked up
 function renderCutNumbers() {
-  const r = route(), t = slideText(), f = t.f, P = $('#pane-numbers'), from = low(nameOf(S.from)), whole = f.oldEdge < 1e-9 || f.newEdge < 1e-9, c = countsNow(), { stage } = cutAt(r, S.u);
-  const rows = whole ? [['Edge', Math.max(f.oldEdge, f.newEdge)], ['Radius through the corners', f.corner], ['Radius touching the edges', f.nearest === f.corner ? f.nearest : S.u === 0 ? f.oldOff : S.u === 1 ? f.oldOff : f.newOff]]
-    : [['Edge left of the ' + low(nameOf(t.base)), f.oldEdge], ['New edge', f.newEdge], ['Radius through the corners', f.corner], ['Center to an old edge', f.oldOff], ['Center to a new edge', f.newOff], ['Center to an old face', f.oldFace], ['Center to a new face', f.cutFace]];
+  const t = slideText(), { f, has, turn, flat } = here(), P = $('#pane-numbers'), from = low(nameOf(S.from)), dual = low(nameOf(fam().dual)), st = stopAt(), whole = st && st.id, c = countsNow(), E = f.edges, F = Object.fromEntries(f.faces.map((x) => [x.kind, x]));
+  const cutting = !S.w && S.move === 'cut', old = cutting && S.u > 0.5 ? 'f' : 'v', gap = (k) => (k === 'v' ? from : dual) + ' face';
+  const rows = whole ? [['Edge', f.longest], ['Radius through the corners', f.corner], ['Radius touching the edges', f.nearest]]
+    : cutting ? [['Edge left of the ' + low(nameOf(t.base)), E[old].length], ['New edge', E.e.length], ['Radius through the corners', f.corner], ['Center to an old edge', E[old].off], ['Center to a new edge', E.e.off], ['Center to an old face', F[old === 'v' ? 'f' : 'v'].distance], ['Center to a new face', F[old].distance]]
+      : [...['v', 'f'].filter((k) => has[k]).map((k) => ['Edge, ' + gap(k) + ' to gap', E[k].length]), ...(has.e ? [['Edge, ' + gap('v') + ' to ' + gap('f'), E.e.length]] : []), ...(has.d && !flat ? [['Edge between two gap triangles', E.d.length]] : []), ['Radius through the corners', f.corner], ...f.faces.filter((x) => x.area > 1e-12).map((x) => ['Center to ' + (x.kind === 'f' ? article(gap('v')) : x.kind === 'v' ? article(gap('f')) : 'a gap face'), x.distance])];
   rows.push(['Surface area', f.area], ['Volume', f.volume]);
-  P.innerHTML = '<h2>' + esc(t.name) + '</h2><p>' + c.corners + ' corners, ' + c.edges + ' edges, ' + c.faces + ' faces.' + (whole ? '' : ' The ' + 2 * stage.sides[0] + '-sided faces have sides of two lengths here.') + '</p><h3>Lengths, area and volume <span class="fine">the ' + from + '’s edge = 1</span></h3><div class="scroll"><table><thead><tr><th>Measure</th><th class="num">Decimal</th></tr></thead><tbody>'
+  P.innerHTML = '<h2>' + esc(t.name) + '</h2><p>' + c.corners + ' corners, ' + c.edges + ' edges, ' + c.faces + ' faces.' + (whole ? '' : ' Its edges are not all equal here.') + '</p><h3>Lengths, area and volume <span class="fine">the ' + from + '’s edge = 1</span></h3><div class="scroll"><table><thead><tr><th>Measure</th><th class="num">Decimal</th></tr></thead><tbody>'
     + rows.map(([n, v]) => '<tr><td>' + esc(n) + '</td><td class="num">' + dec(v) + '</td></tr>').join('') + '</tbody></table></div><p class="fine">Measured from the drawing. Exact values show at the stops that are Archimedean solids, for an edge of their own.</p><p class="foot">By Giacomo Aureo</p>';
 }
+const platonicWith = (e) => nameOf(e.from[0][0]);   // the cube for the snub cube, the dodecahedron for the snub dodecahedron
 function renderNumbers() {
   if (!at()) return renderCutNumbers();
   const e = at(), u = UNITS[S.unit], L = u.of(e), edge = S.unit === 'edge', P = $('#pane-numbers');
@@ -355,7 +475,7 @@ function renderNumbers() {
   const rows = [['Edge', '1', 1], ['Radius through the corners', e.cornerRadius, 1], ['Radius touching the edges', e.edgeRadius, 1],
     ...e.faces.map((f) => ['Center to ' + article(POLY[f.n][0]), f.distance, 1]), ['Surface area', e.area, 2], ['Volume', e.volume, 3]];
   const tr = ([name, t, p]) => '<tr><td>' + esc(name) + '</td>' + (edge ? '<td class="ex">' + esc(t) + '</td>' : '') + '<td class="num">' + dec(num(t) / L ** p) + '</td></tr>';
-  P.innerHTML = '<h2>' + esc(e.name) + '</h2><p>' + cfgHtml(e) + ' ' + esc(e.config) + ' · ' + e.corners + ' corners, ' + e.edges + ' edges, ' + faceCount(e) + ' faces (' + facesText(e).join(', ') + ').' + (e.chiral ? ' ' + CHIRAL : '') + '</p>'
+  P.innerHTML = '<h2>' + esc(e.name) + '</h2><p>' + cfgHtml(e) + ' ' + esc(e.config) + ' · ' + e.corners + ' corners, ' + e.edges + ' edges, ' + faceCount(e) + ' faces (' + facesText(e).join(', ') + ').' + (e.chiral ? ' ' + CHIRAL + ' Shown: the ' + S.hand + '-handed form, its ' + POLY[Math.max(...e.faces.map((f) => f.n))][1] + ' turned ' + (S.hand === 'left' ? 'counterclockwise' : 'clockwise') + ' from the faces of the ' + low(platonicWith(e)) + ', seen from outside. Books differ on which one they call left.' : '') + '</p>'
     + '<h3>Lengths, area and volume <span class="fine">' + esc(u.line) + '</span></h3><div class="scroll"><table><thead><tr><th>Measure</th>' + (edge ? '<th>Exact</th>' : '') + '<th class="num">Decimal</th></tr></thead><tbody>' + rows.map(tr).join('') + '</tbody></table></div>'
     + '<p class="fine">' + (edge ? legend(rows.map((r) => r[1]).join(' ')) + 'The exact values are checked in SymPy; the decimals are recomputed from them.' : 'Decimals recomputed from the exact values, which are written for edge = 1. <button type="button" id="toEdge">Show them</button>') + '</p>'
     + '<h3>Angles between faces</h3><div class="scroll"><table><thead><tr><th>Where they meet</th><th class="num">Edges</th><th class="num">Angle</th></tr></thead><tbody>' + e.angles.map((a) => '<tr><td>' + a.between.map((n) => glyph(n) + ' ' + POLY[n][0]).join(' and ') + '</td><td class="num">' + a.count + '</td><td class="num">' + dec(Math.acos(num(a.cos)) * 180 / Math.PI, 2) + '°</td></tr>').join('') + '</tbody></table></div>'
@@ -373,18 +493,20 @@ function sync() {   // every control and text that follows the state
   $('#solidLine').textContent = name; $('#unitLine').textContent = S.sliding ? '' : ' · ' + u.line; document.body.classList.toggle('sliding', S.sliding); $('#solidSel').value = S.id || ''; $('#style').value = $('#style2').value = S.look;
   $('#stSolid').textContent = e ? e.name : ''; $('#stLook').textContent = S.look; $('#stUnit').textContent = u.line; $('#unitSel').value = S.unit; $('#center').checked = S.center;
   $$('#exploreBody [data-solid]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.solid === S.id)));
-  $$('[data-cut]').forEach((b) => b.setAttribute('aria-pressed', String(S.sliding && b.dataset.cut === S.from))); $('#stCut').textContent = S.sliding ? low(nameOf(S.from)) : 'off';
+  $$('[data-cut]').forEach((b) => b.setAttribute('aria-pressed', String(S.sliding && b.dataset.cut === S.from))); $$('[data-move]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.move === S.move))); $('#moveText').textContent = moveText(); $('#stCut').textContent = S.sliding ? low(nameOf(S.from)) : 'off';
   $$('[data-hold]').forEach((el) => { el.value = S.hold; }); $('#holdText').textContent = D.holds.find((h) => h.id === S.hold).text;
   $('#ghost').checked = S.ghost; $('#corners').checked = S.corners; $('#ghost').disabled = $('#corners').disabled = S.hold !== 'start'; $$('#sec-cut .tog').forEach((l) => l.classList.toggle('off', S.hold !== 'start'));
-  const note = S.hold !== 'start' ? 'The outline and the corners show while the starting solid holds still.' : S.sliding && S.corners && S.u > 0.5 ? 'Past the middle the cuts overlap, so the corners no longer come apart as pieces.' : ''; $('#cutNote').hidden = !note; $('#cutNote').textContent = note;
+  const note = S.hold !== 'start' ? 'The outline and the corners show while the starting solid holds still.' : S.corners && S.move !== 'cut' ? 'The corners cut away show on the Cut slider only.' : S.sliding && S.corners && S.u > 0.5 ? 'Past the middle the cuts overlap, so the corners no longer come apart as pieces.' : ''; $('#cutNote').hidden = !note; $('#cutNote').textContent = note;
   syncCard();
   $('#view').setAttribute('aria-label', '3D model: ' + low(name) + '; drag to turn, scroll or pinch to zoom; with the keyboard, arrow keys turn it, plus and minus zoom, 0 fits it');
   colorState(); if (!$('#pane-numbers').hidden) renderNumbers();
 }
-// the slide a solid sits on: the first cut that leads to it, or the one in use if that passes it too
+// the slide a solid sits on: the one in use if it passes that solid, else the first move the data gives, a plain cut before the others
+const MOVE_OF = { cut: 'cut', expand: 'expand', 'cut both': 'both', 'expand and twist': 'turn' };
 function settle(id) {
-  S.id = S.last = id; S.sliding = false; const on = (from) => from && routeOf(from).stops.find((x) => x.id === id), from = on(S.from) ? S.from : (entryOf(id).from.find(([, how]) => how === 'cut') || [null])[0];
-  S.from = from; S.u = from ? on(from).u : 0;
+  S.id = S.last = id; S.sliding = false; S.w = null; const on = () => S.from && route().stops.find((x) => x.id === id), list = entryOf(id).from;
+  if (!on()) { const [from, how] = list.find((x) => x[1] === 'cut') || list[0]; S.from = from; S.move = MOVE_OF[how]; }
+  S.u = on().u;
 }
 function pick(id) {
   if (!entryOf(id) || (id === S.id && !S.sliding)) return; halt(); const was = showing(), slid = S.sliding; settle(id); S.faceTurn = -1;
@@ -394,27 +516,31 @@ function pick(id) {
 function setLook(v) { ease = null; G.scale.setScalar(1); S.look = LOOKS.includes(v) ? v : DEFAULTS.look; build(); sync(); setHash(); }
 // Reset: the solid and settings the page opens with. Colors and the spin direction have their own controls and stay.
 function resetAll() {
-  halt(); ease = null; G.scale.setScalar(1); Object.assign(S, DEFAULTS, { from: null, faceTurn: -1 }); settle(D.start);
+  halt(); ease = null; G.scale.setScalar(1); Object.assign(S, DEFAULTS, { from: null, move: 'cut', hand: 'left', faceTurn: -1 }); settle(D.start);
   build(); sync(); setHash(''); $('#spinSpeed').value = '1.2'; V.setSpinSpeed(1.2); V.setSpin(!V.reduced); view('free');
   toast('Back to the ' + at().name.toLowerCase() + '.');
 }
 
-// ---------- hash: #<solid>&unit=corner&look=solid&center=0, or #cut-<platonic>&at=0.35&hold=mid&ghost=0&corners=1 for a slide; a setting at its default is left out. #explore and #numbers open a tab. ----------
+// ---------- hash: #<solid>&unit=corner&look=solid&center=0, or #<move>-<platonic>&at=0.35&hold=mid&ghost=0&corners=1 for a slide (map=0.3,0.4 in place of at: off the sliders); hand=right for the other snub; a setting at its default is left out. #explore and #numbers open a tab. ----------
 const TABS = ['explore', 'numbers'];
 let hashBusy = false;
 function setHash(h) {
-  if (h === undefined) { const q = [S.unit !== DEFAULTS.unit && 'unit=' + S.unit, S.look !== DEFAULTS.look && 'look=' + S.look, !S.center && 'center=0', S.hold !== DEFAULTS.hold && 'hold=' + S.hold, !S.ghost && 'ghost=0', S.corners && 'corners=1'].filter(Boolean); if (S.sliding) q.unshift('at=' + +S.u.toFixed(4)); h = S.sliding ? ['cut-' + S.from, ...q].join('&') : S.id === D.start && !q.length ? '' : [S.id, ...q].join('&'); }
+  if (h === undefined) { const q = [S.unit !== DEFAULTS.unit && 'unit=' + S.unit, S.look !== DEFAULTS.look && 'look=' + S.look, !S.center && 'center=0', S.hold !== DEFAULTS.hold && 'hold=' + S.hold, !S.ghost && 'ghost=0', S.corners && 'corners=1', S.hand === 'right' && 'hand=right'].filter(Boolean); if (S.sliding) q.unshift(S.w ? 'map=' + toMap(fam(), S.w).slice(0, 2).map((x) => +x.toFixed(4)).join() : 'at=' + +S.u.toFixed(4)); h = S.sliding ? [S.move + '-' + S.from, ...q].join('&') : S.id === D.start && !q.length ? '' : [S.id, ...q].join('&'); }
   hashBusy = true; try { history.replaceState(null, '', h ? '#' + h : location.pathname + location.search); } catch (e) {} setTimeout(() => hashBusy = false, 0);
 }
 function fromHash() {
   let h = location.hash.slice(1); try { h = decodeURIComponent(h); } catch (e) { /* a stray % in the link: read it as typed */ }
-  const [route, ...rest] = h.split('&'), q = Object.fromEntries(rest.map((x) => x.split('=')));
-  halt(); ease = null; G.scale.setScalar(1); S.from = null; S.faceTurn = -1; const from = (/^cut-(\w+)$/.exec(route) || [])[1];
-  settle(entryOf(route) ? route : D.start); S.hold = D.holds.some((x) => x.id === q.hold) ? q.hold : DEFAULTS.hold; S.ghost = q.ghost !== '0'; S.corners = q.corners === '1';
-  if (from && platonic(from)) { S.from = from; S.sliding = true; const u = Math.max(0, Math.min(1, +q.at || 0)), st = routeOf(from).stops.find((x) => Math.abs(x.u - u) < 6e-4); S.u = st ? st.u : u; S.id = st && entryOf(st.id) ? st.id : null; }
+  const [hashRoute, ...rest] = h.split('&'), q = Object.fromEntries(rest.map((x) => x.split('=')));
+  halt(); ease = null; G.scale.setScalar(1); S.from = null; S.move = 'cut'; S.faceTurn = -1; S.hand = q.hand === 'right' ? 'right' : 'left'; const [, move, from] = /^(\w+)-(\w+)$/.exec(hashRoute) || [];
+  settle(entryOf(hashRoute) ? hashRoute : D.start); S.hold = D.holds.some((x) => x.id === q.hold) ? q.hold : DEFAULTS.hold; S.ghost = q.ghost !== '0'; S.corners = q.corners === '1';
+  if (from && platonic(from) && routeInfo(move)) {
+    S.from = from; S.move = move; S.sliding = true; const m = (q.map || '').split(',').map(Number);
+    if (m.length === 2 && m.every((x) => x >= 0) && m[0] + m[1] <= 1 && !route().turned) { S.w = fromMap(fam(), [...m, 1 - m[0] - m[1]]); S.u = route().near(toMap(fam(), S.w)).u; S.id = null; }
+    else { const u = Math.max(0, Math.min(1, +q.at || 0)), st = route().stops.find((x) => Math.abs(x.u - u) < 6e-4); S.u = st ? st.u : u; S.id = st && st.id && entryOf(st.id) ? st.id : null; }
+  }
   S.unit = Object.hasOwn(UNITS, q.unit || '') ? q.unit : DEFAULTS.unit; S.look = LOOKS.includes(q.look) ? q.look : DEFAULTS.look; S.center = q.center !== '0';
   build(); sync();
-  if (TABS.includes(route)) { setSheet(true); setTab(route); }
+  if (TABS.includes(hashRoute)) { setSheet(true); setTab(hashRoute); }
 }
 
 let setSheet, setTab;
@@ -425,7 +551,7 @@ async function main() {
   $('#solidSel').innerHTML = '<option value="" hidden>On a slide</option>' + D.families.map((f) => '<optgroup label="' + esc(f.name) + '">' + f.solids.map((id) => '<option value="' + id + '">' + esc(entryOf(id).name) + '</option>').join('') + '</optgroup>').join('');
   $('#solidSel').onchange = (e) => pick(e.target.value); $('#style').onchange = (e) => setLook(e.target.value);
   ({ setSheet, setTab } = bindShell(V, { tabs: TABS, fitR, onTab: (t) => { if (t === 'numbers') renderNumbers(); } }));
-  $('#sec-keys li:nth-child(2)').innerHTML = 'Elsewhere, <b>←</b> and <b>→</b> step through the solids, or the stops of a cut.';
+  $('#sec-keys li:nth-child(2)').innerHTML = 'Elsewhere, <b>←</b> and <b>→</b> step through the solids, or the stops of a slide.';
   $$('#views button').forEach((b) => b.onclick = () => view(b.dataset.v)); $$('.resetTo').forEach((b) => b.onclick = resetAll);
   addEventListener('keydown', (e) => {   // the arrow keys step through the solids, or a slide's stops; the tabs, fields and the focused model use them themselves
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || (e.target.closest && e.target.closest('input,select,textarea'))) return;
@@ -438,4 +564,4 @@ async function main() {
   fromHash(); V.fitTo(fitR(), true, DEFAULT_DIR); V.start(); loaded('__asReady');
 }
 main();
-window.__as = { S, V, camera, CUST, colorOf, pick, view, setLook, resetAll, modelOf, startCut, slideTo, play, route: () => route(), shown: () => showing(), get point() { return S.from ? trianglePoint(S.u) : null; }, get cut() { return cut; }, get D() { return D; }, get model() { return model; }, get faceMeshes() { return faceMeshes; } };
+window.__as = { S, V, camera, CUST, colorOf, pick, view, setLook, resetAll, modelOf, startCut, slideTo, play, route: () => route(), shown: () => showing(), setMap, goNamed, setHand, here: () => here(), corners: () => shapeAt(fam(), here().w, here().turn).V, scale: () => fam().most[S.hold] / HELD[S.hold](here().f, fam()), get place() { return toMap(fam(), here().w); }, get cut() { return cut; }, get D() { return D; }, get model() { return model; }, get faceMeshes() { return faceMeshes; } };
