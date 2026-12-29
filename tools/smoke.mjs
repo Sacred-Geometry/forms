@@ -28,13 +28,13 @@ const problems = [];
 
 // The Archimedean Solids page has no tour yet: its card steps through the 13 solids.
 async function archimedean(p, step, must) {
-  const id = () => p.evaluate(() => window.__as.S.id), openTab = async (t) => { if (!(await p.isVisible('#sheet'))) await p.click('#sheetBtn'); await p.click('#tab-' + t); await p.waitForSelector('#pane-' + t + ':not([hidden])'); };
+  const id = () => p.evaluate(() => window.__as.S.id), openTab = async (t) => { if (await p.evaluate(() => document.querySelector('#sheet').classList.contains('off'))) await p.click('#sheetBtn'); await p.click('#tab-' + t); await p.waitForSelector('#pane-' + t + ':not([hidden])'); };
   await step('solids', async () => {
     must((await id()) === 'truncated-tetrahedron', 'the page should open on the truncated tetrahedron');
     const seen = new Set();
     for (let i = 0; i < 13; i++) {
       seen.add(await id());
-      must(await p.evaluate(() => { const e = window.__as.D.solids.find((x) => x.id === window.__as.S.id), m = window.__as.model; return m.V.length === e.corners && m.E.length === e.edges && window.__as.faceMeshes.length === e.faces.length && document.querySelector('#tour h2').textContent === e.name; }), 'the model or the card does not match ' + (await id()));
+      must(await p.evaluate(() => { const e = window.__as.D.solids.find((x) => x.id === window.__as.S.id), m = window.__as.model; return m.V.length === e.corners && m.E.length === e.edges && window.__as.faceMeshes.length === e.faces.length && document.querySelector('#cName').textContent === e.name; }), 'the model or the card does not match ' + (await id()));
       await p.click('#tour #next');
     }
     must(seen.size === 13 && (await id()) === 'truncated-tetrahedron', 'Next should pass all 13 and come round');
@@ -101,6 +101,37 @@ async function archimedean(p, step, must) {
     must(/corner radius = 1/.test(await p.textContent('#pane-numbers')), 'the numbers do not follow the unit');
     must(!/NaN|undefined/.test(await p.textContent('#pane-numbers')), 'NaN or undefined in the numbers');
     await p.click('#sheetClose');
+  });
+  await step('spheres, dual, mirror image, near miss and compare', async () => {
+    const S = () => p.evaluate(() => ({ ...window.__as.S, tags: document.querySelectorAll('#labels .tag').length, layers: window.__as.LY.L.children.length, hash: location.hash })), clean = async (t) => must(!/NaN|undefined/.test(await p.textContent(t)), 'NaN or undefined in ' + t);
+    await p.click('#title .resetTo'); await openTab('explore'); for (const x of ['#sec-spheres', '#sec-dual', '#sec-near']) await p.click(x + ' > summary');
+    for (const k of ['corner', 'mid', 'in3', 'in6']) await p.check('[data-sph=' + k + ']'); await p.check('#lengths'); let s = await S(); must(s.sph.split(' ').length === 4 && s.tags >= 5 && /labels=1/.test(s.hash), 'spheres and labels: ' + s.sph + ' ' + s.tags);
+    await p.click('[data-dual=with]'); must(/Triakis tetrahedron/.test(await p.textContent('#dualText')), 'the dual'); must(await p.isDisabled('[data-pair=side]'), 'the mirror image should wait for a snub');
+    await p.evaluate(() => window.__as.pick('snub-cube')); await p.click('[data-pair=side]'); must((await S()).pair === 'side', 'the mirror image'); await clean('#exploreBody');
+    await p.$eval('#nearU', (e) => { e.value = 45; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }); s = await S(); must(s.near === 45 && /Elongated/.test(await p.textContent('#cName')), 'the near miss'); await p.click('#nearEnd'); must((await S()).near === null, 'leaving the near miss');
+    await openTab('numbers'); await p.selectOption('#cmp', 'cube'); await p.selectOption('#cmpBy', 'volume'); must(/Roundness/.test(await p.textContent('#pane-numbers')) && (await S()).cmp === 'cube', 'compare'); await clean('#pane-numbers');
+  });
+  await step('golden rows', async () => {
+    await p.click('#title .resetTo');
+    for (const g of await p.evaluate(() => window.__as.D.golden.aspects.map((a) => a.id))) { await openTab('golden'); await p.click('[data-g="' + g + '"]'); const s = await p.evaluate(() => ({ gold: window.__as.S.gold, tags: document.querySelectorAll('#labels .tag').length, card: document.querySelector('#cGoldT').textContent, hash: location.hash })); must(s.gold === g && s.tags >= 2 && s.card && s.hash === '#golden-' + g, 'golden row ' + g + ': ' + JSON.stringify(s)); }
+    await p.evaluate(() => window.__as.clearGold()); must(await p.evaluate(() => !window.__as.S.gold && !window.__as.S.cmp && !document.querySelectorAll('#labels .tag').length), 'clearing a row should put the settings back');
+  });
+  await step('filling space', async () => {
+    for (const f of await p.evaluate(() => window.__as.D.space.fills.map((x) => x.id))) { await openTab('space'); await p.click('[data-fill="' + f + '"]'); const s = await p.evaluate(() => ({ fill: window.__as.S.fill, n: window.__as.SP.count(), t: document.querySelector('#tour').textContent })); must(s.fill === f && s.n > 7 && !/NaN|undefined/.test(s.t), 'fill ' + f + ' ' + s.n); }
+    await openTab('space'); await p.click('[data-size="2"]'); await p.$eval('#gap', (e) => { e.value = 0.3; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }); must(/size=2&gap=0.3/.test(await p.evaluate(() => location.hash)), 'the block link'); await p.click('#fillEnd'); must((await p.evaluate(() => window.__as.S.fill)) === '', 'leaving the block');
+  });
+  await step('nets, STL and image', async () => {
+    await openTab('make'); for (const id of ['truncated-tetrahedron', 'snub-cube', 'truncated-icosahedron']) { await p.selectOption('#netSolid', id); must((await p.$$('#pane-make .net svg')).length > 0, 'no net for ' + id); }
+    await p.selectOption('#netCorners', 'icosahedron'); must(/A corner of the icosahedron/.test(await p.textContent('#pane-make')), 'the cut-off corners'); await p.evaluate(() => window.__as.MK.sheet()); must((await p.$$('#print-sheet svg')).length > 13, 'the print sheet');
+    for (const st of ['struts', 'solid']) { await p.selectOption('#pStyle', st); const [d] = await Promise.all([p.waitForEvent('download'), p.click('#dlStl')]); must(/truncated-icosahedron\.stl/.test(d.suggestedFilename()), 'STL name ' + d.suggestedFilename()); }
+    const [d2] = await Promise.all([p.waitForEvent('download'), p.click('#netDl')]); must(/\.svg$/.test(d2.suggestedFilename()), 'SVG download');
+    await p.click('#snap'); must(await p.evaluate(() => { const c = window.__as.MK.snapshot(), g = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, s = new Set(); for (let i = 0; i < g.length; i += 404) s.add(g[i] + ',' + g[i + 1] + ',' + g[i + 2]); return s.size > 50; }), 'the screenshot is blank');
+    must(!/NaN|undefined/.test(await p.textContent('#pane-make')), 'NaN or undefined on the Make tab'); await p.click('#sheetClose');
+  });
+  await step('tour', async () => {
+    await p.click('#title .resetTo'); await p.click('#tourGo'); const n = await p.evaluate(() => window.__as.D.tour.length);
+    for (let i = 0; i < n; i++) { const s = await p.evaluate(() => ({ i: window.__as.S.tour, t: document.querySelector('#tTitle').textContent, hash: location.hash })); must(s.i === i && s.t && s.hash === '#tour-' + (i + 1), 'tour step ' + (i + 1) + ': ' + JSON.stringify(s)); await p.click('#tour #next'); }
+    must((await p.evaluate(() => window.__as.S.tour)) === -1 && (await p.isVisible('#tourGo')), 'the tour should end'); await p.evaluate(() => { location.hash = '#tour-5'; }); await p.waitForTimeout(100); must((await p.evaluate(() => window.__as.S.id)) === 'truncated-icosahedron', 'a tour link'); await p.click('#tEnd'); await p.evaluate(() => { window.__as.pick('snub-dodecahedron'); window.__as.S.unit = 'corner'; window.__as.relayer(); });
   });
   await step('reset and links', async () => {
     await p.selectOption('#style', 'solid');

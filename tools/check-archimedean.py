@@ -14,7 +14,7 @@ from functools import reduce
 from itertools import combinations, product
 from math import isqrt
 from pathlib import Path
-from sympy import CRootOf, Integer, Poly, QQ, Rational, sqrt, symbols, minimal_polynomial
+from sympy import CRootOf, Integer, Poly, QQ, Rational, Symbol, minimal_polynomial, pi, simplify, sin, sqrt, symbols, sympify
 import mpmath as mp
 
 mp.mp.dps = 60
@@ -527,6 +527,57 @@ g, z = in_field(c['at'], F), F.q(0)
 pts = [tuple(p[(i - k) % 3] for i in range(3)) for k in range(3) for a in (1, -1) for b in (1, -1) for p in [(z, F.q(a) * (F.q(1) - g), F.q(b) * g)]]
 d = sorted((dot(sub(a, b), sub(a, b)) for a, b in combinations(pts, 2)), key=F.value)
 check(len(set(pts)) == 12 and d[0] == d[29] and d[30] != d[0] and d[60] == d[65] == F.q(4) * dot(pts[0], pts[0]), 'the golden cuts of the octahedron\'s edges are a regular icosahedron')
+
+# the Golden tab: every point drawn, and the ratio each row claims
+PARTS = {}
+def num(text):   # exact text to a SymPy number, for values that belong to no one field
+    s = text.replace('−', '-').replace('Φ', '((1+sqrt(5))/2)').replace('φ', '((sqrt(5)-1)/2)').replace('²', '**2').replace('³', '**3')
+    s = re.sub(r'√(\d+)', r'sqrt(\1)', s).replace('√(', 'sqrt(')
+    s = re.sub(r'(?<=[\d)])(?=\(|sqrt)', '*', s).replace('sqrt*(', 'sqrt(')
+    return sympify(s)
+for a in D['golden']['aspects']:
+    name = 'golden ' + a['id']
+    if 'compare' in a:
+        A_, B_ = [next(s for s in D['solids'] if s['id'] == i) for i in (a['solid'], a['compare'])]
+        pick_ = lambda e: {'mid': e['edgeRadius'], 'corner': e['cornerRadius']}.get(a['sph']) or next(f['distance'] for f in e['faces'] if 'in' + str(f['n']) == a['sph'])
+        check(simplify(num(pick_(A_)) - num(a['ratio']) * num(pick_(B_))) == 0, name + ': ' + a['ratio'])
+        continue
+    F, V, S = built[a['solid'] if 'solid' in a else {'tetrahedron': 'dodecahedron', 'dodecahedron': 'dodecahedron', 'cube': 'cube'}[a['slide']['from']]]
+    P3 = lambda p: tuple(in_field(x_, F) for x_ in p)
+    d2 = lambda p, q: dot(sub(p, q), sub(p, q))
+    if 'face' in a:
+        check(a['ratio'] == 'Φ' and any(f['n'] == a['face'] for f in next(s for s in D['solids'] if s['id'] == a['solid'])['faces']), name + ': its face')   # the pentagon's diagonal is checked with the polygons
+    if 'box' in a:
+        h = P3(a['box']); r_ = [in_field(x_, F) for x_ in a['ratio'].split(' : ')]
+        c_ = [tuple(q if s_ > 0 else F.q(0) - q for q, s_ in zip(h, sg)) for sg in product((1, -1), repeat=3)]
+        n_ = sum(c in set(V) for c in c_)
+        check(n_ == (4 if a.get('half') else 8) and all(h[i] * r_[j] == h[j] * r_[i] for i in range(3) for j in range(i)), name + ': the box and its sides')
+        if a.get('half'):
+            check(all(c in set(V) or c not in set(V) and tuple(F.q(0) - x_ for x_ in c) in set(V) for c in c_), name + ': the rest belong to the mirror image')
+        else:
+            k_ = len({tuple(q if s_ > 0 else F.q(0) - q for q, s_ in zip(h[-j:] + h[:-j], sg)) for j in range(3) for sg in product((1, -1), repeat=3)} & set(V))
+            check(k_ == 24, name + ': three boxes hold 24 corners')
+    if 'rect' in a:
+        p = [P3(x_) for x_ in a['rect']]
+        s2 = sorted([d2(p[0], p[1]), d2(p[1], p[2])], key=F.value); r_ = num(a['ratio']) ** 2
+        ok = dot(sub(p[0], p[1]), sub(p[2], p[1])) == F.q(0) and sub(p[0], p[1]) == sub(p[3], p[2])
+        check(ok and (s2[1] == in_field(a['ratio'], F) ** 2 * s2[0]), name + ': rectangle ' + a['ratio'])
+        if 'solid' in a:
+            check(all(q in set(V) for q in p), name + ': four corners of the solid')
+        else:   # the plain cut: two thirds of a corner of the midpoint solid and a third of each neighbor
+            mid = {'dodecahedron': 'icosidodecahedron', 'cube': 'cuboctahedron'}[a['slide']['from']]; W, Z = built[mid][1], built[mid][2]; half_ = F.q(1) / F.q(2) if mid == 'icosidodecahedron' else F.q(1)
+            check(any({tuple(half_ * (F.q(2) * v + w) / F.q(3) for v, w in zip(W[i], W[j])) for j in Z['near'][i]} == set(p) for i in range(len(W))), name + ': the cut at one corner')
+    if 'lines' in a:
+        L = [(P3(p), P3(q), k) for p, q, k in a['lines']]
+        long_ = next(d2(p, q) for p, q, k in L if k == 'long'); short_ = {d2(p, q) for p, q, k in L if k == 'short'}
+        check(len(short_) == 1 and long_ == in_field(a['ratio'], F) ** 2 * next(iter(short_)), name + ': long ÷ short = ' + a['ratio'])
+        if a.get('cut'):
+            z3 = (F.q(0),) * 3
+            check(all(L[i][1] == L[i + 1][0] and cross(sub(L[i][1], L[i][0]), sub(L[i + 1][1], L[i + 1][0])) == z3 for i in range(len(L) - 1)), name + ': the pieces lie on one line')
+for n_, list_ in D['polygons'].items():
+    if n_ != 'note':
+        for i, t_ in enumerate(list_):
+            check(minimal_polynomial(num(t_) - sin((i + 2) * pi / int(n_)) / sin(pi / int(n_)), Symbol('q')) == Symbol('q'), n_ + '-gon diagonal ' + t_)
 
 ids = [s['id'] for s in D['solids']]
 check(len(set(ids)) == 13 and sorted(i for f in D['families'] for i in f['solids']) == sorted(ids) and all(s['id'] in f['solids'] for f in D['families'] for s in D['solids'] if s['family'] == f['id']), '13 solids, each in its family')

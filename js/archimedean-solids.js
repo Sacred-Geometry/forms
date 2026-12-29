@@ -4,6 +4,11 @@
 import { createViewer, bindShell, toast, loaded, THREE } from './viewer3d.js?v=7';
 import { colorField, normHex } from './color-picker.js?v=1';
 import { exact, constantsOf, solidFor, familyOf, shapeAt, factsAt, normalOf, routeIn, toMap, fromMap, turnOf, snubOf } from './archimedean-math.js?v=1';
+import { initLayers, LAYER_DEFAULTS } from './archimedean-layers.js?v=1';
+import { initGolden } from './archimedean-golden.js?v=1';
+import { initSpace } from './archimedean-space.js?v=1';
+import { initMake } from './archimedean-make.js?v=1';
+import { capTurned } from './archimedean-forms.js?v=1';
 import { add, mul, len, unit, dot, uniq, solidOf } from './polyhedra.js';
 
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
@@ -21,7 +26,7 @@ const UNITS = {
   corner: { label: 'The radius of the sphere through the corners', line: 'corner radius = 1', of: (e) => num(e.cornerRadius) },
   mid: { label: 'The radius of the sphere touching the edges', line: 'edge-sphere radius = 1', of: (e) => num(e.edgeRadius) },
 };
-const DEFAULTS = { look: 'glass', unit: 'edge', center: true, hold: 'start', ghost: true, corners: false };   // hold: the owner picks the default in ledger D7
+const DEFAULTS = { look: 'glass', unit: 'edge', center: true, hold: 'start', ghost: true, corners: false, ...LAYER_DEFAULTS };
 // id: the Archimedean solid shown, null at a Platonic solid or between stops. from, move, u: the slide's Platonic solid, its route (data routes) and the position on it, 0 to 1. w: a place on the map off every slider (three weights), else null. hand: of the snubs.
 // sliding: false shows the solid on its own, filling the screen; true draws the slide (its ghost, its held size).
 const S = { id: null, last: null, from: null, move: 'cut', u: 0, w: null, hand: 'left', sliding: false, ...DEFAULTS, faceTurn: -1 };
@@ -37,7 +42,8 @@ const { camera, invalidate, strutMatrices, ballMatrices, CYL, BALL } = V;
 const G = new THREE.Group(); V.world.add(G);
 const isDark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
 const SIZE = 2.2;   // every solid is drawn with its corners on a sphere of this radius, so all 13 fill the screen alike
-const fitR = () => SIZE * (S.sliding && cornersOn() ? 1.18 : 1.04);
+const fitR = () => SIZE * (S.sliding && cornersOn() ? 1.18 : 1.04) * (LY ? LY.reach() : 1);
+let LY = null, GO = null, SP = null, MK = null;   // the layers, the Golden, Space and Make tabs, once the data is here
 
 // ---------- colors: one for each kind of face, the edges and the center point ----------
 const BASE = { 3: '#d9a93a', 4: '#2f78c4', 5: '#c8452f', 6: '#1f9e89', 8: '#7a4fc9', 10: '#b8437c', center: '#e0553f' };
@@ -80,8 +86,14 @@ function faceMesh(g) {
 const geoOf = (n) => { const g = new THREE.BufferGeometry(); for (const k of ['position', 'normal']) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n * 9), 3)); return g; };   // n triangles
 const LOOK_R = { struts: 1, glass: 0.5, solid: 0.36 };
 function build() {
-  clearModel(); centerMark.visible = S.center;
+  clearModel(); centerMark.visible = S.center && !S.fill;
+  if (S.fill) { model = modelOf(S.id); shownR = SIZE; const b = SP.build(); faceMeshes = b.meshes; edgeMat = b.edge; paint(); LY.draw(); return; }
   if (S.sliding) { buildCut(); place(); return; }
+  if (S.near !== null) {
+    const { k, segs, meshes, pts } = LY.buildNear(); model = LY.nearSolid(); shownR = SIZE; faceMeshes = meshes;
+    edgeMat = new THREE.MeshStandardMaterial({ metalness: 0.3, roughness: 0.4 }); const r = Math.min(0.055, 0.075 * k) * LOOK_R[S.look], a = new THREE.InstancedMesh(CYL, edgeMat, segs.length), b = new THREE.InstancedMesh(BALL, edgeMat, pts.length);
+    strutMatrices(a, segs, r); ballMatrices(b, pts, r * 1.45); G.add(a, b); paint(); LY.draw(); return;
+  }
   model = modelOf(S.id);
   const k = SIZE / len(model.V[0]), P = model.V.map((p) => mul(p, k));
   shownR = SIZE;
@@ -94,7 +106,7 @@ function build() {
   edgeMat = new THREE.MeshStandardMaterial({ metalness: 0.3, roughness: 0.4 });
   const struts = new THREE.InstancedMesh(CYL, edgeMat, model.E.length), joints = new THREE.InstancedMesh(BALL, edgeMat, P.length);
   strutMatrices(struts, model.E.map(([a, b]) => [P[a], P[b]]), r); ballMatrices(joints, P, r * 1.45);
-  G.add(struts, joints); paint();
+  G.add(struts, joints); paint(); LY.draw();
 }
 
 // ---------- the slides: one fixed set of corners, faces and edges for each kind of move, moved in place ----------
@@ -187,7 +199,7 @@ function place() {   // move everything to where the slide is
       topo.groups[1].faces.forEach((face, a) => { const tip = mul(F.P.V[a], k), out = mul(unit(tip), 0.14 * SIZE), v = face.idx.map((j) => add(V[j], out)), top = add(tip, out); v.forEach((x, j) => { for (const y of [top, x, v[(j + 1) % v.length]]) p.setXYZ(i++, ...y); }); });
       p.needsUpdate = true; cut.pieces.geometry.computeVertexNormals(); }
   }
-  paint();
+  paint(); LY.draw();
 }
 // the solid as drawn now, in solidOf's form (a slide's is worked out only when a view asks for it)
 const modelNow = () => model || (model = solidOf(uniq(shapeAt(fam(), here().w, here().turn).V), 'cut'));
@@ -195,6 +207,7 @@ const modelNow = () => model || (model = solidOf(uniq(shapeAt(fam(), here().w, h
 // moving: a slide to a stop or the Play button runs through one animation; a change of size (what holds still, the start of a slide) eases through G.scale
 let glide = null, ease = null, pause = 0;
 const showing = () => shownR * G.scale.x;
+V.onFrame(() => { if (LY) LY.L.scale.copy(G.scale); return false; });
 function resized(before) { if (V.reduced || Math.abs(before / shownR - 1) < 0.005) { G.scale.setScalar(1); ease = null; return; } G.scale.setScalar(before / shownR); ease = { from: before / shownR, s: performance.now() }; invalidate(); }
 V.onFrame((now) => {
   let busy = false;
@@ -203,7 +216,7 @@ V.onFrame((now) => {
   return busy;
 });
 const halt = () => { glide = null; clearTimeout(pause); if (S.playing) { S.playing = false; syncPlay(); } };
-function moved(was) {   // after the position changed: rebuild only when the kind of shape did
+function moved(was) { S.near = null; if (S.gold) GO.unlight(); S.fill = '';   // after the position changed: rebuild only when the kind of shape did
   const st = stopAt(); if (st) S.u = st.u; S.id = st && st.id && entryOf(st.id) ? st.id : null; if (S.id) S.last = S.id;
   if (!S.sliding || cut.turn !== turnNow() || !!cut.pieces !== (cornersOn() && !turnNow())) { const start = !S.sliding; S.sliding = true; build(); if (start) resized(was); } else place();
   sync();
@@ -225,10 +238,11 @@ function play() {
 }
 // start a slide: another Platonic solid at its beginning, or another move from the same one, staying put where the two share a stop
 function startCut(from, move = S.move) {
-  halt(); const was = showing(), st = S.from === from && S.from && stopAt(), r = routeOf(from, move), i = st ? r.keys.indexOf(st.key) : -1;
+  leave(); halt(); const was = showing(), st = S.from === from && S.from && stopAt(), r = routeOf(from, move), i = st ? r.keys.indexOf(st.key) : -1;
   S.from = from; S.move = move; S.w = null; S.u = i < 0 ? 0 : r.us[i]; const x = stopAt(); S.id = x.id && entryOf(x.id) ? x.id : null; S.sliding = true; build(); resized(was); sync(); setHash();
 }
-function setHand(h) { halt(); S.hand = h === 'right' ? 'right' : 'left'; build(); sync(); setHash(); }
+const leave = () => { S.near = null; if (S.gold) GO.unlight(); S.fill = ''; };   // what a new solid or slide ends
+function setHand(h) { if (S.gold) GO.unlight(); halt(); S.hand = h === 'right' ? 'right' : 'left'; build(); sync(); setHash(); }
 
 // ---------- the map: the triangle every solid of the family sits in ----------
 // Its corners are the Platonic solid, the midpoint solid and the dual. The sliders are lines across it; the snub needs the twist as well, so it has its own mark, off to one side.
@@ -301,6 +315,35 @@ function view(v) {
   V.fitTo(fitR(), false, nearest(dirs));
 }
 
+// ---------- what the layers need to know ----------
+const lengthText = (r, t) => { const u = UNITS[S.unit], e = at(); if (!e) return dec(r, 3); return S.unit === 'edge' && t ? (/^\d+$/.test(t) ? t : t.length < 16 ? t + ' = ' + dec(r, 3) : dec(r, 3)) : dec(r / u.of(e), 3); };
+const kindSides = () => {   // on a slide: the sides and distance of each kind of face there is
+  const { f, has, turn, flat } = here(), [n, k] = fam().sides, N = { f: turn ? has.v * n : (has.v + has.e) * n, v: turn ? has.f * k : (has.e + has.f) * k, e: 4, t: flat ? 4 : 3 }, out = new Map();
+  for (const x of f.faces) if (x.area > 1e-12 && N[x.kind] > 2 && !out.has(N[x.kind])) out.set(N[x.kind], { n: N[x.kind], distance: x.distance }); return [...out.values()].sort((a, b) => a.n - b.n);
+};
+// ---------- the tour: each step is a link of the page (data `tour`), opened as if it had been followed ----------
+function tourTo(i) {
+  if (i < 0 || i >= D.tour.length) { S.tour = -1; sync(); setHash(); $('#tourGo').focus({ preventScroll: true }); return; }
+  const keep = { look: S.look, unit: S.unit, center: S.center }; follow(D.tour[i].go); Object.assign(S, keep); S.tour = i; rebuild(); view(S.fill ? 'fit' : 'free');
+}
+function openStop(from, move, key) { startCut(from, move); slideTo(route().stops.find((x) => x.key === key).u, move); }
+function clearGold() { GO.unlight(); rebuild(); }
+function rebuild() { ease = null; G.scale.setScalar(1); build(); V.fitTo(fitR()); sync(); setHash(); }
+// every shape on show, for the STL
+function shapesNow() {
+  if (S.fill) return SP.solidsNow();
+  if (S.near !== null) {
+    const s = modelOf(D.nearMiss.of); if (S.near === 0 || S.near === 45) return [LY.nearShape()];
+    const ring = s.V.map((p, i) => i).filter((i) => Math.abs(s.V[i][1] - 0.5) < 1e-9).sort((a, b) => Math.atan2(s.V[a][2], s.V[a][0]) - Math.atan2(s.V[b][2], s.V[b][0]));
+    return capTurned(s, S.near).map((p, i) => ({ ...p, F: [...p.F, { idx: i ? [...ring].reverse() : ring }] }));
+  }
+  const k = shownR / (S.sliding ? here().f.corner : num(at().cornerRadius)), up = (m, x = 0) => ({ ...m, V: m.V.map((p) => add(mul(p, k), [x, 0, 0])) }), e = at(), out = e && S.dual === 'alone' ? [] : [up(modelNow())];
+  if (e && S.dual !== 'off') out.push(up(LY.dualFor(S.id))); if (e && e.chiral && S.pair !== 'off') out.push(up(snubOf(e, NAMES, S.hand === 'left' ? 'right' : 'left'), S.pair === 'side' ? 2.3 * SIZE : 0)); return out;
+}
+const stem = () => (S.fill ? 'space-' + S.fill : S.near ? 'near-miss' : S.id ? S.id + (S.dual === 'alone' ? '-dual' : '') : S.move + '-' + S.from + '-' + Math.round(S.u * 100));
+function relayer() { LY.draw(); invalidate(); V.fitTo(fitR()); sync(); setHash(); }
+function setNear(deg) { halt(); if (deg !== null) { if (S.id !== D.nearMiss.of || S.sliding || S.fill || S.gold) { S.near = null; pick(D.nearMiss.of); } S.near = deg; } else S.near = null; ease = null; G.scale.setScalar(1); build(); sync(); }
+
 // ---------- text ----------
 const article = (name) => (/^[aeiou]/i.test(name) ? 'an ' : 'a ') + name;
 const facesText = (e) => e.faces.map((f) => f.count + ' ' + POLY[f.n][1]);
@@ -345,13 +388,14 @@ const fmt = (v) => (Math.abs(v) < 1e-9 ? '0' : Math.abs(v - Math.round(v)) < 1e-
 const holdSelect = (id) => '<label class="field"><span>Hold still</span><select id="' + id + '" data-hold>' + D.holds.map((h) => '<option value="' + h.id + '">' + esc(h.name) + '</option>').join('') + '</select></label>';
 const handSelect = () => '<label class="field"><span>Hand</span><select data-hand><option value="left">Left-handed</option><option value="right">Right-handed</option></select></label>';
 function renderTour() {   // the card once; syncCard() fills it, so a drag on the slider never loses its handle
-  $('#tour').innerHTML = '<div class="tk"><span id="cFam"></span><span class="cnt" id="cNum"></span></div><h2 id="cName" aria-live="polite"></h2>'
+  $('#tour').innerHTML = '<div id="cTour" hidden><p class="tk"><span id="tNum"></span></p><h2 id="tTitle" tabindex="-1"></h2><p id="tText" aria-live="polite"></p><button type="button" id="tEnd">End the tour</button></div><div class="tk" id="cKind"><span id="cFam"></span><span class="cnt" id="cNum"></span></div><h2 id="cName" aria-live="polite"></h2>'
+    + '<div id="cGold" hidden><p id="cGoldT"></p><button type="button" class="clearGold">Clear the highlight</button></div>'
     + '<div id="cSlide"><label class="moveRow"><span>Move</span><select id="move">' + D.routes.map((r) => '<option value="' + r.id + '">' + esc(r.name) + '</option>').join('') + '</select></label><div class="kslide"><label for="cutU"><b class="kval" id="slDepth"></b> <span class="kkind" id="slWhat"></span></label><input type="range" class="kin" id="cutU" min="0" max="1" step="0.001"><div class="ticks" id="slTicks"></div></div>'
     + '<p class="fine" id="slRead"></p><details id="mapBox"' + (innerWidth > 820 ? ' open' : '') + '><summary>Map</summary><svg id="map" viewBox="0 0 240 140" tabindex="0" role="application" aria-label="Map of the solids between a Platonic solid, its midpoint solid and its dual. The arrow keys move the point."></svg></details>'
     + '<div id="slHold">' + holdSelect('hold') + '</div></div><div id="cHand">' + handSelect() + '</div>'
     + '<p class="val" id="cCfg"></p><ul class="faces" id="cFaces"></ul><p id="cCounts"></p><ul class="made" id="cMade"></ul>'
     + '<button type="button" id="slideEnd" hidden>Back to the solids</button><div class="nav"><button type="button" id="back"></button><button type="button" id="play" aria-label="Play the slide" title="Play the slide">▶</button><button type="button" id="next"></button></div>';
-  $('#back').onclick = () => step(-1); $('#next').onclick = () => step(1); $('#play').onclick = play; $('#slideEnd').onclick = endSlide; $('#move').onchange = (e) => startCut(S.from, e.target.value); bindMap();
+  $('#tEnd').onclick = () => tourTo(-1); $('#tour .clearGold').onclick = clearGold; $('#back').onclick = () => step(-1); $('#next').onclick = () => step(1); $('#play').onclick = play; $('#slideEnd').onclick = endSlide; $('#move').onchange = (e) => startCut(S.from, e.target.value); bindMap();
   const el = $('#cutU');
   el.oninput = () => { halt(); const u = +el.value, near = route().stops.find((x) => Math.abs(x.u - u) < 0.014); slideTo(near ? near.u : u); };
   el.onchange = () => setHash();
@@ -364,9 +408,13 @@ function renderTour() {   // the card once; syncCard() fills it, so a drag on th
   bindHold($('#tour')); $$('[data-hand]').forEach((x) => { x.onchange = () => setHand(x.value); });
 }
 function syncCard() {
+  const T = S.tour >= 0 && D.tour[S.tour], g = S.gold && GO.aspect(); $('#cTour').hidden = !T; document.body.classList.toggle('touring', !!T); document.body.classList.toggle('lit', !!(g || S.fill)); if (T) { $('#tNum').textContent = 'Tour, ' + (S.tour + 1) + ' of ' + D.tour.length; $('#tTitle').textContent = T.title; if ($('#tText').textContent !== T.text) $('#tText').textContent = T.text; }
+  $('#cGold').hidden = !g; if (g) $('#cGoldT').innerHTML = '<b>' + esc(g.title) + ' · ' + esc(g.ratio) + '</b>' + (T ? '' : '<br>' + esc(g.text));
+  if (S.fill) return syncFill();
+  const nearT = S.near !== null && (S.near === 45 ? D.nearMiss.name : S.near === 0 ? '' : 'Cap turned ' + S.near + '°');
   const e = at(), all = order(), family = e && D.families.find((f) => f.id === e.family), sl = S.from && slideText(), st = S.from && stopAt(), name = e ? e.name : sl.name, faces = facesNow(), text = (id, t) => { const el = $(id); if (el.textContent !== t) el.textContent = t; };
-  text('#cFam', S.sliding ? route().going : family.name); $('#cNum').hidden = S.sliding; text('#cNum', S.sliding ? '' : (all.indexOf(e.id) + 1) + ' of ' + all.length); text('#cName', name);
-  $('#cSlide').hidden = !S.from; $('#play').hidden = !S.from; $('#slHold').hidden = $('#slideEnd').hidden = !S.sliding;
+  text('#cFam', S.sliding ? route().going : family.name); $('#cNum').hidden = S.sliding; text('#cNum', S.sliding ? '' : (all.indexOf(e.id) + 1) + ' of ' + all.length); text('#cName', nearT || name);
+  $('#cSlide').hidden = !S.from || S.near !== null; $('#cMade').classList.toggle('none', S.near !== null); $('#play').hidden = !S.from; $('#slHold').hidden = $('#slideEnd').hidden = !S.sliding;
   if (S.from) {
     const r = route(), el = $('#cutU'); if (Math.abs(+el.value - S.u) > 6e-4) el.value = S.u; el.setAttribute('aria-valuetext', [sl.depth, sl.what, low(name)].filter(Boolean).join(', ')); $('#move').value = S.move; syncMap();
     text('#slDepth', sl.depth); text('#slWhat', sl.what); text('#slRead', sl.read + ' Left of the ' + low(nameOf(S.from)) + ': volume ' + sl.volume + ', area ' + sl.area + '.');
@@ -377,12 +425,17 @@ function syncCard() {
     $$('#slTicks button').forEach((b) => b.setAttribute('aria-current', String(!S.w && S.u === +b.dataset.u)));
   }
   const regular = e || (st && st.id), cfg = e ? e.config : regular ? Array(platonicAround(st.id)).fill(faces[0].n).join('.') : cornerNow().join('.');
-  const key = cfg + (regular ? '' : '~'); if ($('#cCfg').dataset.key !== key) { $('#cCfg').dataset.key = key; $('#cCfg').innerHTML = '<span class="cfg" aria-hidden="true">' + cfg.split('.').map((n) => glyph(+n)).join('') + '</span> ' + cfg + ' <small>' + (regular ? 'round every corner' : 'edges not all equal') + '</small>'; $('#cFaces').innerHTML = faces.map((f) => '<li>' + glyph(f.n) + f.count + ' ' + POLY[f.n][1] + '</li>').join(''); }
+  const key = cfg + (regular ? '' : '~') + (S.near > 0 && S.near < 45); if ($('#cCfg').dataset.key !== key) { $('#cCfg').dataset.key = key; $('#cCfg').innerHTML = '<span class="cfg" aria-hidden="true">' + cfg.split('.').map((n) => glyph(+n)).join('') + '</span> ' + cfg + ' <small>' + (S.near > 0 && S.near < 45 ? 'at 0° and 45°' : regular ? 'round every corner' : 'edges not all equal') + '</small>'; $('#cFaces').innerHTML = faces.map((f) => '<li>' + glyph(f.n) + f.count + ' ' + POLY[f.n][1] + '</li>').join(''); }
   const c = countsNow(); text('#cCounts', c.corners + ' corners, ' + c.edges + ' edges, ' + c.faces + ' faces.');
   $('#cMade').hidden = S.sliding; $('#cMade').innerHTML = S.sliding ? '' : [...madeOf(e), ...looseName(e.id)].map((t) => '<li>' + esc(t) + '</li>').join('');
   $('#cHand').hidden = !(e && e.chiral) && !(S.sliding && route().turned && !(st && ['v', 'e', 'f', 'expand'].includes(st.key))); $$('[data-hand]').forEach((x) => { x.value = S.hand; });
-  text('#back', S.sliding ? '‹ Stop' : '‹ Back'); text('#next', S.sliding ? 'Stop ›' : 'Next ›');
-  for (const [id, d, w] of [['#back', -1, 'Previous'], ['#next', 1, 'Next']]) { $(id).setAttribute('aria-label', w + (S.sliding ? ' stop' : ' solid')); $(id).disabled = S.sliding && !nextStop(d); }
+  navText(S.sliding && !T, T ? 'step of the tour' : S.sliding ? 'stop' : 'solid');
+}
+function navText(stops, what) { for (const [id, d, w, t] of [['#back', -1, 'Previous', stops ? '‹ Stop' : '‹ Back'], ['#next', 1, 'Next', stops ? 'Stop ›' : 'Next ›']]) { const el = $(id), end = S.tour === D.tour.length - 1 && d > 0, say = end ? 'Finish' : t; if (el.textContent !== say) el.textContent = say; el.setAttribute('aria-label', end ? 'Finish the tour' : w + ' ' + what); el.disabled = stops ? !nextStop(d) : S.tour === 0 && d < 0; } }
+const many = (n, name) => n + ' ' + (n === 1 ? low(name) : name === 'Octahedron' || name.endsWith('hedron') ? low(name).replace(/hedron$/, 'hedra') : low(name) + 's');
+function syncFill() {   // the card while a block of solids shows
+  const f = SP.fill(); $('#cFam').textContent = 'Filling space'; $('#cNum').hidden = false; $('#cNum').textContent = (D.space.fills.indexOf(f) + 1) + ' of ' + D.space.fills.length; $('#cName').textContent = f.name; $('#cCfg').dataset.key = ''; $('#cCfg').innerHTML = ''; $('#cMade').innerHTML = '';
+  $('#cFaces').innerHTML = SP.facts().map((x) => '<li>' + many(x.n, x.name) + '</li>').join('') + '<li>in one repeat</li>'; $('#cCounts').textContent = f.text; for (const id of ['#cSlide', '#cHand', '#play', '#slHold']) $(id).hidden = true; $('#slideEnd').hidden = false; navText(false, S.tour >= 0 ? 'step of the tour' : 'filling');
 }
 const platonicAround = (id) => famOf(id).sides[1];   // faces round a corner
 const kindsOf = (id) => { const e = entryOf(id); return e ? [...new Set(e.config.split('.'))].map(Number) : [platonic(id).faces[0].n]; };
@@ -400,7 +453,7 @@ function countsNow() {
 }
 function syncPlay() { const b = $('#play'); b.textContent = S.playing ? '❚❚' : '▶'; b.setAttribute('aria-label', S.playing ? 'Pause' : 'Play the slide'); b.title = S.playing ? 'Pause' : 'Play the slide'; }
 function endSlide() { pick(S.id || S.last || D.start); $('#next').focus({ preventScroll: true }); }
-function step(d) { if (S.sliding) return goStop(nextStop(d)); const all = order(); pick(all[(all.indexOf(S.id) + d + all.length) % all.length]); }
+function step(d) { if (S.tour >= 0) return tourTo(S.tour + d); if (S.fill) return SP.nextFill(d); if (S.sliding) return goStop(nextStop(d)); const all = order(); pick(all[(all.indexOf(S.id) + d + all.length) % all.length]); }
 // what holds still: the card's list and the one under Explore show the same choice
 function bindHold(root) { root.querySelectorAll('[data-hold]').forEach((el) => { el.value = S.hold; el.onchange = () => { S.hold = el.value; reshape(); }; }); }
 function reshape() { if (!S.sliding && S.from) slideTo(S.u); else if (S.sliding) { const was = showing(); build(); resized(was); } V.fitTo(fitR()); sync(); setHash(); }
@@ -420,13 +473,15 @@ function renderExplore() {
       + '<label class="tog"><input type="checkbox" id="center"> Center point</label>'
       + '<label class="field"><span>Spin direction</span><select class="spinDir" id="spinDir2"><option value="cw">↻ Clockwise, seen from above</option><option value="ccw">↺ Counterclockwise</option></select></label>'
       + '<label class="field"><span>Spin speed</span><select id="spinSpeed"><option value="0.5">Slow</option><option value="1.2" selected>Gentle</option><option value="3">Brisk</option></select></label></div></details>'
-    + '<details class="sec" open id="sec-colors"><summary>Colors <span id="stColors"></span></summary><div class="secBody"><p class="fine">One color for each kind of face, on every solid. Your colors are kept in this browser; Reset at the top leaves them alone.</p><div id="colors"></div><button type="button" id="colorsReset">Reset the colors</button></div></details>'
+    + LY.sections + '<details class="sec" open id="sec-colors"><summary>Colors <span id="stColors"></span></summary><div class="secBody"><p class="fine">One color for each kind of face, on every solid. Your colors are kept in this browser; Reset at the top leaves them alone.</p><div id="colors"></div><button type="button" id="colorsReset">Reset the colors</button></div></details>'
     + '<details class="sec" id="sec-unit"><summary>Unit <span id="stUnit"></span></summary><div class="secBody"><p class="fine">Pick which length of the solid counts as 1. The Numbers tab follows; the model keeps its size on screen.</p><label class="field"><span>Measure in</span><select id="unitSel">'
       + Object.entries(UNITS).map(([k, u]) => '<option value="' + k + '">' + esc(u.label) + '</option>').join('') + '</select></label></div></details>'
-    + '<details class="sec" id="sec-about"><summary>What makes a solid Archimedean</summary><div class="secBody">' + D.about.map((t) => '<p>' + esc(t) + '</p>').join('')
+    + '<details class="sec" id="sec-about"><summary>What makes a solid Archimedean</summary><div class="secBody">' + D.about.map((t) => '<p>' + esc(t) + '</p>').join('') + '</div></details>'
+    + '<details class="sec" id="sec-found"><summary>Where they turn up</summary><div class="secBody"><ul class="plain">' + D.everyday.map((t) => '<li>' + esc(t).replace(/^[^:]+:/, '<b>$&</b>') + '</li>').join('') + '</ul></div></details>'
+    + '<details class="sec" id="sec-history"><summary>History, as the sources tell it</summary><div class="secBody">' + D.history.map((t) => '<p>' + esc(t) + '</p>').join('') + '<p>The five Platonic solids they come from have <a href="../platonic-solids/">their own page</a>.</p>'
       + '<p class="fine">' + D.sources.map((s) => 'Source for ' + esc(s.for) + ': <a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.title) + '</a>.').join(' ') + '</p></div></details>';
   p.querySelectorAll('[data-solid]').forEach((b) => b.onclick = () => pick(b.dataset.solid));
-  p.querySelectorAll('[data-cut]').forEach((b) => b.onclick = () => startCut(b.dataset.cut)); p.querySelectorAll('[data-move]').forEach((b) => b.onclick = () => startCut(S.from, b.dataset.move)); bindHold(p);
+  p.querySelectorAll('[data-cut]').forEach((b) => b.onclick = () => startCut(b.dataset.cut)); p.querySelectorAll('[data-move]').forEach((b) => b.onclick = () => startCut(S.from, b.dataset.move)); bindHold(p); LY.bind();
   for (const k of ['ghost', 'corners']) $('#' + k).onchange = (e) => { S[k] = e.target.checked; reshape(); };
   $('#style2').onchange = (e) => setLook(e.target.value);
   $('#center').onchange = (e) => { S.center = e.target.checked; centerMark.visible = S.center; invalidate(); setHash(); };
@@ -475,13 +530,19 @@ function renderNumbers() {
   const rows = [['Edge', '1', 1], ['Radius through the corners', e.cornerRadius, 1], ['Radius touching the edges', e.edgeRadius, 1],
     ...e.faces.map((f) => ['Center to ' + article(POLY[f.n][0]), f.distance, 1]), ['Surface area', e.area, 2], ['Volume', e.volume, 3]];
   const tr = ([name, t, p]) => '<tr><td>' + esc(name) + '</td>' + (edge ? '<td class="ex">' + esc(t) + '</td>' : '') + '<td class="num">' + dec(num(t) / L ** p) + '</td></tr>';
+  const f0 = LY.factsOf(e.id), diag = e.faces.filter((f) => D.polygons[f.n]), share = e.from.map(([p, how]) => { const F = famOf(p), key = { cut: Object.keys(F.ids).find((k) => k !== 'cutQ' && F.ids[k] === e.id), expand: 'expand', 'cut both': 'both', 'expand and twist': 'snub' }[how], f = factsAt(F, F.at[key], key === 'snub' ? 'left' : ''); return [platonic(p).name, f.volume / F.whole.volume, f.area / F.whole.area]; });
+  if (S.near !== null) { P.innerHTML = '<h2>' + esc(D.nearMiss.name) + '</h2><p>24 corners, 48 edges, 26 faces, the same counts, area and volume as the rhombicuboctahedron.</p><p>' + esc(D.nearMiss.text) + '</p><p class="foot">By Giacomo Aureo</p>'; return; }
   P.innerHTML = '<h2>' + esc(e.name) + '</h2><p>' + cfgHtml(e) + ' ' + esc(e.config) + ' · ' + e.corners + ' corners, ' + e.edges + ' edges, ' + faceCount(e) + ' faces (' + facesText(e).join(', ') + ').' + (e.chiral ? ' ' + CHIRAL + ' Shown: the ' + S.hand + '-handed form, its ' + POLY[Math.max(...e.faces.map((f) => f.n))][1] + ' turned ' + (S.hand === 'left' ? 'counterclockwise' : 'clockwise') + ' from the faces of the ' + low(platonicWith(e)) + ', seen from outside. Books differ on which one they call left.' : '') + '</p>'
     + '<h3>Lengths, area and volume <span class="fine">' + esc(u.line) + '</span></h3><div class="scroll"><table><thead><tr><th>Measure</th>' + (edge ? '<th>Exact</th>' : '') + '<th class="num">Decimal</th></tr></thead><tbody>' + rows.map(tr).join('') + '</tbody></table></div>'
     + '<p class="fine">' + (edge ? legend(rows.map((r) => r[1]).join(' ')) + 'The exact values are checked in SymPy; the decimals are recomputed from them.' : 'Decimals recomputed from the exact values, which are written for edge = 1. <button type="button" id="toEdge">Show them</button>') + '</p>'
+    + '<p>Roundness ' + dec(f0.round, 3) + ' <span class="fine">(a ball is 1: the area of the ball of the same volume ÷ this area)</span>. Euler’s count: ' + e.corners + ' − ' + e.edges + ' + ' + faceCount(e) + ' = 2.</p>'
+    + (diag.length ? '<h3>Diagonals of the faces <span class="fine">' + esc(u.line) + '</span></h3><div class="scroll"><table><tbody>' + diag.map((f) => '<tr><td>' + glyph(f.n) + ' ' + POLY[f.n][0] + '</td><td>' + D.polygons[f.n].map((t) => (edge ? esc(t) + ' = ' : '') + dec(num(t) / L, 3)).join(', ') + '</td></tr>').join('') + '</tbody></table></div>' : '')
+    + '<h3>Left of the solid it comes from</h3><div class="scroll"><table><thead><tr><th>From</th><th class="num">Volume</th><th class="num">Area</th></tr></thead><tbody>' + share.map(([n, v, a]) => '<tr><td>' + esc(n) + '</td><td class="num">' + pct(v) + '</td><td class="num">' + pct(a) + '</td></tr>').join('') + '</tbody></table></div>' + LY.compareHtml()
     + '<h3>Angles between faces</h3><div class="scroll"><table><thead><tr><th>Where they meet</th><th class="num">Edges</th><th class="num">Angle</th></tr></thead><tbody>' + e.angles.map((a) => '<tr><td>' + a.between.map((n) => glyph(n) + ' ' + POLY[n][0]).join(' and ') + '</td><td class="num">' + a.count + '</td><td class="num">' + dec(Math.acos(num(a.cos)) * 180 / Math.PI, 2) + '°</td></tr>').join('') + '</tbody></table></div>'
     + '<h3>All 13</h3><div class="scroll"><table><thead><tr><th>Solid</th><th class="num">Corners</th><th class="num">Edges</th><th class="num">Faces</th></tr></thead><tbody>' + order().map((id) => { const x = entryOf(id); return '<tr' + (id === e.id ? ' aria-current="true"' : '') + '><td><button type="button" data-solid="' + id + '">' + esc(x.name) + '</button></td><td class="num">' + x.corners + '</td><td class="num">' + x.edges + '</td><td class="num">' + faceCount(x) + '</td></tr>'; }).join('') + '</tbody></table></div>'
     + '<p class="foot">By Giacomo Aureo</p>';
   P.querySelectorAll('[data-solid]').forEach((b) => b.onclick = () => { const top = $('#sheet').scrollTop; pick(b.dataset.solid); $('#sheet').scrollTop = top; const n = P.querySelector('[data-solid="' + b.dataset.solid + '"]'); if (n) n.focus({ preventScroll: true }); });
+  LY.bindCompare();
   if (!edge) $('#toEdge').onclick = () => { S.unit = 'edge'; sync(); setHash(); $('#tab-numbers').focus(); };
 }
 // the letters used in the exact column, explained only when they appear
@@ -489,18 +550,20 @@ const legend = (t) => (t.includes('Φ') ? 'Φ = (1 + √5)/2 ≈ 1.618. ' : '') 
 
 // ---------- state ----------
 function sync() {   // every control and text that follows the state
-  const e = at(), u = UNITS[S.unit], name = e ? e.name : slideText().name;
-  $('#solidLine').textContent = name; $('#unitLine').textContent = S.sliding ? '' : ' · ' + u.line; document.body.classList.toggle('sliding', S.sliding); $('#solidSel').value = S.id || ''; $('#style').value = $('#style2').value = S.look;
+  const e = at(), u = UNITS[S.unit], name = S.fill ? SP.fill().name : e ? e.name : slideText().name;
+  $('#solidLine').textContent = S.near ? (S.near === 45 ? D.nearMiss.name : 'Cap turned ' + S.near + '°') : name; $('#unitLine').textContent = S.sliding || S.fill ? '' : ' · ' + u.line; document.body.classList.toggle('sliding', S.sliding); $('#solidSel').value = S.fill ? '' : S.id || ''; $('#solidSel').options[0].textContent = S.fill ? 'Filling space' : 'On a slide'; $('#style').value = $('#style2').value = S.look;
   $('#stSolid').textContent = e ? e.name : ''; $('#stLook').textContent = S.look; $('#stUnit').textContent = u.line; $('#unitSel').value = S.unit; $('#center').checked = S.center;
   $$('#exploreBody [data-solid]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.solid === S.id)));
   $$('[data-cut]').forEach((b) => b.setAttribute('aria-pressed', String(S.sliding && b.dataset.cut === S.from))); $$('[data-move]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.move === S.move))); $('#moveText').textContent = moveText(); $('#stCut').textContent = S.sliding ? low(nameOf(S.from)) : 'off';
   $$('[data-hold]').forEach((el) => { el.value = S.hold; }); $('#holdText').textContent = D.holds.find((h) => h.id === S.hold).text;
   $('#ghost').checked = S.ghost; $('#corners').checked = S.corners; $('#ghost').disabled = $('#corners').disabled = S.hold !== 'start'; $$('#sec-cut .tog').forEach((l) => l.classList.toggle('off', S.hold !== 'start'));
   const note = S.hold !== 'start' ? 'The outline and the corners show while the starting solid holds still.' : S.corners && S.move !== 'cut' ? 'The corners cut away show on the Cut slider only.' : S.sliding && S.corners && S.u > 0.5 ? 'Past the middle the cuts overlap, so the corners no longer come apart as pieces.' : ''; $('#cutNote').hidden = !note; $('#cutNote').textContent = note;
-  syncCard();
+  syncCard(); LY.sync();
   $('#view').setAttribute('aria-label', '3D model: ' + low(name) + '; drag to turn, scroll or pinch to zoom; with the keyboard, arrow keys turn it, plus and minus zoom, 0 fits it');
-  colorState(); if (!$('#pane-numbers').hidden) renderNumbers();
+  colorState(); renderOpen();
 }
+const PANES = { golden: () => GO.render(), space: () => SP.render(), numbers: () => renderNumbers(), make: () => MK.render() };
+function renderOpen() { for (const [k, go] of Object.entries(PANES)) if (!$('#pane-' + k).hidden && !(glide && k === 'make')) go(); }   // the open tab follows the state; the nets wait for a slide to stop
 // the slide a solid sits on: the one in use if it passes that solid, else the first move the data gives, a plain cut before the others
 const MOVE_OF = { cut: 'cut', expand: 'expand', 'cut both': 'both', 'expand and twist': 'turn' };
 function settle(id) {
@@ -509,37 +572,44 @@ function settle(id) {
   S.u = on().u;
 }
 function pick(id) {
-  if (!entryOf(id) || (id === S.id && !S.sliding)) return; halt(); const was = showing(), slid = S.sliding; settle(id); S.faceTurn = -1;
+  if (!entryOf(id) || (id === S.id && !S.sliding && S.near === null && !S.fill && !S.gold)) return; leave(); halt(); const was = showing(), slid = S.sliding; settle(id); S.faceTurn = -1;
   build(); if (slid) { resized(was); V.fitTo(fitR()); } else { G.scale.setScalar(1); ease = null; } sync(); setHash();
   if (['face', 'corner', 'edge'].some((v) => $('#views [data-v=' + v + ']').getAttribute('aria-pressed') === 'true')) view($('#views [aria-pressed=true]').dataset.v);
 }
 function setLook(v) { ease = null; G.scale.setScalar(1); S.look = LOOKS.includes(v) ? v : DEFAULTS.look; build(); sync(); setHash(); }
 // Reset: the solid and settings the page opens with. Colors and the spin direction have their own controls and stay.
 function resetAll() {
-  halt(); ease = null; G.scale.setScalar(1); Object.assign(S, DEFAULTS, { from: null, move: 'cut', hand: 'left', faceTurn: -1 }); settle(D.start);
+  halt(); leave(); ease = null; G.scale.setScalar(1); Object.assign(S, DEFAULTS, { from: null, move: 'cut', hand: 'left', faceTurn: -1 }); settle(D.start);
   build(); sync(); setHash(''); $('#spinSpeed').value = '1.2'; V.setSpinSpeed(1.2); V.setSpin(!V.reduced); view('free');
   toast('Back to the ' + at().name.toLowerCase() + '.');
 }
 
 // ---------- hash: #<solid>&unit=corner&look=solid&center=0, or #<move>-<platonic>&at=0.35&hold=mid&ghost=0&corners=1 for a slide (map=0.3,0.4 in place of at: off the sliders); hand=right for the other snub; a setting at its default is left out. #explore and #numbers open a tab. ----------
-const TABS = ['explore', 'numbers'];
+const TABS = ['explore', 'golden', 'space', 'numbers', 'make'];
 let hashBusy = false;
 function setHash(h) {
-  if (h === undefined) { const q = [S.unit !== DEFAULTS.unit && 'unit=' + S.unit, S.look !== DEFAULTS.look && 'look=' + S.look, !S.center && 'center=0', S.hold !== DEFAULTS.hold && 'hold=' + S.hold, !S.ghost && 'ghost=0', S.corners && 'corners=1', S.hand === 'right' && 'hand=right'].filter(Boolean); if (S.sliding) q.unshift(S.w ? 'map=' + toMap(fam(), S.w).slice(0, 2).map((x) => +x.toFixed(4)).join() : 'at=' + +S.u.toFixed(4)); h = S.sliding ? [S.move + '-' + S.from, ...q].join('&') : S.id === D.start && !q.length ? '' : [S.id, ...q].join('&'); }
+  if (h === undefined) { const q = [S.unit !== DEFAULTS.unit && 'unit=' + S.unit, S.look !== DEFAULTS.look && 'look=' + S.look, !S.center && 'center=0', S.hold !== DEFAULTS.hold && 'hold=' + S.hold, !S.ghost && 'ghost=0', S.corners && 'corners=1', S.hand === 'right' && 'hand=right', S.sph && 'sph=' + S.sph.split(' ').join('.'), S.labels && 'labels=1', S.dual !== 'off' && 'dual=' + S.dual, S.pair !== 'off' && 'pair=' + S.pair, S.near !== null && 'cap=' + S.near, S.cmp && 'cmp=' + S.cmp, S.cmp && S.by !== 'edge' && 'by=' + S.by].filter(Boolean); if (S.sliding) q.unshift(S.w ? 'map=' + toMap(fam(), S.w).slice(0, 2).map((x) => +x.toFixed(4)).join() : 'at=' + +S.u.toFixed(4)); h = S.sliding ? [S.move + '-' + S.from, ...q].join('&') : S.id === D.start && !q.length ? '' : [S.id, ...q].join('&'); }
+  { const look = S.look !== DEFAULTS.look ? '&look=' + S.look : ''; if (S.tour >= 0) h = 'tour-' + (S.tour + 1); else if (S.gold) h = 'golden-' + S.gold + look; else if (S.fill) h = 'fill-' + S.fill + (S.size ? '&size=' + S.size : '') + (S.gap ? '&gap=' + S.gap : '') + look; }
   hashBusy = true; try { history.replaceState(null, '', h ? '#' + h : location.pathname + location.search); } catch (e) {} setTimeout(() => hashBusy = false, 0);
 }
-function fromHash() {
-  let h = location.hash.slice(1); try { h = decodeURIComponent(h); } catch (e) { /* a stray % in the link: read it as typed */ }
+function fromHash() { follow(location.hash.slice(1)); }
+function follow(h) {   // open the part of a link after #
+  try { h = decodeURIComponent(h); } catch (e) { /* a stray % in the link: read it as typed */ }
+  leave(); S.tour = -1; S.size = S.gap = 0; const tourAt = /^tour-(\d+)$/.exec(h); if (tourAt && D.tour[tourAt[1] - 1]) return tourTo(tourAt[1] - 1);
   const [hashRoute, ...rest] = h.split('&'), q = Object.fromEntries(rest.map((x) => x.split('=')));
   halt(); ease = null; G.scale.setScalar(1); S.from = null; S.move = 'cut'; S.faceTurn = -1; S.hand = q.hand === 'right' ? 'right' : 'left'; const [, move, from] = /^(\w+)-(\w+)$/.exec(hashRoute) || [];
   settle(entryOf(hashRoute) ? hashRoute : D.start); S.hold = D.holds.some((x) => x.id === q.hold) ? q.hold : DEFAULTS.hold; S.ghost = q.ghost !== '0'; S.corners = q.corners === '1';
   if (from && platonic(from) && routeInfo(move)) {
     S.from = from; S.move = move; S.sliding = true; const m = (q.map || '').split(',').map(Number);
     if (m.length === 2 && m.every((x) => x >= 0) && m[0] + m[1] <= 1 && !route().turned) { S.w = fromMap(fam(), [...m, 1 - m[0] - m[1]]); S.u = route().near(toMap(fam(), S.w)).u; S.id = null; }
-    else { const u = Math.max(0, Math.min(1, +q.at || 0)), st = route().stops.find((x) => Math.abs(x.u - u) < 6e-4); S.u = st ? st.u : u; S.id = st && st.id && entryOf(st.id) ? st.id : null; }
+    else { const key = route().stops.find((x) => x.key === q.stop), u = key ? key.u : Math.max(0, Math.min(1, +q.at || 0)), st = route().stops.find((x) => Math.abs(x.u - u) < 6e-4); S.u = st ? st.u : u; S.id = st && st.id && entryOf(st.id) ? st.id : null; }
   }
   S.unit = Object.hasOwn(UNITS, q.unit || '') ? q.unit : DEFAULTS.unit; S.look = LOOKS.includes(q.look) ? q.look : DEFAULTS.look; S.center = q.center !== '0';
-  build(); sync();
+  S.sph = (q.sph || '').split('.').filter((k) => /^(corner|mid|in\d+)$/.test(k)).join(' '); S.labels = q.labels === '1'; S.dual = ['with', 'alone'].includes(q.dual) ? q.dual : 'off'; S.pair = ['side', 'over'].includes(q.pair) ? q.pair : 'off';
+  S.near = !S.sliding && S.id === D.nearMiss.of && q.cap !== undefined && +q.cap >= 0 && +q.cap <= 45 ? +q.cap : null; S.cmp = entryOf(q.cmp) || platonic(q.cmp) ? q.cmp : ''; S.by = ['corner', 'volume'].includes(q.by) ? q.by : 'edge';
+  const [, mode, id] = /^(golden|fill)-([\w-]+)$/.exec(hashRoute) || [];
+  if (mode === 'golden' && GO.aspect(id)) GO.light(id); else if (mode === 'fill' && SP.fill(id)) SP.show(id, { size: [1, 2, 3].includes(+q.size) ? +q.size : 0, gap: Math.max(0, Math.min(1, +q.gap || 0)) }); else build();
+  sync(); if (LY.reach() > 1) V.fitTo(fitR());
   if (TABS.includes(hashRoute)) { setSheet(true); setTab(hashRoute); }
 }
 
@@ -547,12 +617,15 @@ let setSheet, setTab;
 async function main() {
   try { const r = await fetch(new URL('../data/archimedean-solids.json?v=1', import.meta.url)); if (!r.ok) throw new Error(r.status); D = await r.json(); NAMES = constantsOf(D); }
   catch (e) { console.error('Archimedean data not loaded:', e); $('#dataNote').hidden = false; $('#dataRetry').onclick = () => location.reload(); loaded('__asReady'); return; }
+  const ctx = { S, D, V, G, num, low, article, esc, dec, colorOf, glyph, POLY, SIZE, HOLD_C, $, $$, entryOf, platonic, everything, modelOf, faceMesh, geoOf, names: NAMES, at, here, kindSides, lengthText, relayer, setNear, setHash: () => setHash(), centerMark, drawn: () => modelNow(), scaleNow: () => shownR / (S.sliding ? here().f.corner : num(at().cornerRadius)),
+    layers: () => LY, pick, goStop: openStop, rebuild, clearGold, leave, settle, famOf, shapesNow, stem, isDark, invalidate, fit: () => V.fitTo(fitR()), closeSheet: () => setSheet(false), endFill: () => pick(S.id) };
+  ctx.golden = GO = initGolden(ctx); ctx.space = SP = initSpace(ctx); MK = initMake(ctx); LY = initLayers(ctx);
   settle(D.start); renderExplore(); renderTour();
   $('#solidSel').innerHTML = '<option value="" hidden>On a slide</option>' + D.families.map((f) => '<optgroup label="' + esc(f.name) + '">' + f.solids.map((id) => '<option value="' + id + '">' + esc(entryOf(id).name) + '</option>').join('') + '</optgroup>').join('');
   $('#solidSel').onchange = (e) => pick(e.target.value); $('#style').onchange = (e) => setLook(e.target.value);
-  ({ setSheet, setTab } = bindShell(V, { tabs: TABS, fitR, onTab: (t) => { if (t === 'numbers') renderNumbers(); } }));
+  ({ setSheet, setTab } = bindShell(V, { tabs: TABS, fitR, onTab: (t) => { if (PANES[t]) PANES[t](); } }));
   $('#sec-keys li:nth-child(2)').innerHTML = 'Elsewhere, <b>←</b> and <b>→</b> step through the solids, or the stops of a slide.';
-  $$('#views button').forEach((b) => b.onclick = () => view(b.dataset.v)); $$('.resetTo').forEach((b) => b.onclick = resetAll);
+  $$('#views button').forEach((b) => b.onclick = () => view(b.dataset.v)); $$('.resetTo').forEach((b) => b.onclick = resetAll); $('#tourGo').onclick = () => { tourTo(0); $('#tTitle').focus({ preventScroll: true }); }; addEventListener('beforeprint', () => MK.sheet());
   addEventListener('keydown', (e) => {   // the arrow keys step through the solids, or a slide's stops; the tabs, fields and the focused model use them themselves
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || (e.target.closest && e.target.closest('input,select,textarea'))) return;
     if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1);
@@ -564,4 +637,4 @@ async function main() {
   fromHash(); V.fitTo(fitR(), true, DEFAULT_DIR); V.start(); loaded('__asReady');
 }
 main();
-window.__as = { S, V, camera, CUST, colorOf, pick, view, setLook, resetAll, modelOf, startCut, slideTo, play, route: () => route(), shown: () => showing(), setMap, goNamed, setHand, here: () => here(), corners: () => shapeAt(fam(), here().w, here().turn).V, scale: () => fam().most[S.hold] / HELD[S.hold](here().f, fam()), get place() { return toMap(fam(), here().w); }, get cut() { return cut; }, get D() { return D; }, get model() { return model; }, get faceMeshes() { return faceMeshes; } };
+window.__as = { S, V, camera, CUST, colorOf, pick, view, setLook, resetAll, modelOf, startCut, slideTo, play, route: () => route(), shown: () => showing(), setMap, goNamed, setNear, relayer, tourTo, follow, clearGold, shapesNow, get GO() { return GO; }, get SP() { return SP; }, get MK() { return MK; }, get LY() { return LY; }, setHand, here: () => here(), corners: () => shapeAt(fam(), here().w, here().turn).V, scale: () => fam().most[S.hold] / HELD[S.hold](here().f, fam()), get place() { return toMap(fam(), here().w); }, get cut() { return cut; }, get D() { return D; }, get model() { return model; }, get faceMeshes() { return faceMeshes; } };

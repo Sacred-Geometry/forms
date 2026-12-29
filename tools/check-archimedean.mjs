@@ -6,6 +6,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { exact, constantsOf, solidFor, measure, cutCorners, configOf, familyOf, shapeAt, factsAt, normalOf, routeIn, ROUTES, toMap, fromMap, turnOf, snubOf } from '../js/archimedean-math.js';
+import { netOf, foldUp, cornerPiece, apart, stlMesh, PAGE } from '../js/archimedean-nets.js';
+import { dualOf, flatFace, nearMiss, capTurned, middle, cellsOf, cellShape } from '../js/archimedean-forms.js';
 import { sub, S0, solidOf, unit, dot, dist, mul, uniq, len } from '../js/polyhedra.js';
 
 const D = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../data/archimedean-solids.json'), 'utf8'));
@@ -94,6 +96,49 @@ for (const p of D.platonic) {
     ok(round, n + ': corners equally far from the center'); ok(inside, n + ': inside the starting solid'); ok(flat, n + ': flat faces'); ok(calm, n + ': no jump in what is held still'); ok(sizes, n + ': sizes and edges match a fresh build of the same corners');
   }
 }
+// the duals: a corner over each face, equal flat faces at one distance, edges crossing at right angles on the shared sphere
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], key2 = (a, b) => Math.min(a, b) + '-' + Math.max(a, b);
+const SHAPE = { 'isosceles triangles': (f) => f.pts.length === 3 && kinds(f.sides) === 2, rhombi: (f) => f.pts.length === 4 && kinds(f.sides) === 1, 'golden rhombi': (f) => f.pts.length === 4 && kinds(f.sides) === 1, kites: (f) => f.pts.length === 4 && kinds(f.sides) === 2, 'triangles with three different sides': (f) => f.pts.length === 3 && kinds(f.sides) === 3, 'pentagons with sides of two lengths': (f) => f.pts.length === 5 && kinds(f.sides) === 2 };
+const kinds = (a) => a.reduce((o, x) => (o.some((y) => Math.abs(x - y) < 1e-6) ? o : [...o, x]), []).length;
+for (const e of D.solids) {
+  const s = built[e.id], d = dualOf(s), mid = len(middle(s.E[0].map((i) => s.V[i]))), at = e.id + ' dual', info = D.duals[e.id];
+  ok(d.V.length === s.F.length && d.F.length === s.V.length && d.E.length === s.E.length, at + ': counts');
+  ok(d.F.every((f) => f.idx.every((i) => Math.abs(dot(f.n, d.V[i]) - dot(f.n, f.c)) < 1e-9)) && Math.max(...d.F.map((f) => len(f.c))) - Math.min(...d.F.map((f) => len(f.c))) < 1e-9, at + ': flat faces at one distance');
+  const flat = d.F.map((f) => flatFace(d, f)), sig = (f) => [...f.sides].sort((a, b) => a - b).map((x) => x.toFixed(7)).join(); ok(new Set(flat.map(sig)).size === 1 && SHAPE[info.faces](flat[0]), at + ': ' + info.faces);
+  ok(d.E.every(([a, b]) => { const u = unit(sub(d.V[b], d.V[a])), p = sub(d.V[a], mul(u, dot(u, d.V[a]))); return Math.abs(len(p) - mid) < 1e-9 && s.E.some(([i, j]) => dist(middle([s.V[i], s.V[j]]), p) < 1e-9 && Math.abs(dot(sub(s.V[i], s.V[j]), u)) < 1e-9); }), at + ': edges cross at right angles on the shared sphere');
+}
+{ const f = flatFace(dualOf(built.icosidodecahedron), dualOf(built.icosidodecahedron).F[0]), g = flatFace(dualOf(built.cuboctahedron), dualOf(built.cuboctahedron).F[0]), diag = (x) => [0, 1].map((i) => dist([...x.pts[i], 0], [...x.pts[i + 2], 0])).sort((a, b) => b - a); near(diag(f)[0] / diag(f)[1], exact('Φ', K), 'golden rhombus'); near(diag(g)[0] / diag(g)[1], Math.SQRT2, 'rhombus of the rhombic dodecahedron'); }
+for (const [n, list] of Object.entries(D.polygons)) if (n !== 'note') { ok(list.length === Math.floor(n / 2) - 1, n + '-gon: number of diagonals'); list.forEach((t, i) => near(exact(t, K), Math.sin((i + 2) * Math.PI / n) / Math.sin(Math.PI / n), n + '-gon diagonal ' + t)); }
+// the near miss: the same faces round every corner, but its symmetries leave the corners in more than one set
+{ const s = nearMiss(built.rhombicuboctahedron), m = measure(s), orbits = (x) => { const V = x.V, has = (p) => V.some((q) => dist(p, q) < 1e-7), [a, b, c] = (() => { const i = 0, n = V.map((_, j) => j).filter((j) => j && Math.abs(dist(V[0], V[j]) - 1) < 1e-9); return [i, n[0], n.find((j) => Math.abs(dot(V[0], cross(V[n[0]], V[j]))) > 1e-3)]; })(), seen = new Set([0]);
+    V.forEach((p, i) => V.forEach((q, j) => { if (Math.abs(dist(p, q) - 1) > 1e-9) return; V.forEach((r) => { if (Math.abs(dot(p, r) - dot(V[a], V[c])) > 1e-9 || Math.abs(dot(q, r) - dot(V[b], V[c])) > 1e-9 || seen.has(i)) return; const D3 = dot(V[a], cross(V[b], V[c])), inv = [cross(V[b], V[c]), cross(V[c], V[a]), cross(V[a], V[b])].map((v) => mul(v, 1 / D3)), map = (v) => { const t = inv.map((w) => dot(w, v)); return [0, 1, 2].map((k) => p[k] * t[0] + q[k] * t[1] + r[k] * t[2]); }; if (V.every((v) => has(map(v)))) seen.add(i); }); })); return seen.size; };
+  ok(m.config.join() === '3.4.4.4' && m.corners === 24 && m.edges === 48 && Math.abs(m.volume - measure(built.rhombicuboctahedron).volume) < 1e-9, 'near miss: 3.4.4.4 at all 24 corners, same volume');
+  ok(orbits(built.rhombicuboctahedron) === 24 && orbits(s) < 24, 'near miss: symmetry does not carry every corner to every other (' + orbits(s) + ' of 24 reached)');
+  ok([0, 20, 45].every((a) => capTurned(built.rhombicuboctahedron, a)[0].F.length + capTurned(built.rhombicuboctahedron, a)[1].F.length === 26), 'near miss: 26 faces in two parts'); }
+// filling space: in a block of 3 periods round the middle, every face well inside is shared by exactly two cells, and one period's volumes add up to the period cubed
+for (const f of D.space.fills) {
+  const a = exact(f.period, K), solids = f.cells.map((c) => cellShape(c, (id) => built[id])), seen = new Map(); let vol = 0;
+  f.cells.forEach((c, i) => { vol += c.at.length * measure(solids[i]).volume; });
+  ok(Math.abs(vol / a ** 3 - 1) < 1e-12, 'fill ' + f.id + ': volumes ' + vol / a ** 3);
+  for (const c of cellsOf(f, a, 3)) for (const g of solids[c.kind].F) { const m = g.idx.map((i) => solids[c.kind].V[i].map((x, k) => x + c.c[k])), mid = middle(m), key = mid.map((x) => (Math.round(x * 1e5) + 0) / 1e5).join(); if (Math.max(...mid.map(Math.abs)) > 0.8 * a) continue; if (!seen.has(key)) seen.set(key, []); seen.get(key).push({ m, n: g.n }); }
+  ok(seen.size > 0 && [...seen.values()].every((l) => l.length === 2 && l[0].m.length === l[1].m.length && dist(l[0].n, mul(l[1].n, -1)) < 1e-9 && l[0].m.every((p) => l[1].m.some((q) => dist(p, q) < 1e-9))), 'fill ' + f.id + ': every inner face shared by two cells');
+  ok(f.cells.some((c) => D.solids.some((e) => e.id === c.solid)) && !f.cells.some((c) => (D.solids.find((e) => e.id === c.solid) || {}).family === 'dodeca'), 'fill ' + f.id + ': its solids');
+}
+// paper nets at the page's default size: every face once, nothing overlapping, a tab and a mark for every cut edge, each piece small enough for a page, and folding it up lands every corner on the solid
+const wind = (V, F) => F.reduce((a, f) => { for (let j = 1; j < f.idx.length - 1; j++) { const [p, q, r] = [0, j, j + 1].map((i) => V[f.idx[i]]); a += (p[0] * (q[1] * r[2] - q[2] * r[1]) - p[1] * (q[0] * r[2] - q[2] * r[0]) + p[2] * (q[0] * r[1] - q[1] * r[0])) / 6; } return a; }, 0);
+function checkNet(name, s, mm) {
+  const N = netOf(s, mm); if (!N) return ok(false, name + ': no net at ' + mm + ' mm');
+  const faces = N.pieces.flatMap((p) => p.faces.map((x) => x.f)); ok(faces.length === s.F.length && new Set(faces).size === s.F.length, name + ': every face once'); ok(!N.failed, name + ': ' + N.failed + ' edges without a tab');
+  ok(N.pieces.every((p) => p.w <= PAGE.w && p.h <= PAGE.h - PAGE.head), name + ': a piece larger than a page');
+  ok(N.pieces.every((p) => { const L = [...p.faces.map((x) => x.poly), ...p.tabs.map((t) => t.poly)]; return L.every((a, i) => L.slice(0, i).every((b) => apart(a, b))); }), name + ': parts overlap');
+  const tabs = N.pieces.flatMap((p) => p.tabs.map((t) => t.label)).sort().join(), marks = N.pieces.flatMap((p) => p.marks.map((t) => t.label)).sort().join(); ok(tabs === marks && new Set(tabs.split(',')).size === N.cuts, name + ': tab labels');
+  ok(N.pieces.every((p) => foldUp(s, p).every((x) => x.V.every((q, i) => dist(q, s.V[s.F[x.f].idx[i]]) < 1e-9))), name + ': does not fold back to the solid');
+}
+for (const e of D.solids) { ok(D.netEdge[e.id] > 0, 'net size of ' + e.id); checkNet('net of ' + e.id, built[e.id], D.netEdge[e.id] * 10); }
+for (const c of D.cuts.filter((x) => x.to !== undefined)) { const P = D.platonic.find((x) => x.id === c.from), n = P.faces[0].n, at = familyOf(built[c.from]).sides[1], piece = cornerPiece(n, at), t = exact(c.t, K); ok(Math.abs(dist(piece.V[0], piece.V[at]) / (2 * t * Math.sin(Math.PI * (n - 2) / n / 2)) - 1 / (2 * t * 2 * Math.sin(Math.PI * (n - 2) / n / 2) ** 2)) < 1e-9 && piece.F.length === at + 1, 'corner piece of ' + c.from); checkNet('corner of the ' + c.from, piece, 20);
+  const whole = wind(built[c.from].V, built[c.from].F) * (1 / (2 * t * Math.sin(Math.PI * (n - 2) / n / 2))) ** 3, sum = wind(built[c.to].V, built[c.to].F) + built[c.from].V.length * wind(piece.V, piece.F); ok(Math.abs(sum / whole - 1) < 1e-9, c.to + ' and the corners make up the ' + c.from + ': ' + sum / whole); }
+// STL: a closed solid is closed, faces outward and has the solid's volume; struts have triangles and no bad number
+for (const e of D.solids) { const s = built[e.id], m = stlMesh([s], 'solid', 89, 2), T = m.tris; let v = 0; const edges = new Map(); for (let i = 0; i < T.length; i += 9) { const P = [0, 3, 6].map((j) => T.slice(i + j, i + j + 3)), k = P.map((q) => q.map((x) => x.toFixed(4)).join()); v += wind(P, [{ idx: [0, 1, 2] }]); for (let j = 0; j < 3; j++) { const a = k[j], b = k[(j + 1) % 3]; edges.set(a + '|' + b, (edges.get(a + '|' + b) || 0) + 1); } } ok(Math.abs(v / (wind(s.V, s.F) * m.scale ** 3) - 1) < 1e-9 && [...edges].every(([k, n]) => n === 1 && edges.get(k.split('|').reverse().join('|')) === 1), 'STL of ' + e.id + ' closed and outward'); const w = stlMesh([s], 'struts', 89, 2); ok(w.n > 0 && w.tris.every(Number.isFinite), 'STL struts of ' + e.id); }
 const ids = new Set(D.solids.map((s) => s.id));
 ok(ids.size === 13 && D.families.flatMap((f) => f.solids).sort().join() === [...ids].sort().join() && ids.has(D.start), '13 solids, each in one family, and a start');
 console.log(fails ? fails + ' of ' + n + ' checks failed' : 'ok: ' + n + ' checks (slowest solid built in ' + slow.toFixed(0) + ' ms)'); process.exit(fails ? 1 : 0);

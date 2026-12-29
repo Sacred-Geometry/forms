@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { exact, constantsOf } from '../js/archimedean-math.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = 'https://sacred-geometry.github.io/forms/', THREE = 'three@0.170.0';
@@ -70,6 +71,16 @@ for (const f of files.filter((f) => /\.(html|js|mjs|css)$/.test(f) && !rel(f).st
     let x; try { x = val(exact); } catch (e) { x = NaN; }
     ok(r && Math.abs(x - parseFloat(r[4])) < 5e-4, 'no-WebGL table, step ' + s.n + ': ' + exact + ' is ' + x.toFixed(3) + ', the table says ' + (r && r[4]));
   }
+}
+// the Archimedean page's fallback table: every solid of the data, its counts, and its volume recomputed from the exact text; and each tour step, golden row and filling points at something that exists
+{
+  const A = JSON.parse(fs.readFileSync(path.join(root, 'data/archimedean-solids.json'), 'utf8')), K = constantsOf(A), html = fs.readFileSync(path.join(root, 'archimedean-solids/index.html'), 'utf8');
+  const rows = [...html.matchAll(/<tr><th scope="row">([^<]+)<\/th><td>([\d.]+)<\/td><td>(\d+)<\/td><td>(\d+)<\/td><td>(\d+)<\/td><td>([\d.]+)<\/td><\/tr>/g)]; ok(rows.length === 13, 'archimedean-solids/index.html: the fallback table has ' + rows.length + ' rows');
+  for (const e of A.solids) { const r = rows.find((x) => x[1] === e.name); ok(r && r[2] === e.config && +r[3] === e.corners && +r[4] === e.edges && +r[5] === e.faces.reduce((a, f) => a + f.count, 0) && Math.abs(+r[6] - exact(e.volume, K)) < 5.1e-4, 'archimedean-solids/index.html: the row of ' + e.name); }
+  const solid = (id) => A.solids.some((e) => e.id === id), any = (id) => solid(id) || A.platonic.some((e) => e.id === id), row = (id) => A.golden.aspects.some((a) => a.id === id), fill = (id) => A.space.fills.some((f) => f.id === id);
+  for (const t of A.tour) { const h = t.go.split('&')[0], [m, ...x] = h.split('-'), id = x.join('-'); ok(t.title && t.text && (solid(h) || (m === 'golden' && row(id)) || (m === 'fill' && fill(id)) || (A.routes.some((r) => r.id === m) && A.platonic.some((e) => e.id === id))), 'tour step "' + t.title + '" opens nothing: ' + t.go); }
+  for (const a of A.golden.aspects) ok(A.golden.groups.some((g) => g.id === a.group) && (a.solid ? solid(a.solid) : A.routes.some((r) => r.id === a.slide.move)) && (!a.compare || any(a.compare)) && a.title && a.text && a.work, 'golden row ' + a.id);
+  ok(Object.keys(A.netEdge).length === 13, 'netEdge: one size for each solid');
 }
 // the hub's no-JavaScript cards (index.html, noscript; js/hub.js shows them too when data/pages.json does not load): one per live page, with its title
 {
