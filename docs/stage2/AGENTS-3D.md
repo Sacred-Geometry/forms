@@ -6,6 +6,7 @@ Notes for any coding agent on a Stage 2 step. Read with `AGENTS.md` (house style
 
 - **Platonic Solids** (key `ps`): The five Platonic solids nested by the golden ratio, from an icosahedron φ out to a dodecahedron Φ³, with a tour, sphere checker, other nests and nets to fold.
 - **Torus** (key `to`): An exploration of tori: ring, horn and spindle tori, the golden torus, Fibonacci torus knots, Villarceau circles, flows and dual tori.
+- **Archimedean Solids** (key `as`): The 13 Archimedean solids in 3D, with sliders that cut, expand and twist the Platonic solids into them, and the golden ratio where it appears. Built straight in this repo on draft PRs (ledger decision D1), not as a chat artifact first.
 - **Human Body** (key `hb`): Male and female figures in 3D with the golden-ratio proportions claimed by Vitruvius, Leonardo, Zeising and Le Corbusier, set against measured averages.
 - **Cosmic Planes** (key `cp`): The planes of the cosmos in 3D, with their true angles and golden links such as Venus' pentagram; scope set by D1.
 - **Phi Checker** (key `pc`): Golden Calipers: an overlay for any page that measures in powers of φ, with a golden-rectangle frame, sliding scale, measuring clicks, golden circles, triangles and spirals, and a magnifier. Free, no signup, no tracking.

@@ -1,0 +1,346 @@
+{
+ "version": 1,
+ "unit": "the solid's edge = 1",
+ "note": "Exact text uses Φ, φ, √ and ², ³ and the constants below; js/archimedean-math.js (exact) reads it and tools/check-archimedean.py checks it. Lengths, area and volume are for edge 1; the corners' coordinates have their own scale, whose edge is coordinates.edge. Format in CONTRIBUTING.md.",
+ "constants": {
+  "t": {"name": "the tribonacci number", "value": "1.839286755214161", "cubic": "t³ = t² + t + 1"},
+  "ξ": {
+   "name": "twice the cosine of half the angle a triangle takes round a corner of the snub dodecahedron",
+   "value": "1.7155614996973678",
+   "cubic": "ξ³ = 2ξ + Φ"
+  },
+  "α": {"is": "ξ − 1/ξ"},
+  "β": {"is": "ξΦ + Φ² + Φ/ξ"}
+ },
+ "families": [
+  {"id": "tetra", "name": "Tetrahedron", "solids": ["truncated-tetrahedron"]},
+  {
+   "id": "cube",
+   "name": "Cube and octahedron",
+   "solids": ["cuboctahedron", "truncated-cube", "truncated-octahedron", "rhombicuboctahedron", "truncated-cuboctahedron", "snub-cube"]
+  },
+  {
+   "id": "dodeca",
+   "name": "Dodecahedron and icosahedron",
+   "solids": [
+    "icosidodecahedron",
+    "truncated-dodecahedron",
+    "truncated-icosahedron",
+    "rhombicosidodecahedron",
+    "truncated-icosidodecahedron",
+    "snub-dodecahedron"
+   ]
+  }
+ ],
+ "start": "truncated-tetrahedron",
+ "solids": [
+  {
+   "id": "truncated-tetrahedron",
+   "name": "Truncated tetrahedron",
+   "config": "3.6.6",
+   "family": "tetra",
+   "from": [["tetrahedron", "cut"]],
+   "corners": 12,
+   "edges": 18,
+   "faces": [{"n": 3, "count": 4, "distance": "5√6/12"}, {"n": 6, "count": 4, "distance": "√6/4"}],
+   "coordinates": {"edge": "2√2", "rule": "all-even", "seeds": [["3", "1", "1"]]},
+   "area": "7√3",
+   "volume": "23√2/12",
+   "cornerRadius": "√22/4",
+   "edgeRadius": "3√2/4",
+   "angles": [{"between": [3, 6], "count": 12, "cos": "−1/3"}, {"between": [6, 6], "count": 6, "cos": "1/3"}]
+  },
+  {
+   "id": "cuboctahedron",
+   "name": "Cuboctahedron",
+   "config": "3.4.3.4",
+   "family": "cube",
+   "from": [["cube", "cut"], ["octahedron", "cut"], ["tetrahedron", "expand"]],
+   "corners": 12,
+   "edges": 24,
+   "faces": [{"n": 3, "count": 8, "distance": "√6/3"}, {"n": 4, "count": 6, "distance": "√2/2"}],
+   "coordinates": {"edge": "√2", "rule": "all", "seeds": [["1", "1", "0"]]},
+   "area": "6 + 2√3",
+   "volume": "5√2/3",
+   "cornerRadius": "1",
+   "edgeRadius": "√3/2",
+   "angles": [{"between": [3, 4], "count": 24, "cos": "−√3/3"}]
+  },
+  {
+   "id": "truncated-cube",
+   "name": "Truncated cube",
+   "config": "3.8.8",
+   "family": "cube",
+   "from": [["cube", "cut"]],
+   "corners": 24,
+   "edges": 36,
+   "faces": [{"n": 3, "count": 8, "distance": "(3 + 2√2)√3/6"}, {"n": 8, "count": 6, "distance": "(1 + √2)/2"}],
+   "coordinates": {"edge": "2√2 − 2", "rule": "all", "seeds": [["√2 − 1", "1", "1"]]},
+   "area": "12 + 12√2 + 2√3",
+   "volume": "(21 + 14√2)/3",
+   "cornerRadius": "√(7 + 4√2)/2",
+   "edgeRadius": "(2 + √2)/2",
+   "angles": [{"between": [3, 8], "count": 24, "cos": "−√3/3"}, {"between": [8, 8], "count": 12, "cos": "0"}]
+  },
+  {
+   "id": "truncated-octahedron",
+   "name": "Truncated octahedron",
+   "config": "4.6.6",
+   "family": "cube",
+   "from": [["octahedron", "cut"], ["tetrahedron", "cut both"]],
+   "corners": 24,
+   "edges": 36,
+   "faces": [{"n": 4, "count": 6, "distance": "√2"}, {"n": 6, "count": 8, "distance": "√6/2"}],
+   "coordinates": {"edge": "√2", "rule": "all", "seeds": [["0", "1", "2"]]},
+   "area": "6 + 12√3",
+   "volume": "8√2",
+   "cornerRadius": "√10/2",
+   "edgeRadius": "3/2",
+   "angles": [{"between": [4, 6], "count": 24, "cos": "−√3/3"}, {"between": [6, 6], "count": 12, "cos": "−1/3"}]
+  },
+  {
+   "id": "rhombicuboctahedron",
+   "name": "Rhombicuboctahedron",
+   "config": "3.4.4.4",
+   "family": "cube",
+   "from": [["cube", "expand"], ["octahedron", "expand"]],
+   "corners": 24,
+   "edges": 48,
+   "faces": [{"n": 3, "count": 8, "distance": "(3 + √2)√3/6"}, {"n": 4, "count": 18, "distance": "(1 + √2)/2"}],
+   "coordinates": {"edge": "2", "rule": "all", "seeds": [["1", "1", "1 + √2"]]},
+   "area": "18 + 2√3",
+   "volume": "(12 + 10√2)/3",
+   "cornerRadius": "√(5 + 2√2)/2",
+   "edgeRadius": "√(4 + 2√2)/2",
+   "angles": [{"between": [3, 4], "count": 24, "cos": "−√6/3"}, {"between": [4, 4], "count": 24, "cos": "−√2/2"}]
+  },
+  {
+   "id": "truncated-cuboctahedron",
+   "name": "Truncated cuboctahedron",
+   "config": "4.6.8",
+   "family": "cube",
+   "from": [["cube", "cut both"], ["octahedron", "cut both"]],
+   "corners": 48,
+   "edges": 72,
+   "faces": [
+    {"n": 4, "count": 12, "distance": "(3 + √2)/2"},
+    {"n": 6, "count": 8, "distance": "(1 + √2)√3/2"},
+    {"n": 8, "count": 6, "distance": "(1 + 2√2)/2"}
+   ],
+   "coordinates": {"edge": "2", "rule": "all", "seeds": [["1", "1 + √2", "1 + 2√2"]]},
+   "area": "24 + 12√2 + 12√3",
+   "volume": "22 + 14√2",
+   "cornerRadius": "√(13 + 6√2)/2",
+   "edgeRadius": "√(12 + 6√2)/2",
+   "angles": [
+    {"between": [4, 6], "count": 24, "cos": "−√6/3"},
+    {"between": [4, 8], "count": 24, "cos": "−√2/2"},
+    {"between": [6, 8], "count": 24, "cos": "−√3/3"}
+   ]
+  },
+  {
+   "id": "snub-cube",
+   "name": "Snub cube",
+   "config": "3.3.3.3.4",
+   "family": "cube",
+   "from": [["cube", "expand and twist"], ["octahedron", "expand and twist"]],
+   "corners": 24,
+   "edges": 60,
+   "faces": [{"n": 3, "count": 32, "distance": "√((1 + t)/(12(2 − t)))"}, {"n": 4, "count": 6, "distance": "√((t − 1)/(2 − t))/2"}],
+   "chiral": true,
+   "coordinates": {"edge": "√(2 + 4t − 2t²)", "rule": "rotation", "seeds": [["1", "1/t", "t"]]},
+   "area": "6 + 8√3",
+   "volume": "(4√(1 + t) + 3√(t − 1))/(3√(2 − t))",
+   "cornerRadius": "√((3 − t)/(2 − t))/2",
+   "edgeRadius": "1/(2√(2 − t))",
+   "angles": [{"between": [3, 3], "count": 36, "cos": "(1 − 2t)/3"}, {"between": [3, 4], "count": 24, "cos": "(2 − t)/√3 − √((t² − 1)/3)"}]
+  },
+  {
+   "id": "icosidodecahedron",
+   "name": "Icosidodecahedron",
+   "config": "3.5.3.5",
+   "family": "dodeca",
+   "from": [["dodecahedron", "cut"], ["icosahedron", "cut"]],
+   "corners": 30,
+   "edges": 60,
+   "faces": [{"n": 3, "count": 20, "distance": "Φ²√3/3"}, {"n": 5, "count": 12, "distance": "√((5 + 2√5)/5)"}],
+   "coordinates": {"edge": "2", "rule": "cyclic", "seeds": [["0", "0", "2Φ"], ["1", "Φ", "Φ²"]]},
+   "area": "5√3 + 3√(25 + 10√5)",
+   "volume": "(45 + 17√5)/6",
+   "cornerRadius": "Φ",
+   "edgeRadius": "√(5 + 2√5)/2",
+   "angles": [{"between": [3, 5], "count": 60, "cos": "−√((5 + 2√5)/15)"}]
+  },
+  {
+   "id": "truncated-dodecahedron",
+   "name": "Truncated dodecahedron",
+   "config": "3.10.10",
+   "family": "dodeca",
+   "from": [["dodecahedron", "cut"]],
+   "corners": 60,
+   "edges": 90,
+   "faces": [{"n": 3, "count": 20, "distance": "(9 + 5√5)√3/12"}, {"n": 10, "count": 12, "distance": "√((25 + 11√5)/8)"}],
+   "coordinates": {"edge": "2φ", "rule": "cyclic", "seeds": [["0", "φ", "2 + Φ"], ["φ", "Φ", "2Φ"], ["Φ", "2", "Φ²"]]},
+   "area": "5√3 + 30√(5 + 2√5)",
+   "volume": "5(99 + 47√5)/12",
+   "cornerRadius": "√((37 + 15√5)/8)",
+   "edgeRadius": "√5Φ²/2",
+   "angles": [{"between": [3, 10], "count": 60, "cos": "−√((5 + 2√5)/15)"}, {"between": [10, 10], "count": 30, "cos": "−√5/5"}]
+  },
+  {
+   "id": "truncated-icosahedron",
+   "name": "Truncated icosahedron",
+   "config": "5.6.6",
+   "family": "dodeca",
+   "from": [["icosahedron", "cut"]],
+   "corners": 60,
+   "edges": 90,
+   "faces": [{"n": 5, "count": 12, "distance": "√((125 + 41√5)/40)"}, {"n": 6, "count": 20, "distance": "Φ²√3/2"}],
+   "coordinates": {"edge": "2", "rule": "cyclic", "seeds": [["0", "3Φ", "1"], ["1", "2Φ", "2 + Φ"], ["Φ", "Φ³", "2"]]},
+   "area": "30√3 + 3√(25 + 10√5)",
+   "volume": "(125 + 43√5)/4",
+   "cornerRadius": "√((29 + 9√5)/8)",
+   "edgeRadius": "3Φ/2",
+   "angles": [{"between": [5, 6], "count": 60, "cos": "−√((5 + 2√5)/15)"}, {"between": [6, 6], "count": 30, "cos": "−√5/3"}]
+  },
+  {
+   "id": "rhombicosidodecahedron",
+   "name": "Rhombicosidodecahedron",
+   "config": "3.4.5.4",
+   "family": "dodeca",
+   "from": [["dodecahedron", "expand"], ["icosahedron", "expand"]],
+   "corners": 60,
+   "edges": 120,
+   "faces": [
+    {"n": 3, "count": 20, "distance": "(3 + 2√5)√3/6"},
+    {"n": 4, "count": 30, "distance": "Φ³/2"},
+    {"n": 5, "count": 12, "distance": "3√((5 + 2√5)/5)/2"}
+   ],
+   "coordinates": {"edge": "2", "rule": "cyclic", "seeds": [["1", "1", "Φ³"], ["Φ²", "Φ", "2Φ"], ["2 + Φ", "0", "Φ²"]]},
+   "area": "30 + 5√3 + 3√(25 + 10√5)",
+   "volume": "(60 + 29√5)/3",
+   "cornerRadius": "√(11 + 4√5)/2",
+   "edgeRadius": "√(10 + 4√5)/2",
+   "angles": [{"between": [3, 4], "count": 60, "cos": "−Φ√3/3"}, {"between": [4, 5], "count": 60, "cos": "−√((5 + √5)/10)"}]
+  },
+  {
+   "id": "truncated-icosidodecahedron",
+   "name": "Truncated icosidodecahedron",
+   "config": "4.6.10",
+   "family": "dodeca",
+   "from": [["dodecahedron", "cut both"], ["icosahedron", "cut both"]],
+   "corners": 120,
+   "edges": 180,
+   "faces": [
+    {"n": 4, "count": 30, "distance": "(3 + 2√5)/2"},
+    {"n": 6, "count": 20, "distance": "Φ³√3/2"},
+    {"n": 10, "count": 12, "distance": "√(25 + 10√5)/2"}
+   ],
+   "coordinates": {
+    "edge": "2φ",
+    "rule": "cyclic",
+    "seeds": [["φ", "φ", "3 + Φ"], ["2φ", "Φ", "1 + 2Φ"], ["φ", "Φ²", "3Φ − 1"], ["2Φ − 1", "2", "2 + Φ"], ["Φ", "3", "2Φ"]]
+   },
+   "area": "30 + 30√3 + 30√(5 + 2√5)",
+   "volume": "95 + 50√5",
+   "cornerRadius": "√(31 + 12√5)/2",
+   "edgeRadius": "√(30 + 12√5)/2",
+   "angles": [
+    {"between": [4, 6], "count": 60, "cos": "−Φ√3/3"},
+    {"between": [4, 10], "count": 60, "cos": "−√((5 + √5)/10)"},
+    {"between": [6, 10], "count": 60, "cos": "−√((5 + 2√5)/15)"}
+   ]
+  },
+  {
+   "id": "snub-dodecahedron",
+   "name": "Snub dodecahedron",
+   "config": "3.3.3.3.5",
+   "family": "dodeca",
+   "from": [["dodecahedron", "expand and twist"], ["icosahedron", "expand and twist"]],
+   "corners": 60,
+   "edges": 150,
+   "faces": [{"n": 3, "count": 80, "distance": "ξ/(2√3√(3 − ξ²))"}, {"n": 5, "count": 12, "distance": "√(1/(4(3 − ξ²)) − (5 + 2√5)/20)"}],
+   "chiral": true,
+   "coordinates": {
+    "edge": "4√(7 − ξ − 3ξ² + Φ(2ξ² + ξ − 4))",
+    "rule": "cyclic-even",
+    "seeds": [
+     ["2α", "2", "2β"],
+     ["α + βφ + Φ", "β − αΦ + φ", "αφ + βΦ − 1"],
+     ["α + βφ − Φ", "αΦ − β + φ", "αφ + βΦ + 1"],
+     ["βΦ − αφ + 1", "βφ − α − Φ", "αΦ + β − φ"],
+     ["βΦ − αφ − 1", "α − βφ − Φ", "αΦ + β + φ"]
+    ]
+   },
+   "area": "20√3 + 3√(25 + 10√5)",
+   "volume": "10ξ/(3√(3 − ξ²)) + √(25 + 10√5)√(1/(4(3 − ξ²)) − (5 + 2√5)/20)",
+   "cornerRadius": "√((4 − ξ²)/(3 − ξ²))/2",
+   "edgeRadius": "1/(2√(3 − ξ²))",
+   "angles": [
+    {"between": [3, 3], "count": 90, "cos": "1 − 2ξ²/3"},
+    {"between": [3, 5], "count": 60, "cos": "2(3 − ξ²)√((5 + 2√5)/20)/√3 − 2ξ√(1/4 − (3 − ξ²)(5 + 2√5)/20)/√3"}
+   ]
+  }
+ ],
+ "platonic": [
+  {
+   "id": "tetrahedron",
+   "name": "Tetrahedron",
+   "faces": [{"n": 3, "count": 4}],
+   "coordinates": {"edge": "2√2", "rule": "all-even", "seeds": [["1", "1", "1"]]},
+   "area": "√3",
+   "volume": "√2/12"
+  },
+  {
+   "id": "cube",
+   "name": "Cube",
+   "faces": [{"n": 4, "count": 6}],
+   "coordinates": {"edge": "2", "rule": "all", "seeds": [["1", "1", "1"]]},
+   "area": "6",
+   "volume": "1"
+  },
+  {
+   "id": "octahedron",
+   "name": "Octahedron",
+   "faces": [{"n": 3, "count": 8}],
+   "coordinates": {"edge": "√2", "rule": "all", "seeds": [["1", "0", "0"]]},
+   "area": "2√3",
+   "volume": "√2/3"
+  },
+  {
+   "id": "dodecahedron",
+   "name": "Dodecahedron",
+   "faces": [{"n": 5, "count": 12}],
+   "coordinates": {"edge": "2φ", "rule": "cyclic", "seeds": [["1", "1", "1"], ["0", "φ", "Φ"]]},
+   "area": "3√(25 + 10√5)",
+   "volume": "(15 + 7√5)/4"
+  },
+  {
+   "id": "icosahedron",
+   "name": "Icosahedron",
+   "faces": [{"n": 3, "count": 20}],
+   "coordinates": {"edge": "2", "rule": "cyclic", "seeds": [["0", "Φ", "1"]]},
+   "area": "5√3",
+   "volume": "5Φ²/6"
+  }
+ ],
+ "cuts": [
+  {"from": "tetrahedron", "to": "truncated-tetrahedron", "t": "1/3", "volumeLeft": "23/27", "areaLeft": "7/9"},
+  {"from": "tetrahedron", "to": "octahedron", "t": "1/2", "volumeLeft": "1/2", "areaLeft": "1/2"},
+  {"from": "cube", "to": "truncated-cube", "t": "1 − √2/2", "volumeLeft": "7(√2 − 1)/3", "areaLeft": "2(√2 − 1) + (3 − 2√2)√3/3"},
+  {"from": "cube", "to": "cuboctahedron", "t": "1/2", "volumeLeft": "5/6", "areaLeft": "(3 + √3)/6"},
+  {"from": "octahedron", "to": "truncated-octahedron", "t": "1/3", "volumeLeft": "8/9", "areaLeft": "(6 + √3)/9"},
+  {"from": "octahedron", "to": "cuboctahedron", "t": "1/2", "volumeLeft": "5/8", "areaLeft": "(1 + √3)/4"},
+  {"from": "dodecahedron", "to": "truncated-dodecahedron", "t": "1/(Φ√5)", "volumeLeft": "8√5/15 − 1/5", "areaLeft": "2√5/5 + 1/√(75 + 30√5)"},
+  {"from": "dodecahedron", "to": "icosidodecahedron", "t": "1/2", "volumeLeft": "(7 + 2√5)/12", "areaLeft": "Φ²/4 + 5Φ²/(4√(75 + 30√5))"},
+  {"from": "icosahedron", "to": "truncated-icosahedron", "t": "1/3", "volumeLeft": "(40 + √5)/45", "areaLeft": "2/3 + √(75 + 30√5)/45"},
+  {"from": "icosahedron", "to": "icosidodecahedron", "t": "1/2", "volumeLeft": "(25 + 3√5)/40", "areaLeft": "1/4 + √(75 + 30√5)/20"}
+ ],
+ "sources": [
+  {
+   "title": "Archimedean solid (Wikipedia)",
+   "url": "https://en.wikipedia.org/wiki/Archimedean_solid",
+   "for": "the list of 13, their names, corner patterns and counts"
+  }
+ ]
+}

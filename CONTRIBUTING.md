@@ -6,6 +6,8 @@ Static pages, no build step. Preview with `python3 -m http.server` in the repo r
 node tools/validate.mjs        # files, links, canonical URLs, three.js pin
 node tools/check-nets.mjs      # the Platonic Solids nets fold and their tabs are clear
 python3 tools/check-solids.py  # every claim in data/platonic-solids.json, in SymPy (pip install sympy==1.14.0)
+node tools/check-archimedean.mjs       # the 13 Archimedean solids as the page builds them, against the data
+python3 tools/check-archimedean.py     # every value in data/archimedean-solids.json, exactly (SymPy, about 10 s)
 ```
 
 After a deploy, `node tools/check-live.mjs` compares the published files with the checkout (it fails until the change is live; CI runs it after "pages build and deployment").
@@ -88,3 +90,19 @@ Everything the Torus page says or computes from lives here; the page reads exact
 | `sources[]`, `sourceNote`, `pictures[]` | Outside sources (`title`, `by`, `url`), what the page says of them, and the views that follow a source's picture (`id`, `name`, `text`, `dual`). Reported as the source's claim. |
 
 `python3 tools/check-torus.py` (SymPy, about 3 s) checks the claims in exact arithmetic: each golden torus's widths and ratios (outer : tube : hole = Φ³ : Φ : 1 at R : r = Φ), area 4π²Rr and volume 2π²Rr² by integration, the Villarceau circles (radius R, centers r from the torus's center, tilt asin(r/R), every point on the torus), the tilt and family texts, each Fibonacci knot's turn ratio against Φ (q/p − Φ = ψⁿ/Fₙ), the Lucas neighbors, the crossing number and genus of every torus knot against the braid and Alexander-polynomial formulas, the Rolfsen names, link counts, the group lists, the Winter note (7π/(5e) differs from Φ by about 1.6 × 10⁻⁵) and the flow ratios. `node tools/check-torus-draw.mjs` imports `js/torus-math.js` and measures what the page draws: the Villarceau circles, and every listed knot and link (plain and mirrored: points on the torus, q crossings of the outer rim, p of a cross-section, distinct rings, q(p − 1) crossings in the top view). Both run in `.github/workflows/validate.yml`. `node tools/smoke.mjs torus` loads the page at 1280 and 375 px, steps the tour, sets golden tori, cuts, styles, views and opens the tabs.
+
+## `data/archimedean-solids.json` (the Archimedean Solids page's exact values)
+
+The page is in progress and not on the hub. Every length, area and volume is for edge 1. The text uses Φ, φ, √n, √(…), ², ³, fractions and the names in `constants`, with products written side by side (`(3 + 2√5)√3/6`); `exact` in `js/archimedean-math.js` reads it. Decimals are computed, not stored, apart from the two cubic roots.
+
+| block | meaning |
+| --- | --- |
+| `constants` | `t` (the tribonacci number, t³ = t² + t + 1, for the snub cube) and `ξ` (ξ³ = 2ξ + Φ, for the snub dodecahedron): `value` in decimals and the `cubic` it solves. `α` and `β` are formulas (`is`) used in the snub dodecahedron's corners. |
+| `families[]` | `id` (`tetra`, `cube`, `dodeca`), `name`, `solids` in the picker's order. `start` is the solid the page opens on and resets to. |
+| `solids[]` | `id`, `name`, `config` (the faces round a corner, `3.6.6`), `family`, `from` (Platonic solid and move: `cut`, `expand`, `cut both`, `expand and twist`), `corners`, `edges`, `faces[]` (`n` sides, `count`, `distance` from the center), `area`, `volume`, `cornerRadius`, `edgeRadius`, `angles[]` (`between` the numbers of sides of two faces that share an edge, `count` of such edges, `cos` of the angle inside the solid) and `chiral` for the two snubs. |
+| `coordinates` | `seeds` (corners as exact text), the `rule` that repeats them, and the `edge` at that scale. Rules: `all` (every order and sign), `all-even` (every order, an even number of minus signs), `cyclic` (the three cyclic orders, every sign), `cyclic-even` (cyclic orders, an even number of plus signs), `rotation` (the cube's 24 turns). The axes are those of `js/polyhedra.js`, so a solid lines up with the one it is cut from. |
+| `platonic[]` | The five starting solids in the same form, shorter. |
+| `cuts[]` | Cutting `from` at depth `t` (the share of each edge cut from each end) leaves `to`; `volumeLeft` and `areaLeft` as shares of the start. |
+| `sources[]` | `title`, `url`, `for` (what was taken from it). |
+
+`tools/check-archimedean.py` builds each solid in its number field and compares without rounding; `tools/check-archimedean.mjs` measures the solids the page draws, both hands of the snubs included, to 1e-12.
