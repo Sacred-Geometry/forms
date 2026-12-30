@@ -20,5 +20,8 @@ Public steps from the owner's Stage 2 ledger. One step is one session and one PR
 ## Torus (`to`)
 - [x] Built, audited and live on the hub (19 Dec 2026); details in `docs/stage2/to-HANDOFF.md`.
 
+## Archimedean Solids (`as`)
+- [x] Built, audited and live on the hub (30 Dec 2026); steps in `docs/stage2/as-PLAN.md`.
+
 ## Human Body (`hb`), Cosmic Planes (`cp`)
 - [ ] Each: settle the artifact in chat, then port it onto the shared viewer here.

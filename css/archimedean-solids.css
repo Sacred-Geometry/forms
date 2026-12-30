@@ -1,0 +1,90 @@
+/* archimedean-solids.css · rules only the Archimedean Solids page uses: the picker, the face glyphs, the numbers */
+#title .hrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 -6px 6px 0}#title .hrow h1{margin:0;flex:none;font-size:22px;white-space:nowrap}   /* Reset goes to the next line where a wide serif leaves it no room */
+#title .hrow .resetTo{min-height:34px;padding:0 10px;font-size:14px;flex:none}
+#titleBar{flex-direction:column;align-items:stretch}
+#dataNote{color:light-dark(#b3341f,#ff8a70)}
+/* a regular polygon in its face color; the colors live in --f3 … --f10 on :root and follow every pick */
+.poly{width:18px;height:18px;flex:none;vertical-align:-4px;stroke:var(--ink);stroke-width:1;stroke-linejoin:round}
+.cfg{display:inline-flex;align-items:center;gap:3px}
+.solids h3{font-size:14px!important;color:var(--muted);margin:12px 0 6px!important}
+.solids h3:first-child{margin-top:0!important}
+.solids button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;padding:6px 12px;margin:0 0 6px;text-align:left;line-height:1.25}
+.solids button[aria-pressed=true] .poly{stroke:var(--onInk)}
+.solids .cfg{flex:none}.solids .cfg .poly{width:15px;height:15px}
+#tour .faces{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:15px}
+#tour .faces li{display:flex;align-items:center;gap:6px}
+#tour .made{margin:0 0 10px;padding:0 0 0 18px;font-size:14px;line-height:1.45}#tour .made li{margin:0 0 3px}
+#colors .crow .poly{order:0}
+#colors .crow small{color:var(--muted);font-size:13px}
+#colorsReset{min-height:38px;font-size:13px;margin-top:6px}
+#pane-numbers td.ex{overflow-wrap:anywhere}
+#pane-numbers table button{min-height:32px;padding:4px 8px;text-align:left;line-height:1.25;background:none;border-color:transparent;color:var(--bronze);text-decoration:underline;text-underline-offset:3px}
+#pane-numbers tr[aria-current] td{background:var(--chip)}
+@media(pointer:coarse){#title .hrow .resetTo{min-height:40px}#colorsReset,#pane-numbers table button{min-height:44px}}
+#tour .cnt{white-space:nowrap}#tour .cnt::before{content:'· '}
+@media(max-width:820px){#solidSel{max-width:210px}#tour .made{font-size:13px}#title .hrow h1{font-size:20px}}
+/* the cut slider: its stops are marked with the faces of the solid there */
+.kslide{margin:2px 0 6px}
+.kslide label{display:block;font-size:14px;line-height:1.35;margin:0 0 2px;min-height:38px}.kslide label b{font-family:var(--serif);font-size:17px;color:var(--bronze)}
+.kslide .kkind{color:var(--muted)}
+.kin{display:block;width:100%;min-height:36px;accent-color:#8a5a2b;margin:0}
+.ticks{position:relative;height:34px;margin:0 12px 4px}
+.ticks button{position:absolute;top:0;transform:translateX(-50%);display:flex;align-items:center;gap:1px;min-height:30px;padding:0 4px;border-radius:7px;background:none;border-color:transparent}
+.ticks button::before{content:'';position:absolute;left:50%;top:-5px;width:1px;height:6px;background:var(--muted)}
+.ticks button:hover{border-color:var(--line)}.ticks button[aria-current=true]{border-color:var(--bronze);background:var(--chip)}
+.ticks .poly{width:14px;height:14px}
+#slRead{min-height:3em;margin:0 0 8px!important}
+#slHold .field,#sec-cut .field{margin:8px 0}
+#slideEnd{width:100%;min-height:40px;font-size:13px;margin-top:2px}
+.tog.off{opacity:.5}
+@media(pointer:coarse){.ticks{height:46px}.ticks button{min-height:44px}#slideEnd{min-height:44px}}
+@media(max-width:820px){.kslide label{min-height:0}#slRead{min-height:0}}
+#title .now{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:820px){.sliding #title .start{display:none}}
+/* the triangle map */
+#mapBox{margin:0 0 8px}#mapBox summary{cursor:pointer;font-size:14px;color:var(--muted);min-height:26px}
+#map{display:block;scroll-margin-bottom:70px;width:100%;max-width:270px;margin:0 auto;touch-action:none;cursor:pointer;border-radius:9px}
+#map polygon,#map svg{stroke:var(--ink);stroke-width:1;stroke-linejoin:round}
+#map .mTri{fill:var(--chip);stroke:var(--muted)}
+#map .mRoute{fill:none;stroke:var(--bronze);stroke-width:2.5;stroke-linejoin:round}#map.turned .mRoute{stroke-dasharray:5 4}#map.turned #mRoute2{opacity:.5}
+#map .mDot{fill:var(--ink)}#map .mSnub{fill:none;stroke:var(--ink);stroke-width:1.5}#map .mLead{stroke:var(--muted);stroke-dasharray:2 3}
+#map text{font:11px var(--sans,sans-serif);fill:var(--muted);text-anchor:middle}
+#map.turned [data-key=cutP],#map.turned [data-key=cutQ],#map.turned [data-key=both]{opacity:.4}#map.turned .mSnub{fill:var(--bronze)}
+#map .mAt{fill:var(--bronze);fill-opacity:.55;stroke:var(--ink);stroke-width:1.5;pointer-events:none}
+#cHand .field{margin:8px 0}#sec-cut .chips+.chips{margin-top:10px}
+#cName{overflow-wrap:anywhere}
+.moveRow{display:flex;align-items:center;gap:10px;margin:2px 0 8px;font-size:14px}.moveRow span{color:var(--muted)}.moveRow select{flex:1;min-width:0;min-height:38px;padding:4px 10px}
+@media(pointer:coarse){.moveRow select{min-height:44px}#mapBox summary{min-height:44px;line-height:44px}}
+@media(max-width:820px){#tour .tk{display:none}.moveRow{margin:0 0 4px}.kslide{margin:0 0 4px}.kslide label{margin:0}.ticks{margin-bottom:0}}
+.sw{display:inline-block;width:12px;height:12px;border-radius:50%;margin:0 2px;vertical-align:-1px;border:1px solid var(--ink)}#sphRows small{color:var(--muted)}.none{display:none}
+.flat{display:block;margin:6px 0;max-width:100%}.flat polygon{fill:#d9a8bd;stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round}
+
+/* golden rows, space and make (the same rules as Platonic Solids) */
+.print-sheet{display:none}
+@media print{@page{margin:10mm}html,body{height:auto;overflow:visible;background:#fff!important;color:#000}body>*:not(#print-sheet){display:none!important}.print-sheet{display:block;font:11pt/1.4 var(--sans);color:#000}.print-sheet h1{font-size:20pt;margin:0 0 2mm}.print-sheet h2{font-size:13pt;margin:0 0 1mm}.print-sheet .ps-sub,.print-sheet .ps-meta{margin:0 0 3mm;color:#444;font-size:10pt}.print-sheet .ps-net{break-inside:avoid;margin:0 0 6mm}.print-sheet svg{display:block;max-width:none}.print-sheet .ps-scale{margin:2mm 0}.print-sheet .ps-foot{margin-top:5mm;font-size:9pt;color:#444;border-top:.3mm solid #bbb;padding-top:2mm}}
+@media print{.print-sheet .ps-nets{display:flex;flex-wrap:wrap;gap:4mm 6mm;align-items:flex-start}.print-sheet .ps-net{margin:0}.print-sheet .ps-wide{page:wide;display:block}.print-sheet .ps-wide .ps-net{margin:0 0 4mm}}
+.gold-detail{min-height:6rem;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin:0 0 6px;background:var(--chip)}
+#sheet .gold-detail h3{margin:0 0 6px;font-size:17px}
+.gstate{margin:0 0 8px;font:700 15px var(--sans);color:var(--bronze)}
+.gsw,.gk{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.gk{width:18px;height:5px;border-radius:3px;vertical-align:2px}
+.gold-detail table{margin:0 0 8px;font-size:13px}
+.gold-row{width:100%;min-height:46px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 10px;padding:7px 12px;text-align:left;line-height:1.3}
+.gold-row .gname{font:600 14px/1.3 var(--serif)}
+.gold-row .geq{font-size:13px;color:var(--muted);margin-left:auto}
+.gold-row[aria-pressed=true] .geq{color:inherit;opacity:.8}
+.gold-row{margin:0 0 6px}.gold-row .gname{font-size:15px}
+.print-sheet .ps-new{break-before:page}
+.net{border:1px solid var(--line);border-radius:12px;padding:10px;margin:0 0 12px;background:#fff}.net svg,.net img{display:block;width:100%;height:auto;max-height:420px}.net figcaption{color:#4a4438;margin:0 0 6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#tourGo,#tEnd,.clearGold,#fillEnd{min-height:36px;font-size:13px;padding:0 12px}#tourGo{margin-left:4px}
+#cTour{padding:0 0 10px;margin:0 0 10px;border-bottom:1px solid var(--line)}#cTour h2{margin:2px 0 6px}#cTour h2:focus{outline:none}#cTour p{margin:0 0 8px}
+.touring #cKind,.touring #cName,.touring #cMade,.touring #slideEnd,.touring #cHand,.touring #slHold,.touring #title .start{display:none}
+#cGold{padding:8px 10px;margin:0 0 10px;border-radius:9px;background:var(--chip)}#cGold p{margin:0 0 6px;font-size:14px;line-height:1.4}
+@media(pointer:coarse){#tourGo,#tEnd,.clearGold,#fillEnd{min-height:44px}}
+@media(max-width:820px){.touring #mapBox,.touring #cFaces,.touring #cCounts,.touring #cCfg{display:none}}
+@media(max-width:820px){#title .start .wide,.lit #title .start{display:none}}
+
+/* phones: the first line of the info card keeps clear of its close button; on the narrowest, the title card gives the model its room back */
+@media(max-width:820px){#cName,#tTitle{min-height:36px;padding-right:44px;margin-bottom:2px}}
+@media(max-width:360px){#title .ser,#title .start b{display:none}#title .start::first-letter{text-transform:uppercase}#title .hrow{margin-right:-36px;gap:4px 8px}#title .hrow h1{font-size:17px}#title .hrow .resetTo{padding:0 8px;font-size:13px}}

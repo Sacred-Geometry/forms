@@ -6,6 +6,8 @@ Static pages, no build step. Preview with `python3 -m http.server` in the repo r
 node tools/validate.mjs        # files, links, canonical URLs, three.js pin
 node tools/check-nets.mjs      # the Platonic Solids nets fold and their tabs are clear
 python3 tools/check-solids.py  # every claim in data/platonic-solids.json, in SymPy (pip install sympy==1.14.0)
+node tools/check-archimedean.mjs       # the 13 Archimedean solids as the page builds them, against the data
+python3 tools/check-archimedean.py     # every value in data/archimedean-solids.json, exactly (SymPy, about 10 s)
 ```
 
 After a deploy, `node tools/check-live.mjs` compares the published files with the checkout (it fails until the change is live; CI runs it after "pages build and deployment").
@@ -88,3 +90,34 @@ Everything the Torus page says or computes from lives here; the page reads exact
 | `sources[]`, `sourceNote`, `pictures[]` | Outside sources (`title`, `by`, `url`), what the page says of them, and the views that follow a source's picture (`id`, `name`, `text`, `dual`). Reported as the source's claim. |
 
 `python3 tools/check-torus.py` (SymPy, about 3 s) checks the claims in exact arithmetic: each golden torus's widths and ratios (outer : tube : hole = Φ³ : Φ : 1 at R : r = Φ), area 4π²Rr and volume 2π²Rr² by integration, the Villarceau circles (radius R, centers r from the torus's center, tilt asin(r/R), every point on the torus), the tilt and family texts, each Fibonacci knot's turn ratio against Φ (q/p − Φ = ψⁿ/Fₙ), the Lucas neighbors, the crossing number and genus of every torus knot against the braid and Alexander-polynomial formulas, the Rolfsen names, link counts, the group lists, the Winter note (7π/(5e) differs from Φ by about 1.6 × 10⁻⁵) and the flow ratios. `node tools/check-torus-draw.mjs` imports `js/torus-math.js` and measures what the page draws: the Villarceau circles, and every listed knot and link (plain and mirrored: points on the torus, q crossings of the outer rim, p of a cross-section, distinct rings, q(p − 1) crossings in the top view). Both run in `.github/workflows/validate.yml`. `node tools/smoke.mjs torus` loads the page at 1280 and 375 px, steps the tour, sets golden tori, cuts, styles, views and opens the tabs.
+
+## `data/archimedean-solids.json` (the Archimedean Solids page's exact values)
+
+Every length, area and volume is for edge 1. The text uses Φ, φ, √n, √(…), ², ³, fractions and the names in `constants`, with products written side by side (`(3 + 2√5)√3/6`); `exact` in `js/archimedean-math.js` reads it. Decimals are computed, not stored, apart from the two cubic roots.
+
+| block | meaning |
+| --- | --- |
+| `constants` | `t` (the tribonacci number, t³ = t² + t + 1, for the snub cube) and `ξ` (ξ³ = 2ξ + Φ, for the snub dodecahedron): `value` in decimals and the `cubic` it solves. `α` and `β` are formulas (`is`) used in the snub dodecahedron's corners. |
+| `families[]` | `id` (`tetra`, `cube`, `dodeca`), `name`, `solids` in the picker's order. `start` is the solid the page opens on and resets to. |
+| `solids[]` | `id`, `name`, `config` (the faces round a corner, `3.6.6`), `family`, `from` (Platonic solid and move: `cut`, `expand`, `cut both`, `expand and twist`), `corners`, `edges`, `faces[]` (`n` sides, `count`, `distance` from the center), `area`, `volume`, `cornerRadius`, `edgeRadius`, `angles[]` (`between` the numbers of sides of two faces that share an edge, `count` of such edges, `cos` of the angle inside the solid) and `chiral` for the two snubs. |
+| `coordinates` | `seeds` (corners as exact text), the `rule` that repeats them, and the `edge` at that scale. Rules: `all` (every order and sign), `all-even` (every order, an even number of minus signs), `cyclic` (the three cyclic orders, every sign), `cyclic-even` (cyclic orders, an even number of plus signs), `rotation` (the cube's 24 turns). The axes are those of `js/polyhedra.js`, so a solid lines up with the one it is cut from. |
+| `platonic[]` | The five starting solids in the same form, shorter, each with its `dual`, where its sliders end. The icosahedron also has `from`: it is what the tetrahedron's twist reaches. |
+| `routes[]` | The sliders' moves: `id` (`cut`, `expand`, `both`, `turn`, `trim`, `twist`; their lines through the triangle are `ROUTES` in `js/archimedean-math.js`), `name`, `going` (over the card's title) and `between` (the title between stops), where `{from}`, `{mid}` and `{expand}` stand for the solid at that point, and `text`. |
+| `trims[]` | Cutting the corners off the midpoint solid `of` plainly leaves rectangles with sides 1 : `sides`; made square, it is `to`. |
+| `twistCut` | Twisting the tetrahedron's cuboctahedron shut: each corner runs along an edge of the octahedron and is at the share `at` of it for the icosahedron. `text` is shown on the page. |
+| `holds[]` | What can hold still while a slider moves: `id` (`start`, `edge`, `mid`, `corner`), `name`, `text`. |
+| `cuts[]` | Cutting `from` at depth `t` (the share of each edge cut from each end) leaves `to`; `volumeLeft` and `areaLeft` as shares of the start. |
+| `moves` | The card's sentence for each move in `from`: `{a}` is the Platonic solid with its article, `{t}` the depth from `cuts`. |
+| `about[]`, `everyday[]`, `history[]` | The paragraphs under What makes a solid Archimedean, Where they turn up (the part before the colon is bold) and History, which reports what the sources say. |
+| `polygons` | The diagonals of a regular polygon with side 1, by number of sides, shortest first. |
+| `duals` | For each solid the `name` of its dual and what its `faces` are. The page builds the dual itself, on the sphere that touches the edges. |
+| `nearMiss` | The elongated square gyrobicupola: the solid it is made `of`, its `name` and `text`. |
+| `golden` | `intro`, `groups[]` (`id`, `name`) and `aspects[]`, the rows of the Golden tab: `id`, `group`, `title`, `ratio` (`Φ`, or lengths with ` : ` between them, shortest first), `text`, `work`, and where it shows: `solid`, or `slide` (`from`, `move`, `stop`, a key of the route). What is drawn: `box` (half its sides, `half` if only every other corner is the solid's), `rect` (four points), `lines` (`[from, to, "long" or "short"]`), `face` (the diagonals of a face with that many sides), or `compare` with `sph` (the same sphere of another solid). Settings it switches on: `hand`, `dual`, `sph`. Points are in the scale of the solid's `coordinates` (for a slide, the Platonic solid's). |
+| `space` | `intro` and `fills[]`: `id`, `name`, `text`, `period` (exact, in edges, along three square directions), `start` (periods shown first) and `cells[]`: `solid` (a solid's id, `octagonal-prism`, or `cube-diagonal` for a cube turned 45° about its `axis`), `axis` (0, 1, 2), `turned` (seen through its center) and `at[]`, the centers in one period as parts of it. |
+| `tour[]` | `title`, `text` and `go`: the link after `#` that the step opens. |
+| `netEdge` | Each solid's default edge in centimeters for its paper net. |
+| `sources[]` | `title`, `url`, `for` (what was taken from it). |
+
+`tools/check-archimedean.py` builds each solid in its number field and compares without rounding; `tools/check-archimedean.mjs` measures the solids the page draws, both hands of the snubs included, to 1e-12. It also checks the duals, the near miss, every filling (inner faces shared by two cells, volumes of one period), every paper net at its default size (each face once, nothing overlapping, a tab and a mark on every cut edge, each piece within a page, and folding it lands on the solid), the cut-off corners and the STL solids. `node tools/find-golden-archimedean.mjs` searches the 13 for golden ratios; a new row goes into `golden` and is then checked in SymPy.
+
+Links to the page: `#<solid id>&unit=edge|corner|mid&look=glass|solid|struts&center=0`. A setting at its default is left out, and picked colors are not in the link. `#explore` and `#numbers` open a tab. A slide is `#<move>-<platonic id>&at=0.35&hold=edge|mid|corner&ghost=0&corners=1`, with a move from `routes`; `hand=right` shows the right-handed snub, and `map=0.2,0.3` in place of `at` is a place on the map off the sliders (its first two shares), and `stop=<key>` a named stop of its route. A solid also takes `sph=corner.mid.in3`, `labels=1`, `dual=with|alone`, `pair=side|over`, `cap=20` (the near miss, on the rhombicuboctahedron) and `cmp=<id>&by=corner|volume`. `#golden-<row>`, `#fill-<filling>&size=2&gap=0.3` and `#tour-<n>` open those; `#golden`, `#space` and `#make` open the tabs. On `cut`, `at` runs from 0 (the Platonic solid) through 0.5 (the midpoint solid) to 1 (the dual).

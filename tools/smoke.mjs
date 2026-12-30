@@ -4,8 +4,9 @@
 // one other nest is picked, every Golden row is lit, a color is picked and kept, the cards are closed and opened, the unit is switched, and the Numbers and Make it tabs are opened.
 // Any console error, page error or failed request (other than the CDN checks below) fails the run.
 //
-//   node tools/smoke.mjs [platonic-solids torus ...]    needs Playwright and Chromium (not run in CI)
+//   node tools/smoke.mjs [platonic-solids torus archimedean-solids ...]    needs Playwright and Chromium (not run in CI)
 //   CHROME=/usr/bin/google-chrome node tools/smoke.mjs     to use another browser binary
+//   WIDTH=375 node tools/smoke.mjs     one width only, so the two can run side by side (1280 or 375)
 //
 // The repo is served from disk with page.route (https://site.test/), so no local server is needed. three.js is
 // fetched from jsDelivr, as on the live page.
@@ -24,10 +25,138 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/ja
 const hub = JSON.parse(await readFile(join(root, 'data/pages.json'), 'utf8'));
 const paths = process.argv.slice(2).length ? process.argv.slice(2) : hub.pages.filter((p) => p.status === 'live').map((p) => p.path.replace(/\/$/, ''));
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const problems = [];
+const problems = [], SIZES = [[1280, 800], [375, 740]].filter(([w]) => !process.env.WIDTH || +process.env.WIDTH === w);
+
+// The Archimedean Solids page's card steps through the 13 solids until its tour is started from the title card.
+async function archimedean(p, step, must) {
+  const id = () => p.evaluate(() => window.__as.S.id), openTab = async (t) => { if (await p.evaluate(() => document.querySelector('#sheet').classList.contains('off'))) await p.click('#sheetBtn'); await p.click('#tab-' + t); await p.waitForSelector('#pane-' + t + ':not([hidden])'); };
+  await step('solids', async () => {
+    must((await id()) === 'truncated-tetrahedron', 'the page should open on the truncated tetrahedron');
+    const seen = new Set();
+    for (let i = 0; i < 13; i++) {
+      seen.add(await id());
+      must(await p.evaluate(() => { const e = window.__as.D.solids.find((x) => x.id === window.__as.S.id), m = window.__as.model; return m.V.length === e.corners && m.E.length === e.edges && window.__as.faceMeshes.length === e.faces.length && document.querySelector('#cName').textContent === e.name; }), 'the model or the card does not match ' + (await id()));
+      await p.click('#tour #next');
+    }
+    must(seen.size === 13 && (await id()) === 'truncated-tetrahedron', 'Next should pass all 13 and come round');
+    await p.click('#tour #back'); must((await id()) === 'snub-dodecahedron', 'Back from the first should reach the last');
+  });
+  await step('cut slider', async () => {
+    const st = () => p.evaluate(() => { const a = window.__as, S = a.S; return { u: S.u, id: S.id, sliding: S.sliding, r: a.shown(), name: document.querySelector('#cName').textContent, read: document.querySelector('#slRead').textContent }; });
+    const near = (a, b) => Math.abs(a - b) < 1e-3, drag = (v) => p.$eval('#cutU', (e, x) => { e.value = x; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, v);
+    await p.click('#title .resetTo'); must(near((await st()).u, 1 / 3) && !(await st()).sliding, 'the opening solid should sit at its stop, not sliding');
+    await drag(0.2); let s = await st(); must(s.sliding && s.id === null && /Partly cut tetrahedron/.test(s.name), 'a drag should start the slide: ' + s.name);
+    await drag(0.34); s = await st(); must(s.id === 'truncated-tetrahedron' && /23\/27/.test(s.read), 'a drag near a stop should land on it: ' + s.read);
+    for (const f of ['tetrahedron', 'cube', 'octahedron', 'dodecahedron', 'icosahedron']) {
+      await p.evaluate((x) => window.__as.startCut(x), f); await p.focus('#cutU'); const names = [(await st()).name];
+      for (let i = 0; i < 4; i++) { await p.keyboard.press('PageUp'); names.push((await st()).name); }
+      must(near((await st()).u, 1) && new Set(names).size === (f === 'tetrahedron' ? 3 : 5), f + ' stops: ' + names.join(', '));
+      must(!/NaN|undefined/.test(await p.textContent('#tour')), f + ': NaN or undefined on the card');
+    }
+    await p.keyboard.press('Home'); for (let i = 0; i < 40; i++) await p.keyboard.press('ArrowRight'); must((await st()).u > 0.38, 'the arrow keys stick at a stop: ' + (await st()).u);
+    await openTab('explore'); await p.click('[data-cut=cube]'); await drag(0.4);
+    const held = {}; for (const h of ['edge', 'mid', 'corner', 'start']) { await p.selectOption('#hold2', h); await p.waitForTimeout(900); held[h] = (await st()).r; must((await p.$eval('#hold', (e) => e.value)) === h, 'the two Hold still lists differ'); }
+    must(near(held.corner, 2.2) && held.start < 2.2, 'held sizes: ' + JSON.stringify(held));
+    await p.check('#corners'); must(await p.evaluate(() => window.__as.cut.pieces.visible), 'the cut corners do not show');
+    must((await p.evaluate(() => location.hash)) === '#cut-cube&at=0.4&corners=1', 'slide link: ' + (await p.evaluate(() => location.hash)));
+    await openTab('numbers'); must(/Edge left of the cube/.test(await p.textContent('#pane-numbers')) && !/NaN|undefined/.test(await p.textContent('#pane-numbers')), 'the numbers of a slide'); await p.click('#sheetClose');
+    await p.evaluate(() => window.__as.slideTo(0.9)); await p.click('#play'); await p.waitForFunction(() => window.__as.S.u === 1 && !window.__as.S.playing, null, { timeout: 15000 });
+    await p.evaluate(() => { location.hash = '#cut-dodecahedron&at=0.6&hold=mid'; }); await p.waitForTimeout(100); s = await st(); must(near(s.u, 0.6) && s.sliding && (await p.evaluate(() => window.__as.S.hold)) === 'mid', 'a slide link does not set the page');
+    await p.click('#title .resetTo'); s = await st(); must(!s.sliding && s.id === 'truncated-tetrahedron' && (await p.evaluate(() => window.__as.S.hold === 'start' && !window.__as.S.corners && !location.hash)), 'Reset should leave the slide');
+    await p.click('#tour #back');
+  });
+  await step('expand, cut both, twist and the map', async () => {
+    const st = () => p.evaluate(() => { const a = window.__as, S = a.S; return { move: S.move, u: S.u, id: S.id, free: !!S.w, r: a.shown(), m: a.place, name: document.querySelector('#cName').textContent, card: document.querySelector('#tour').textContent, hash: location.hash }; });
+    const ends = { cut: [5, 3], expand: [3, 3], both: [3, 3], turn: [3, 3], trim: [3, 2], twist: [3, 3] };
+    for (const f of ['tetrahedron', 'cube', 'octahedron', 'dodecahedron', 'icosahedron']) for (const m of Object.keys(ends)) {
+      const r = await p.evaluate(([f, m]) => { const a = window.__as, bad = []; a.startCut(f, m); a.slideTo(0); const names = [];
+        for (const x of a.route().stops) for (const u of [x.u, Math.min(1, x.u + 0.03)]) { a.slideTo(u); if (u === x.u) names.push(document.querySelector('#cName').textContent); const t = document.querySelector('#tour').textContent, n = +(/(\d+) corners, (\d+) edges, (\d+) faces/.exec(t) || [])[1]; if (/NaN|undefined|Infinity/.test(t)) bad.push('text at ' + u);
+          const s = new Set(); const V = a.corners(); for (const v of V) s.add(v.map((q) => Math.round(q * 1e6) + 0).join()); if (s.size !== n) bad.push(s.size + ' corners drawn, ' + n + ' on the card at ' + u.toFixed(3)); }
+        return { names, bad }; }, [f, m]);
+      must(!r.bad.length, f + ' ' + m + ': ' + r.bad.join('; ')); must(new Set(r.names).size >= ends[m][1] - (f === 'tetrahedron' ? 1 : 0), f + ' ' + m + ' stops: ' + r.names.join(', '));
+    }
+    await openTab('explore'); await p.click('[data-cut=cube]'); await p.click('[data-move=trim]'); must(/loose name/.test(await p.textContent('#moveText')), 'the rectangle note'); await p.focus('#cutU'); await p.keyboard.press('PageUp'); must(/rectangles, 1 : √2/.test((await st()).card), 'the plain cut should leave rectangles: ' + (await st()).name);
+    await p.keyboard.press('PageUp'); must((await st()).id === 'truncated-cuboctahedron', 'the adjusted cut should end on its solid'); await openTab('numbers'); await p.evaluate(() => window.__as.slideTo(0.3)); must(/Edge, cube face to gap/.test(await p.textContent('#pane-numbers')) && !/NaN|undefined/.test(await p.textContent('#pane-numbers')), 'the numbers between stops'); await p.click('#sheetClose');
+    // the hands
+    await p.evaluate(() => window.__as.startCut('cube', 'turn')); await p.focus('#cutU'); await p.keyboard.press('PageUp'); must((await st()).id === 'snub-cube', 'the twist should stop at the snub cube'); const a = await p.evaluate(() => JSON.stringify(window.__as.corners()[0])); await p.selectOption('[data-hand]', 'right'); must(a !== (await p.evaluate(() => JSON.stringify(window.__as.corners()[0]))) && /hand=right/.test((await st()).hash), 'the other hand');
+    // the map: tap, drag, arrow keys, link
+    await p.evaluate(() => window.__as.startCut('cube', 'cut')); if (!(await p.isVisible('#map'))) await p.click('#mapBox summary'); await p.evaluate(() => document.querySelector('#map').scrollIntoView({ block: 'center' }));
+    const at = async (x, y) => { const b = await p.locator('#map').boundingBox(), k = b.width / 240; return [b.x + x * k, b.y + y * k]; };
+    await p.mouse.click(...(await at(120, 116))); await p.waitForFunction(() => window.__as.S.id === 'rhombicuboctahedron', null, { timeout: 15000 }).catch(() => {}); let s = await st(); must(s.id === 'rhombicuboctahedron' && s.move === 'expand', 'a tap on the map: ' + s.name + ' ' + s.move);
+    await p.mouse.move(...(await at(44, 116))); await p.mouse.down(); await p.mouse.move(...(await at(70, 110)), { steps: 3 }); await p.mouse.move(...(await at(128, 60)), { steps: 5 }); await p.mouse.up(); s = await st(); must(s.free && /Between the solids/.test(s.name) && /map=/.test(s.hash), 'a drag on the map: ' + s.name + ' ' + s.hash); const link = s.hash;
+    await p.focus('#map'); await p.keyboard.press('ArrowLeft'); const n = await st(); must(n.m[0] > s.m[0], 'the arrow keys do not move the point');
+    await p.evaluate((h) => { location.hash = h; }, link); await p.waitForTimeout(100); must((await st()).free && Math.abs((await st()).m[1] - s.m[1]) < 1e-3, 'a map link does not set the page');
+    await p.click('#map [data-key=snub] text', { force: true }); await p.waitForFunction(() => window.__as.S.id === 'snub-cube', null, { timeout: 15000 }).catch(() => {}); s = await st(); must(s.id === 'snub-cube' && s.move === 'turn', 'the snub mark: ' + s.name);
+    await p.focus('#map'); for (let i = 0; i < 4; i++) await p.keyboard.press('ArrowUp'); s = await st(); must(s.move === 'twist' && !s.free, 'with the twist on the point keeps to its lines: ' + s.move);
+    await p.click('#title .resetTo'); s = await st(); must(s.id === 'truncated-tetrahedron' && s.move === 'cut' && !s.hash, 'Reset'); await p.click('#tour #back');
+  });
+  await step('views and looks', async () => {
+    for (const v of ['face', 'corner', 'edge', 'fit', 'free']) { await p.click(`#views [data-v=${v}]`); must((await p.getAttribute(`#views [data-v=${v}]`, 'aria-pressed')) === 'true', v + ' is not pressed'); }
+    for (const l of ['solid', 'struts', 'glass']) { await p.selectOption('#style', l); must((await p.evaluate(() => window.__as.faceMeshes.length)) === (l === 'struts' ? 0 : 2), 'look ' + l); }
+  });
+  await step('colors, unit and numbers', async () => {
+    await openTab('explore');
+    await p.evaluate(() => { const i = document.querySelector('#colors [data-k="3"] input[type=color]'); i.value = '#112233'; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); });
+    must(await p.evaluate(() => /112233/.test(localStorage.getItem('forms.archimedean.colors')) && window.__as.faceMeshes[0].material.color.getHexString() === '112233'), 'a picked color is not drawn or not kept');
+    await p.click('#sec-unit > summary'); await p.selectOption('#unitSel', 'corner'); await openTab('numbers');
+    must(/corner radius = 1/.test(await p.textContent('#pane-numbers')), 'the numbers do not follow the unit');
+    must(!/NaN|undefined/.test(await p.textContent('#pane-numbers')), 'NaN or undefined in the numbers');
+    await p.click('#sheetClose');
+  });
+  await step('spheres, dual, mirror image, near miss and compare', async () => {
+    const S = () => p.evaluate(() => ({ ...window.__as.S, tags: document.querySelectorAll('#labels .tag').length, layers: window.__as.LY.L.children.length, hash: location.hash })), clean = async (t) => must(!/NaN|undefined/.test(await p.textContent(t)), 'NaN or undefined in ' + t);
+    await p.click('#title .resetTo'); await openTab('explore'); for (const x of ['#sec-spheres', '#sec-dual', '#sec-near']) await p.click(x + ' > summary');
+    for (const k of ['corner', 'mid', 'in3', 'in6']) await p.check('[data-sph=' + k + ']'); await p.check('#lengths'); let s = await S(); must(s.sph.split(' ').length === 4 && s.tags >= 5 && /labels=1/.test(s.hash), 'spheres and labels: ' + s.sph + ' ' + s.tags);
+    await p.click('[data-dual=with]'); must(/Triakis tetrahedron/.test(await p.textContent('#dualText')), 'the dual'); must(await p.isDisabled('[data-pair=side]'), 'the mirror image should wait for a snub');
+    await p.evaluate(() => window.__as.pick('snub-cube')); await p.click('[data-pair=side]'); must((await S()).pair === 'side', 'the mirror image'); await clean('#exploreBody');
+    await p.$eval('#nearU', (e) => { e.value = 45; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }); s = await S(); must(s.near === 45 && /Elongated/.test(await p.textContent('#cName')), 'the near miss'); await p.click('#nearEnd'); must((await S()).near === null, 'leaving the near miss');
+    await openTab('numbers'); await p.selectOption('#cmp', 'cube'); await p.selectOption('#cmpBy', 'volume'); must(/Roundness/.test(await p.textContent('#pane-numbers')) && (await S()).cmp === 'cube', 'compare'); await clean('#pane-numbers');
+  });
+  await step('golden rows', async () => {
+    await p.click('#title .resetTo');
+    for (const g of await p.evaluate(() => window.__as.D.golden.aspects.map((a) => a.id))) { await openTab('golden'); await p.click('[data-g="' + g + '"]'); const s = await p.evaluate(() => ({ gold: window.__as.S.gold, tags: document.querySelectorAll('#labels .tag').length, card: document.querySelector('#cGoldT').textContent, hash: location.hash })); must(s.gold === g && s.tags >= 2 && s.card && s.hash === '#golden-' + g, 'golden row ' + g + ': ' + JSON.stringify(s)); }
+    await p.evaluate(() => window.__as.clearGold()); must(await p.evaluate(() => !window.__as.S.gold && !window.__as.S.cmp && !document.querySelectorAll('#labels .tag').length), 'clearing a row should put the settings back');
+  });
+  await step('filling space', async () => {
+    for (const f of await p.evaluate(() => window.__as.D.space.fills.map((x) => x.id))) { await openTab('space'); await p.click('[data-fill="' + f + '"]'); const s = await p.evaluate(() => ({ fill: window.__as.S.fill, n: window.__as.SP.count(), t: document.querySelector('#tour').textContent })); must(s.fill === f && s.n > 7 && !/NaN|undefined/.test(s.t), 'fill ' + f + ' ' + s.n); }
+    await openTab('space'); await p.click('[data-size="2"]'); await p.$eval('#gap', (e) => { e.value = 0.3; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }); must(/size=2&gap=0.3/.test(await p.evaluate(() => location.hash)), 'the block link'); await p.click('#fillEnd'); must((await p.evaluate(() => window.__as.S.fill)) === '', 'leaving the block');
+  });
+  await step('nets, STL and image', async () => {
+    await openTab('make'); for (const id of ['truncated-tetrahedron', 'snub-cube', 'truncated-icosahedron']) { await p.selectOption('#netSolid', id); must((await p.$$('#pane-make .net svg')).length > 0, 'no net for ' + id); }
+    await p.selectOption('#netCorners', 'icosahedron'); must(/A corner of the icosahedron/.test(await p.textContent('#pane-make')), 'the cut-off corners'); await p.evaluate(() => window.__as.MK.sheet()); must((await p.$$('#print-sheet svg')).length > 13, 'the print sheet');
+    for (const st of ['struts', 'solid']) { await p.selectOption('#pStyle', st); const [d] = await Promise.all([p.waitForEvent('download'), p.click('#dlStl')]); must(/truncated-icosahedron\.stl/.test(d.suggestedFilename()), 'STL name ' + d.suggestedFilename()); }
+    const [d2] = await Promise.all([p.waitForEvent('download'), p.click('#netDl')]); must(/\.svg$/.test(d2.suggestedFilename()), 'SVG download');
+    await p.click('#snap'); must(await p.evaluate(() => { const c = window.__as.MK.snapshot(), g = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, s = new Set(); for (let i = 0; i < g.length; i += 404) s.add(g[i] + ',' + g[i + 1] + ',' + g[i + 2]); return s.size > 50; }), 'the screenshot is blank');
+    must(!/NaN|undefined/.test(await p.textContent('#pane-make')), 'NaN or undefined on the Make tab'); await p.click('#sheetClose');
+  });
+  await step('tour', async () => {
+    await p.click('#title .resetTo'); await p.click('#tourGo'); const n = await p.evaluate(() => window.__as.D.tour.length);
+    for (let i = 0; i < n; i++) { const s = await p.evaluate(() => ({ i: window.__as.S.tour, t: document.querySelector('#tTitle').textContent, hash: location.hash })); must(s.i === i && s.t && s.hash === '#tour-' + (i + 1), 'tour step ' + (i + 1) + ': ' + JSON.stringify(s)); await p.click('#tour #next'); }
+    must((await p.evaluate(() => window.__as.S.tour)) === -1 && (await p.isVisible('#tourGo')), 'the tour should end'); await p.evaluate(() => { location.hash = '#tour-5'; }); await p.waitForTimeout(100); must((await p.evaluate(() => window.__as.S.id)) === 'truncated-icosahedron', 'a tour link'); await p.click('#tEnd'); await p.evaluate(() => { window.__as.pick('snub-dodecahedron'); window.__as.S.unit = 'corner'; window.__as.relayer(); });
+  });
+  await step('reset and links', async () => {
+    await p.selectOption('#style', 'solid');
+    must((await p.evaluate(() => location.hash)) === '#snub-dodecahedron&unit=corner&look=solid', 'link: ' + (await p.evaluate(() => location.hash)));
+    await p.click('#title .resetTo');
+    must(await p.evaluate(() => { const S = window.__as.S; return S.id === 'truncated-tetrahedron' && S.look === 'glass' && S.unit === 'edge' && S.center && !location.hash && window.__as.CUST[3] === '#112233'; }), 'Reset should bring back the opening settings and keep the colors');
+    await p.evaluate(() => { location.hash = '#snub-cube&look=struts&center=0'; }); await p.waitForTimeout(100);
+    must(await p.evaluate(() => { const S = window.__as.S; return S.id === 'snub-cube' && S.look === 'struts' && !S.center; }), 'a link does not set the page');
+    must(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the page scrolls sideways');
+  });
+  await step('leaving the tour, links and an oversized net', async () => {
+    const st = () => p.evaluate(() => ({ tour: window.__as.S.tour, gold: window.__as.S.gold, unit: window.__as.S.unit, center: window.__as.S.center, look: window.__as.S.look, u: window.__as.S.u, card: document.body.classList.contains('touring'), hash: location.hash })), go = async (h) => { await p.evaluate((x) => { location.hash = x; }, h); await p.waitForTimeout(100); }; let s; await p.click('#title .resetTo');
+    await p.evaluate(() => window.__as.tourTo(4)); await p.selectOption('#solidSel', 'snub-cube'); s = await st(); must(s.tour === -1 && !s.card && s.hash === '#snub-cube', 'picking a solid should end the tour: ' + JSON.stringify(s));
+    await p.evaluate(() => window.__as.tourTo(1)); must((await st()).hash === '#tour-2', 'the link of a tour step'); await p.$eval('#cutU', (e) => { e.value = 0.1; for (const t of ['input', 'change']) e.dispatchEvent(new Event(t, { bubbles: true })); }); s = await st(); must(s.tour === 1 && s.hash === '#cut-tetrahedron&at=0.1&corners=1', 'the link should follow a slide made during the tour: ' + s.hash);
+    await p.evaluate(() => window.__as.tourTo(14)); must(!(await p.isVisible('#play')), 'Play shows beside the near miss, which has no slider');
+    await go('golden-radius&unit=corner&center=0'); await p.evaluate(() => window.__as.setLook('solid')); s = await st(); must(s.hash === '#golden-radius&unit=corner&look=solid&center=0', 'a Golden link loses settings: ' + s.hash);
+    await go('tour-3&look=struts&unit=mid'); s = await st(); must(s.tour === 2 && s.look === 'struts' && s.unit === 'mid' && s.hash === '#tour-3&unit=mid&look=struts', 'a tour link loses settings: ' + JSON.stringify(s));
+    await p.click('#title .resetTo'); const big = await p.evaluate(() => { const K = window.__as.MK; K.M.cm = 20; K.sheet(); const t = document.querySelector('#print-sheet').textContent; K.M.cm = 0; return t; }); must(/larger than a page/.test(big), 'an edge too long for a page breaks the print sheet');
+    const over = await p.evaluate(() => { const R = (q) => document.querySelector(q).getBoundingClientRect(), a = R('#tourMin'), b = R('#move'); return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; }); must(!over, 'the close button covers the Move list');
+  });
+}
 
 for (const path of paths) {
-  for (const [w, h] of [[1280, 800], [375, 740]]) {
+  for (const [w, h] of SIZES) {
     const label = `${path} at ${w}px`;
     const p = await browser.newPage({ viewport: { width: w, height: h } });
     const bad = (m) => problems.push(`${label}: ${m}`);
@@ -46,12 +175,13 @@ for (const path of paths) {
     await step('load', async () => {
       await p.goto(`https://site.test/${path}/`, { waitUntil: 'load' });
       await p.waitForSelector('#view canvas, #view', { timeout: 20000 });
-      await p.waitForSelector('#tour #start', { timeout: 20000 });
+      await p.waitForSelector(path === 'archimedean-solids' ? '#tour #next' : '#tour #start', { timeout: 20000 });
       if (await p.isVisible('#noGL')) throw new Error('#noGL fallback is showing (no WebGL)');
       await p.waitForSelector('#loader.done', { state: 'attached', timeout: 20000 }); // the loader fades out once the model is built
       if (!(await p.$('#view canvas'))) throw new Error('no canvas');
     });
 
+    if (path === 'archimedean-solids') { await archimedean(p, step, (c, m) => { if (!c) throw new Error(m); }); await p.close(); continue; }
     await step('tour', async () => {
       const text = () => p.textContent('#tour');
       await p.click('#tour #start'); // the opening card, then step 1
@@ -342,4 +472,4 @@ for (const path of paths) {
 }
 await browser.close();
 if (problems.length) { console.error(problems.join('\n')); console.error(`\n${problems.length} problem(s).`); process.exit(1); }
-console.log(`Smoke test passed: ${paths.join(', ')} at 1280 and 375 px.`);
+console.log(`Smoke test passed: ${paths.join(', ')} at ${SIZES.map(([w]) => w).join(' and ')} px.`);

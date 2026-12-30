@@ -19,4 +19,4 @@ Close the current ledger step.
  "note": ""}
 ```
 
-Use the page's project key: `ps` Platonic Solids, `to` Torus, `hb` Human Body, `cp` Cosmic Planes. Leave out empty arrays. outcome is done, partial or blocked. For a private step, the summary and the block carry ids and statuses only.
+Use the page's project key: `ps` Platonic Solids, `to` Torus, `as` Archimedean Solids, `hb` Human Body, `cp` Cosmic Planes. Leave out empty arrays. outcome is done, partial or blocked. For a private step, the summary and the block carry ids and statuses only.
