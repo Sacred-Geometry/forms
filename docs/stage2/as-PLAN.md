@@ -1,6 +1,6 @@
 # Build plan · Archimedean Solids (Stage 2, key `as`)
 
-Mirrors the public steps in the owner's Stage 2 ledger. One Code step is one session and one PR into `main`. The page stays off the hub until S15. Status: `[ ]` to do, `[x]` done, `[~]` ongoing.
+Mirrors the public steps in the owner's Stage 2 ledger. One Code step is one session and one PR into `main`. The page was released to the hub in S15. Status: `[ ]` to do, `[x]` done, `[~]` ongoing.
 
 ## Phase 0 · Exact data and the solids
 - [x] S1 Exact geometry, data file and SymPy checks for the 13 solids (Opus · high)
@@ -24,5 +24,5 @@ Mirrors the public steps in the owner's Stage 2 ledger. One Code step is one ses
 - [x] S13 README, share card, favicon and no-WebGL fallback (Haiku · low)
 
 ## Phase 4 · Release
-- [ ] S14 Final review: confirm the page is ready to release (owner)
-- [ ] S15 Release: add the page to the Forms hub (Sonnet · medium)
+- [x] S14 Final review: confirm the page is ready to release (owner)
+- [x] S15 Release: add the page to the Forms hub (Sonnet · medium)

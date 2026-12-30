@@ -93,7 +93,7 @@ Everything the Torus page says or computes from lives here; the page reads exact
 
 ## `data/archimedean-solids.json` (the Archimedean Solids page's exact values)
 
-The page is in progress and not on the hub. Every length, area and volume is for edge 1. The text uses Φ, φ, √n, √(…), ², ³, fractions and the names in `constants`, with products written side by side (`(3 + 2√5)√3/6`); `exact` in `js/archimedean-math.js` reads it. Decimals are computed, not stored, apart from the two cubic roots.
+Every length, area and volume is for edge 1. The text uses Φ, φ, √n, √(…), ², ³, fractions and the names in `constants`, with products written side by side (`(3 + 2√5)√3/6`); `exact` in `js/archimedean-math.js` reads it. Decimals are computed, not stored, apart from the two cubic roots.
 
 | block | meaning |
 | --- | --- |

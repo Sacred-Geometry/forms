@@ -1,6 +1,6 @@
 # Handoff · Archimedean Solids (Stage 2)
 
-Updated 30 Dec 2026, after the pre-release audit. The page is complete at `archimedean-solids/` and waits for the owner's go-ahead (S14); it is not on the hub.
+Updated 30 Dec 2026 (S15, release). The page is live at `archimedean-solids/` and on the hub; Platonic Solids and Torus link to it from their Explore tab, and it links back to both.
 
 ## What is there
 - `data/archimedean-solids.json`: the 13 solids, the five Platonic solids they come from and ten cuts, as exact text at edge 1 (format in `CONTRIBUTING.md`).
@@ -36,4 +36,4 @@ Updated 30 Dec 2026, after the pre-release audit. The page is complete at `archi
 - The truncated icosidodecahedron's net has 11 loose single faces among its 13 pieces: fiddly to build.
 
 ## Next
-S14 (owner): look the page over and confirm it is ready. Then S15: status live in `data/pages.json`, the hub's no-JavaScript card and description, links from Platonic Solids and Torus, merge, `tools/check-live.mjs`.
+S17 (optional): attach the loose faces of the largest net (I9) and decide on two more Φ relations for the Golden tab (I10).

@@ -19,6 +19,15 @@
    "card": "torus/card.png",
    "status": "live",
    "added": "2026-12-17"
+  },
+  {
+   "id": "archimedean-solids",
+   "path": "archimedean-solids/",
+   "title": "Archimedean Solids: the 13 in 3D",
+   "summary": "The 13 Archimedean solids in 3D, with sliders that cut, expand and twist a Platonic solid into each: a click-through tour, spheres and duals, golden ratios, fillings of space, exact numbers, paper nets and an STL to print.",
+   "card": "archimedean-solids/card.png",
+   "status": "live",
+   "added": "2026-12-30"
   }
  ],
  "sisters": [
