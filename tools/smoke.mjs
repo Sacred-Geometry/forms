@@ -110,11 +110,14 @@ async function archimedean(p, step, must) {
     await p.click('[data-dual=with]'); must(/Triakis tetrahedron/.test(await p.textContent('#dualText')), 'the dual'); must(await p.isDisabled('[data-pair=side]'), 'the mirror image should wait for a snub');
     await p.evaluate(() => window.__as.pick('snub-cube')); await p.click('[data-pair=side]'); must((await S()).pair === 'side', 'the mirror image'); await clean('#exploreBody');
     await p.$eval('#nearU', (e) => { e.value = 45; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }); s = await S(); must(s.near === 45 && /Elongated/.test(await p.textContent('#cName')), 'the near miss'); await p.click('#nearEnd'); must((await S()).near === null, 'leaving the near miss');
+    await p.evaluate(() => window.__as.pick('truncated-tetrahedron')); const n0 = (await S()).layers; await p.check('#tet'); s = await S(); must(s.tet && s.layers > n0 && /tet=1/.test(s.hash) && /edge 3 = 3|edge 3\.000/.test(await p.textContent('#tetText')), 'the tetrahedron: ' + (await p.textContent('#tetText'))); await p.uncheck('#tet'); must(!/tet=/.test((await S()).hash), 'the tetrahedron stays on');
+    await openTab('numbers'); for (const id of await p.evaluate(() => window.__as.D.solids.map((e) => e.id))) { await p.evaluate((x) => window.__as.pick(x), id); must(/× \d+° = 720°/.test(await p.textContent('#pane-numbers')) && (await p.$$('#pane-numbers .corner polygon')).length === (await p.evaluate(() => window.__as.D.solids.find((e) => e.id === window.__as.S.id).config.split('.').length)), 'the corner laid flat: ' + id); await clean('#pane-numbers'); }
     await openTab('numbers'); await p.selectOption('#cmp', 'cube'); await p.selectOption('#cmpBy', 'volume'); must(/Roundness/.test(await p.textContent('#pane-numbers')) && (await S()).cmp === 'cube', 'compare'); await clean('#pane-numbers');
   });
   await step('golden rows', async () => {
     await p.click('#title .resetTo');
-    for (const g of await p.evaluate(() => window.__as.D.golden.aspects.map((a) => a.id))) { await openTab('golden'); await p.click('[data-g="' + g + '"]'); const s = await p.evaluate(() => ({ gold: window.__as.S.gold, tags: document.querySelectorAll('#labels .tag').length, card: document.querySelector('#cGoldT').textContent, hash: location.hash })); must(s.gold === g && s.tags >= 2 && s.card && s.hash === '#golden-' + g, 'golden row ' + g + ': ' + JSON.stringify(s)); }
+    for (const g of await p.evaluate(() => window.__as.D.golden.aspects.map((a) => a.id))) { await openTab('golden'); await p.click('[data-g="' + g + '"]'); await p.waitForFunction(() => document.querySelector('#labels .tag'), null, { timeout: 5000 }).catch(() => {});   // labels come with the next frame
+      const s = await p.evaluate(() => ({ gold: window.__as.S.gold, tags: document.querySelectorAll('#labels .tag').length, card: document.querySelector('#cGoldT').textContent, hash: location.hash })); must(s.gold === g && s.tags >= 2 && s.card && s.hash === '#golden-' + g, 'golden row ' + g + ': ' + JSON.stringify(s)); }
     await p.evaluate(() => window.__as.clearGold()); must(await p.evaluate(() => !window.__as.S.gold && !window.__as.S.cmp && !document.querySelectorAll('#labels .tag').length), 'clearing a row should put the settings back');
   });
   await step('filling space', async () => {
@@ -181,6 +184,12 @@ for (const path of paths) {
       if (!(await p.$('#view canvas'))) throw new Error('no canvas');
     });
 
+    if (path === 'archimedean-solids') await step('no data', async () => {   // the data file missing: the still page with the reason and Try again
+      const q = await browser.newPage({ viewport: { width: w, height: h } });
+      await q.route('https://site.test/**', (r) => { let u = decodeURIComponent(new URL(r.request().url()).pathname); if (u.endsWith('/')) u += 'index.html'; const f = join(root, u); return /archimedean-solids\.json$/.test(u) || !existsSync(f) ? r.fulfill({ status: 404, body: '' }) : readFile(f).then((body) => r.fulfill({ body, contentType: TYPES[extname(f)] || 'application/octet-stream' })); });
+      await q.goto('https://site.test/archimedean-solids/'); await q.waitForSelector('#dataNote', { state: 'visible', timeout: 20000 }); const t = await q.textContent('#dataNote'), rows = await q.$$('#noGL tbody tr');
+      if (!/server answered 404/.test(t) || rows.length !== 13 || !(await q.isVisible('#dataRetry')) || !(await q.isVisible('#noGL table'))) throw new Error('without its data the page should show the still version: ' + t); await q.close();
+    });
     if (path === 'archimedean-solids') { await archimedean(p, step, (c, m) => { if (!c) throw new Error(m); }); await p.close(); continue; }
     await step('tour', async () => {
       const text = () => p.textContent('#tour');

@@ -1,12 +1,12 @@
-// archimedean-layers.js · what the Archimedean Solids page can lay over a solid: its spheres, length labels, its dual, a snub's mirror image and another solid to compare with.
+// archimedean-layers.js · what the Archimedean Solids page can lay over a solid: its spheres, length labels, its dual, the tetrahedron round it, a snub's mirror image and another solid to compare with.
 // Also the near miss with its cap slider. initLayers(ctx) gets the page's state and drawing helpers from js/archimedean-solids.js; draw() runs after every change of the model.
 import { THREE, CSS2DObject } from './viewer3d.js?v=7';
 import { add, mul, len, unit, dot, dist } from './polyhedra.js';
 import { solidFor, snubOf, faceArea } from './archimedean-math.js?v=1';
 import { dualOf, flatFace, capTurned, nearMiss, middle } from './archimedean-forms.js?v=1';
 
-export const LAYER_DEFAULTS = { sph: '', labels: false, dual: 'off', pair: 'off', near: null, cmp: '', by: 'edge', gold: '', fill: '', size: 0, gap: 0, tour: -1 };   // sph: the spheres shown, 'corner mid in3 in6'
-const DUAL_C = '#c0457a', PAIR_C = '#2f78c4', CMP_C = '#c8452f';
+export const LAYER_DEFAULTS = { sph: '', labels: false, dual: 'off', pair: 'off', tet: false, near: null, cmp: '', by: 'edge', gold: '', fill: '', size: 0, gap: 0, tour: -1 };   // sph: the spheres shown, 'corner mid in3 in6'
+const TET_C = '#2e8b57', DUAL_C = '#c0457a', PAIR_C = '#2f78c4', CMP_C = '#c8452f';
 export function initLayers(ctx) {
   const { S, D, V, G, num, exactOf, low, article, esc, dec, colorOf, glyph, POLY, SIZE, HOLD_C, $, $$, entryOf, platonic, everything, modelOf, faceMesh, geoOf, names } = ctx, { CYL, BALL, strutMatrices, ballMatrices } = V;
   const L = new THREE.Group(); V.world.add(L);
@@ -64,13 +64,21 @@ export function initLayers(ctx) {
   const drawnCmp = () => !!(S.cmp && ctx.at() && solo());
   // side: the mirror image stands beside the solid
   const side = () => S.pair === 'side' && ctx.at() && ctx.at().chiral && solo();
-  function reach() { let r = 1; if (S.fill) return ctx.space.reach(); if (side()) r = 2.25; if (ctx.at() && solo() && S.dual !== 'off') r = Math.max(r, Math.max(...dualFor(S.id).V.map(len)) / num(ctx.at().cornerRadius)); if (drawnCmp()) r = Math.max(r, factsOf(S.cmp).corner * cmpScale() / factsOf(S.id).corner); return r; }
+  // the regular tetrahedron round the solid: its faces lie in the planes of four of the solid's faces, those across the four three-fold axes of a tetrahedron.
+  // Those faces come in two sets of four; where the sets differ (the truncated tetrahedron) the nearer one gives the tetrahedron it was cut from.
+  const AXES = [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]], tetOn = () => !!(S.tet && ctx.at() && solo());
+  function tetOf(m) {
+    const sets = [1, -1].map((q) => { const N = AXES.map((a) => mul(unit(a), q)), F = N.map((n) => m.F.find((f) => dot(f.n, n) > 1 - 1e-9)), d = dot(F[0].n, m.V[F[0].idx[0]]); return { F, d, n: F[0].idx.length, V: N.map((n) => mul(n, -3 * d)) }; });
+    const t = sets[0].d < sets[1].d - 1e-9 ? sets[0] : sets[1]; return { ...t, E: [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]], edge: 2 * Math.sqrt(6) * t.d };
+  }
+  function reach() { let r = 1; if (S.fill) return ctx.space.reach(); if (tetOn()) r = 3 * tetOf(modelOf(S.id)).d / factsOf(S.id).corner; if (side()) r = Math.max(r + 1.15, 2.25); if (ctx.at() && solo() && S.dual !== 'off') r = Math.max(r, Math.max(...dualFor(S.id).V.map(len)) / num(ctx.at().cornerRadius)); if (drawnCmp()) r = Math.max(r, factsOf(S.cmp).corner * cmpScale() / factsOf(S.id).corner); return r; }
   function draw() {
     clear(); if (S.fill) { G.position.x = L.position.x = 0; G.visible = true; return; } const e = ctx.at(), k = ctx.scaleNow(), off = side() ? 1.15 * SIZE : 0; G.position.x = L.position.x = -off; G.visible = !(e && S.near === null && S.dual === 'alone'); ctx.centerMark.position.x = -off;
     if (S.sph) drawSpheres(k); if (S.labels && !S.gold) drawLabels(k); if (S.gold) ctx.golden.draw(k);
     if (!e || S.near !== null) return;
     const thin = Math.min(0.04, 0.05 * k);
     if (S.dual !== 'off') { const d = dualFor(S.id), alone = S.dual === 'alone', glass = S.look !== 'solid'; if (S.look !== 'struts') skin(d, d.F, k, alone ? '#d9a8bd' : DUAL_C, alone ? (glass ? 0.62 : 1) : 0.16); wire(d, k, DUAL_C, thin * (alone ? 0.7 : 0.55)); }
+    if (S.tet) { const m = modelOf(e.id), t = tetOf(m); wire(t, k, TET_C, thin * 0.8); skin(m, t.F, k * 1.002, TET_C, 0.75); }
     if (e.chiral && S.pair !== 'off') { const s = snubOf(e, names, S.hand === 'left' ? 'right' : 'left'); if (off) { for (const f of e.faces) skin(shift(s, 2 * off / k), s.F.filter((x) => x.idx.length === f.n), k, colorOf(f.n), S.look === 'glass' ? 0.7 : 1); wire(s, k, colorOf('edge'), thin * 0.6, [2 * off, 0, 0]); } else wire(s, k, PAIR_C, thin * 0.6); }
     if (drawnCmp()) wire(cmpModel(), k * cmpScale(), CMP_C, thin * 0.5);
   }
@@ -94,11 +102,12 @@ export function initLayers(ctx) {
   // ---------- controls ----------
   const chips = (attr, list, label) => '<div class="chips" role="group" aria-label="' + label + '">' + list.map(([k, t]) => '<button type="button" data-' + attr + '="' + k + '" aria-pressed="false">' + t + '</button>').join('') + '</div>';
   const sections = '<details class="sec" id="sec-spheres"><summary>Spheres and lengths <span id="stSph"></span></summary><div class="secBody"><div id="sphRows"></div><p class="fine" id="sphNote"></p><label class="tog"><input type="checkbox" id="lengths"> Lengths on the model</label></div></details>'
-    + '<details class="sec" id="sec-dual"><summary>Dual and mirror image <span id="stDual"></span></summary><div class="secBody"><h3>Dual</h3>' + chips('dual', [['off', 'Off'], ['with', 'With the solid'], ['alone', 'On its own']], 'Dual') + '<div id="dualText"></div><h3>Mirror image</h3>' + chips('pair', [['off', 'Off'], ['side', 'Side by side'], ['over', 'Laid over']], 'Mirror image') + '<p class="fine" id="pairText"></p></div></details>'
+    + '<details class="sec" id="sec-dual"><summary>Dual, tetrahedron, mirror image <span id="stDual"></span></summary><div class="secBody"><h3>Dual</h3>' + chips('dual', [['off', 'Off'], ['with', 'With the solid'], ['alone', 'On its own']], 'Dual') + '<div id="dualText"></div><h3>Tetrahedron round it</h3><label class="tog"><input type="checkbox" id="tet"> <span class="sw" style="background:' + TET_C + '"></span> Show it</label><p class="fine" id="tetText"></p><h3>Mirror image</h3>' + chips('pair', [['off', 'Off'], ['side', 'Side by side'], ['over', 'Laid over']], 'Mirror image') + '<p class="fine" id="pairText"></p></div></details>'
     + '<details class="sec" id="sec-near"><summary>The near miss <span id="stNear"></span></summary><div class="secBody"><p class="fine">' + esc(D.nearMiss.text) + '</p><label for="nearU">Turn the cap <b class="kval" id="nearDeg"></b></label><input type="range" class="kin" id="nearU" min="0" max="45" step="0.5"><button type="button" id="nearEnd">Back to the solids</button></div></details>';
   let rowKey = '';
   function bind() {
     $$('[data-dual]').forEach((b) => b.onclick = () => { S.dual = b.dataset.dual; ctx.relayer(); }); $$('[data-pair]').forEach((b) => b.onclick = () => { S.pair = b.dataset.pair; ctx.relayer(); });
+    $('#tet').onchange = (e) => { S.tet = e.target.checked; ctx.relayer(); };
     $('#lengths').onchange = (e) => { S.labels = e.target.checked; ctx.relayer(); };
     $('#nearU').oninput = (e) => { let v = +e.target.value; if (v < 1.5) v = 0; if (v > 43.5) v = 45; ctx.setNear(v); }; $('#nearU').onchange = () => ctx.setHash(); $('#nearEnd').onclick = () => { ctx.setNear(null); ctx.setHash(); $('#nearU').focus(); };
   }
@@ -113,7 +122,9 @@ export function initLayers(ctx) {
     $('#sphNote').textContent = faces > 1 ? 'There is one sphere for each kind of face. They sit at different distances from the center, so no single sphere touches them all.' + (e ? ' The dual does have one.' : '') : '';
     $('#lengths').checked = S.labels; $('#lengths').disabled = !!S.fill; $('#stSph').textContent = S.sph || S.labels ? 'on' : 'off';
     $$('[data-dual]').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.dual === S.dual)); b.disabled = !e; }); $$('[data-pair]').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.pair === S.pair)); b.disabled = !(e && e.chiral); });
-    $('#stDual').textContent = e && S.dual !== 'off' ? 'dual' : e && e.chiral && S.pair !== 'off' ? 'mirror image' : 'off';
+    $('#stDual').textContent = (e && [S.dual !== 'off' && 'dual', S.tet && 'tetrahedron', e.chiral && S.pair !== 'off' && 'mirror image'].filter(Boolean).join(', ')) || 'off';
+    $('#tet').checked = S.tet; $('#tet').disabled = !e; const t = e && tetOf(modelOf(e.id));
+    $('#tetText').textContent = !e ? 'Shows for the 13 solids.' : 'Each of the 13 fits in a regular tetrahedron with four of its faces flat against the tetrahedron’s four: here ' + (t.n === 3 ? 'triangles' : 'hexagons') + '. ' + (e.id === D.start ? 'It is the tetrahedron the solid is cut from, with edge ' : 'Its edge is ') + ctx.lengthText(t.edge) + '.';
     $('#dualText').innerHTML = !e ? '<p class="fine">Shows for the 13 solids. Go to a stop that is one of them.</p>' : S.dual === 'off' ? '<p class="fine">A corner over every face and a face for every corner: ' + esc(D.duals[e.id].name) + '.</p>' : dualHtml(e);
     $('#pairText').textContent = e && e.chiral ? 'The two hands are mirror images, and no turn makes one into the other.' : 'Only the snub cube and the snub dodecahedron differ from their mirror image.';
     $('#nearU').value = S.near === null ? 0 : S.near; $('#nearDeg').textContent = S.near === null ? '' : S.near + '°'; $('#stNear').textContent = S.near === null ? 'off' : S.near + '°'; $('#nearEnd').disabled = S.near === null;
@@ -134,5 +145,5 @@ export function initLayers(ctx) {
     return head + '<div class="scroll"><table><thead><tr><th>Measure</th><th class="num">This</th><th class="num">' + esc(nameB) + '</th><th class="num">Ratio</th></tr></thead><tbody>' + row('Edge', 1, k) + row('Corner radius', a.corner, b.corner * k) + row('Edge radius', a.mid, b.mid * k) + row('Area', a.area, b.area * k * k) + row('Volume', a.volume, b.volume * k ** 3) + row('Roundness', a.round, b.round) + '</tbody></table></div><p class="fine">In edges of the ' + low(entryOf(S.id).name) + '. The ' + low(nameB) + ' is drawn over it in red.</p>';
   }
   function bindCompare() { for (const [id, k] of [['#cmp', 'cmp'], ['#cmpBy', 'by']]) { const el = $(id); if (el) el.onchange = () => { S[k] = el.value; ctx.relayer(); $(id).focus({ preventScroll: true }); }; } }
-  return { L, line, tag, wire, skin, dots, cmpFactor: () => 1 / cmpScale(), draw, clear, reach, sections, bind, sync, radii, buildNear, nearSolid, nearShape: () => (S.near === 45 ? nearSolid() : modelOf(D.nearMiss.of)), dualFor, factsOf, compareHtml, bindCompare };
+  return { L, line, tag, wire, skin, dots, cmpFactor: () => 1 / cmpScale(), draw, clear, reach, sections, bind, sync, radii, buildNear, nearSolid, nearShape: () => (S.near === 45 ? nearSolid() : modelOf(D.nearMiss.of)), dualFor, tetOf, factsOf, compareHtml, bindCompare };
 }

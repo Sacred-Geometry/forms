@@ -1,11 +1,11 @@
 // archimedean-solids.js · the Archimedean Solids page of the Forms site, on the shared viewer (js/viewer3d.js).
 // One of the 13 solids at a time, built by js/archimedean-math.js from the exact text in data/archimedean-solids.json:
 // the picker, sliders that cut, expand and twist a Platonic solid into them (with what holds still while it moves), a map of the same positions, three looks, a color for each kind of face, the center point, the unit switch, views onto a face, a corner or an edge, and the numbers.
-import { createViewer, bindShell, toast, loaded, THREE } from './viewer3d.js?v=7';
+import { createViewer, bindShell, toast, loaded, showFallback, THREE } from './viewer3d.js?v=7';
 import { colorField, normHex } from './color-picker.js?v=1';
 import { exact, constantsOf, solidFor, familyOf, shapeAt, factsAt, normalOf, routeIn, toMap, fromMap, turnOf, snubOf } from './archimedean-math.js?v=1';
-import { initLayers, LAYER_DEFAULTS } from './archimedean-layers.js?v=1';
-import { initGolden } from './archimedean-golden.js?v=3';
+import { initLayers, LAYER_DEFAULTS } from './archimedean-layers.js?v=2';
+import { initGolden } from './archimedean-golden.js?v=4';
 import { initSpace } from './archimedean-space.js?v=2';
 import { initMake } from './archimedean-make.js?v=3';
 import { capTurned } from './archimedean-forms.js?v=1';
@@ -510,6 +510,24 @@ function colorState() {
 }
 
 // ---------- Numbers ----------
+// the faces round one corner, cut open along an edge and laid flat, clockwise from the top: the angle left over is the corner's gap
+const cornerOf = (e) => e.config.split('.').map(Number), inner = (n) => 180 - 360 / n, gapOf = (e) => Math.round(360 - cornerOf(e).reduce((a, n) => a + inner(n), 0));
+function cornerFlat(e) {
+  const R = Math.PI / 180, P = [], arms = []; let a = 0;
+  for (const n of cornerOf(e)) { const pts = [[0, 0]]; let t = a, [x, y] = [0, 0]; for (let i = 1; i < n; i++) { x += Math.sin(t * R); y -= Math.cos(t * R); pts.push([x, y]); t += 360 / n; } P.push([n, pts]); a += inner(n); arms.push(a); }
+  const all = P.flatMap(([, p]) => p), [x0, x1] = [0, 0].map((_, i) => Math[i ? 'max' : 'min'](...all.map((p) => p[0]))), [y0, y1] = [0, 0].map((_, i) => Math[i ? 'max' : 'min'](...all.map((p) => p[1]))), k = Math.min(230 / (x1 - x0), 190 / (y1 - y0)), at2 = ([x, y]) => ((x - x0) * k).toFixed(1) + ',' + ((y - y0) * k).toFixed(1), r = 0.8, end = (d) => [r * Math.sin(d * R), -r * Math.cos(d * R)];
+  return '<svg class="corner" viewBox="-4 -4 ' + ((x1 - x0) * k + 8).toFixed(0) + ' ' + ((y1 - y0) * k + 8).toFixed(0) + '" width="' + ((x1 - x0) * k + 8).toFixed(0) + '" role="img" aria-label="The faces round one corner laid flat, with a gap of ' + gapOf(e) + ' degrees">' + P.map(([n, p]) => '<polygon style="fill:var(--f' + n + ')" points="' + p.map(at2).join(' ') + '"/>').join('')
+    + '<path d="M' + at2([0, 0]) + 'L' + at2(end(a)) + 'A' + (r * k).toFixed(1) + ' ' + (r * k).toFixed(1) + ' 0 0 1 ' + at2(end(360)) + 'Z"/></svg>';
+}
+function cornerHtml(e) {
+  const c = cornerOf(e), g = gapOf(e);
+  return '<h3>Round one corner</h3>' + cornerFlat(e) + '<p>Laid flat, the faces round a corner take ' + c.map((n) => inner(n) + '°').join(' + ') + ' = ' + (360 - g) + '°. The gap of <b>' + g + '°</b>, in red, is what lets them close up into a solid.</p><p>All ' + e.corners + ' corners together: ' + e.corners + ' × ' + g + '° = <b>720°</b>. The total is the same for every convex solid with flat faces, a theorem of Descartes.</p>';
+}
+const RULE = { all: 'in every order and with every sign', 'all-even': 'in every order, with an even number of minus signs', cyclic: 'in the three cyclic orders, with every sign', 'cyclic-even': 'in the three cyclic orders, with an even number of plus signs', rotation: 'in the 24 places the turns of a cube take them' };
+function coordsHtml(e) {
+  const c = e.coordinates, text = [c.edge, ...c.seeds.flat()].join(' '), greek = ['α', 'β'].filter((k) => text.includes(k));
+  return '<details class="coords"><summary>The corners in exact coordinates</summary><p>Take ' + (c.seeds.length > 1 ? 'these points' : 'this point') + ' ' + RULE[c.rule] + ':</p><ul class="plain">' + c.seeds.map((s) => '<li>(' + s.map(esc).join(', ') + ')</li>').join('') + '</ul><p class="fine">At this scale the edge is ' + esc(c.edge) + ' = ' + dec(num(c.edge)) + (e.chiral ? '. This is the right-handed form; change the sign of every coordinate for the other' : '') + '. ' + greek.map((k) => k + ' = ' + esc(D.constants[k].is) + '. ').join('') + legend(text + ' ' + greek.map((k) => D.constants[k].is).join(' ')) + (text.includes('φ') ? 'φ = 1/Φ ≈ 0.618.' : '') + '</p></details>';
+}
 const CHIRAL = 'It has no mirror symmetry, so its mirror image is a second form that cannot be turned into it.';
 // the numbers of a slide at a Platonic end or between stops: measured, not looked up
 function renderCutNumbers() {
@@ -532,14 +550,16 @@ function renderNumbers() {
   const tr = ([name, t, p]) => '<tr><td>' + esc(name) + '</td>' + (edge ? '<td class="ex">' + esc(t) + '</td>' : '') + '<td class="num">' + dec(num(t) / L ** p) + '</td></tr>';
   const f0 = LY.factsOf(e.id), diag = e.faces.filter((f) => D.polygons[f.n]), share = e.from.map(([p, how]) => { const F = famOf(p), key = { cut: Object.keys(F.ids).find((k) => k !== 'cutQ' && F.ids[k] === e.id), expand: 'expand', 'cut both': 'both', 'expand and twist': 'snub' }[how], f = factsAt(F, F.at[key], key === 'snub' ? 'left' : ''); return [platonic(p).name, f.volume / F.whole.volume, f.area / F.whole.area]; });
   if (S.near !== null) { P.innerHTML = '<h2>' + esc(D.nearMiss.name) + '</h2><p>24 corners, 48 edges, 26 faces, the same counts, area and volume as the rhombicuboctahedron.</p><p>' + esc(D.nearMiss.text) + '</p><p class="foot">By Giacomo Aureo. Made with AI.</p>'; return; }
-  P.innerHTML = '<h2>' + esc(e.name) + '</h2><p>' + cfgHtml(e) + ' ' + esc(e.config) + ' · ' + e.corners + ' corners, ' + e.edges + ' edges, ' + faceCount(e) + ' faces (' + facesText(e).join(', ') + ').' + (e.chiral ? ' ' + CHIRAL + ' Shown: the ' + S.hand + '-handed form, its ' + POLY[Math.max(...e.faces.map((f) => f.n))][1] + ' turned ' + (S.hand === 'left' ? 'counterclockwise' : 'clockwise') + ' from the faces of the ' + low(platonicWith(e)) + ', seen from outside. Books differ on which one they call left.' : '') + '</p>'
+  P.innerHTML = '<h2>' + esc(e.name) + '</h2><p>' + cfgHtml(e) + ' ' + esc(e.config) + ' · ' + e.corners + ' corners, ' + e.edges + ' edges, ' + faceCount(e) + ' faces (' + facesText(e).join(', ') + ').' + (e.also ? ' Also called the ' + esc(e.also) + '.' : '') + (e.chiral ? ' ' + CHIRAL + ' Shown: the ' + S.hand + '-handed form, its ' + POLY[Math.max(...e.faces.map((f) => f.n))][1] + ' turned ' + (S.hand === 'left' ? 'counterclockwise' : 'clockwise') + ' from the faces of the ' + low(platonicWith(e)) + ', seen from outside. Books differ on which one they call left.' : '') + '</p>'
     + '<h3>Lengths, area and volume <span class="fine">' + esc(u.line) + '</span></h3><div class="scroll"><table><thead><tr><th>Measure</th>' + (edge ? '<th>Exact</th>' : '') + '<th class="num">Decimal</th></tr></thead><tbody>' + rows.map(tr).join('') + '</tbody></table></div>'
-    + '<p class="fine">' + (edge ? legend(rows.map((r) => r[1]).join(' ')) + 'The exact values are checked in SymPy; the decimals are recomputed from them.' : 'Decimals recomputed from the exact values, which are written for edge = 1. <button type="button" id="toEdge">Show them</button>') + '</p>'
+    + '<p class="fine">' + (edge ? legend(rows.map((r) => r[1]).join(' ')) + 'The exact values are checked in SymPy; the decimals are recomputed from them. For another edge a, multiply lengths by a, the area by a² and the volume by a³.' : 'Decimals recomputed from the exact values, which are written for edge = 1. <button type="button" id="toEdge">Show them</button>') + '</p>'
     + '<p>Roundness ' + dec(f0.round, 3) + ' <span class="fine">(a ball is 1: the area of the ball of the same volume ÷ this area)</span>. Euler’s count: ' + e.corners + ' − ' + e.edges + ' + ' + faceCount(e) + ' = 2.</p>'
+    + cornerHtml(e)
     + (diag.length ? '<h3>Diagonals of the faces <span class="fine">' + esc(u.line) + '</span></h3><div class="scroll"><table><tbody>' + diag.map((f) => '<tr><td>' + glyph(f.n) + ' ' + POLY[f.n][0] + '</td><td>' + D.polygons[f.n].map((t) => (edge ? esc(t) + ' = ' : '') + dec(num(t) / L, 3)).join(', ') + '</td></tr>').join('') + '</tbody></table></div>' : '')
     + '<h3>Left of the solid it comes from</h3><div class="scroll"><table><thead><tr><th>From</th><th class="num">Volume</th><th class="num">Area</th></tr></thead><tbody>' + share.map(([n, v, a]) => '<tr><td>' + esc(n) + '</td><td class="num">' + pct(v) + '</td><td class="num">' + pct(a) + '</td></tr>').join('') + '</tbody></table></div>' + LY.compareHtml()
-    + '<h3>Angles between faces</h3><div class="scroll"><table><thead><tr><th>Where they meet</th><th class="num">Edges</th><th class="num">Angle</th></tr></thead><tbody>' + e.angles.map((a) => '<tr><td>' + a.between.map((n) => glyph(n) + ' ' + POLY[n][0]).join(' and ') + '</td><td class="num">' + a.count + '</td><td class="num">' + dec(Math.acos(num(a.cos)) * 180 / Math.PI, 2) + '°</td></tr>').join('') + '</tbody></table></div>'
-    + '<h3>All 13</h3><div class="scroll"><table><thead><tr><th>Solid</th><th class="num">Corners</th><th class="num">Edges</th><th class="num">Faces</th></tr></thead><tbody>' + order().map((id) => { const x = entryOf(id); return '<tr' + (id === e.id ? ' aria-current="true"' : '') + '><td><button type="button" data-solid="' + id + '">' + esc(x.name) + '</button></td><td class="num">' + x.corners + '</td><td class="num">' + x.edges + '</td><td class="num">' + faceCount(x) + '</td></tr>'; }).join('') + '</tbody></table></div>'
+    + '<h3>Angles between faces <span class="fine">measured inside the solid</span></h3><div class="scroll"><table><thead><tr><th>Where they meet</th><th class="num">Edges</th><th class="num">Angle</th></tr></thead><tbody>' + e.angles.map((a) => '<tr><td>' + a.between.map((n) => glyph(n) + ' ' + POLY[n][0]).join(' and ') + '</td><td class="num">' + a.count + '</td><td class="num">' + dec(Math.acos(num(a.cos)) * 180 / Math.PI, 2) + '°</td></tr>').join('') + '</tbody></table></div>'
+    + coordsHtml(e) + '<h3>All 13</h3><div class="scroll"><table><thead><tr><th>Solid</th><th class="num">Corners</th><th class="num">Edges</th><th class="num">Faces</th></tr></thead><tbody>' + order().map((id) => { const x = entryOf(id); return '<tr' + (id === e.id ? ' aria-current="true"' : '') + '><td><button type="button" data-solid="' + id + '">' + esc(x.name) + '</button></td><td class="num">' + x.corners + '</td><td class="num">' + x.edges + '</td><td class="num">' + faceCount(x) + '</td></tr>'; }).join('') + '</tbody></table></div>'
+    + '<h3>From the roundest</h3><p class="fine">Gap: the angle left open at a corner. Round: 1 for a ball.</p><div class="scroll"><table><thead><tr><th>Solid</th><th class="num">Gap</th><th class="num">Round</th></tr></thead><tbody>' + order().map((id) => [id, LY.factsOf(id).round]).sort((a, b) => b[1] - a[1]).map(([id, r]) => '<tr' + (id === e.id ? ' aria-current="true"' : '') + '><td>' + esc(entryOf(id).name) + '</td><td class="num">' + gapOf(entryOf(id)) + '°</td><td class="num">' + dec(r, 3) + '</td></tr>').join('') + '</tbody></table></div>'
     + '<p class="foot">By Giacomo Aureo. Made with AI.</p>';
   P.querySelectorAll('[data-solid]').forEach((b) => b.onclick = () => { const top = $('#sheet').scrollTop; pick(b.dataset.solid); $('#sheet').scrollTop = top; const n = P.querySelector('[data-solid="' + b.dataset.solid + '"]'); if (n) n.focus({ preventScroll: true }); });
   LY.bindCompare();
@@ -591,7 +611,7 @@ let hashBusy = false;
 function linkNow() {
   const own = [S.unit !== DEFAULTS.unit && 'unit=' + S.unit, S.look !== DEFAULTS.look && 'look=' + S.look, !S.center && 'center=0'].filter(Boolean);
   if (S.gold) return ['golden-' + S.gold, ...own].join('&'); if (S.fill) return ['fill-' + S.fill, S.size && 'size=' + S.size, S.gap && 'gap=' + S.gap, ...own].filter(Boolean).join('&');
-  const q = [...own, S.hold !== DEFAULTS.hold && 'hold=' + S.hold, !S.ghost && 'ghost=0', S.corners && 'corners=1', S.hand === 'right' && 'hand=right', S.sph && 'sph=' + S.sph.split(' ').join('.'), S.labels && 'labels=1', S.dual !== 'off' && 'dual=' + S.dual, S.pair !== 'off' && 'pair=' + S.pair, S.near !== null && 'cap=' + S.near, S.cmp && 'cmp=' + S.cmp, S.cmp && S.by !== 'edge' && 'by=' + S.by].filter(Boolean); if (S.sliding) q.unshift(S.w ? 'map=' + toMap(fam(), S.w).slice(0, 2).map((x) => +x.toFixed(4)).join() : 'at=' + +S.u.toFixed(4)); return S.sliding ? [S.move + '-' + S.from, ...q].join('&') : S.id === D.start && !q.length ? '' : [S.id, ...q].join('&');
+  const q = [...own, S.hold !== DEFAULTS.hold && 'hold=' + S.hold, !S.ghost && 'ghost=0', S.corners && 'corners=1', S.hand === 'right' && 'hand=right', S.sph && 'sph=' + S.sph.split(' ').join('.'), S.labels && 'labels=1', S.dual !== 'off' && 'dual=' + S.dual, S.tet && 'tet=1', S.pair !== 'off' && 'pair=' + S.pair, S.near !== null && 'cap=' + S.near, S.cmp && 'cmp=' + S.cmp, S.cmp && S.by !== 'edge' && 'by=' + S.by].filter(Boolean); if (S.sliding) q.unshift(S.w ? 'map=' + toMap(fam(), S.w).slice(0, 2).map((x) => +x.toFixed(4)).join() : 'at=' + +S.u.toFixed(4)); return S.sliding ? [S.move + '-' + S.from, ...q].join('&') : S.id === D.start && !q.length ? '' : [S.id, ...q].join('&');
 }
 let tourLink = '';   // the link of the tour step's own view
 function setHash(h) {
@@ -611,7 +631,7 @@ function follow(h) {   // open the part of a link after #
     if (m.length === 2 && m.every((x) => x >= 0) && m[0] + m[1] <= 1 && !route().turned) { S.w = fromMap(fam(), [...m, 1 - m[0] - m[1]]); S.u = route().near(toMap(fam(), S.w)).u; S.id = null; }
     else { const key = route().stops.find((x) => x.key === q.stop), u = key ? key.u : Math.max(0, Math.min(1, +q.at || 0)), st = route().stops.find((x) => Math.abs(x.u - u) < 6e-4); S.u = st ? st.u : u; S.id = st && st.id && entryOf(st.id) ? st.id : null; }
   }
-  S.sph = (q.sph || '').split('.').filter((k) => /^(corner|mid|in\d+)$/.test(k)).join(' '); S.labels = q.labels === '1'; S.dual = ['with', 'alone'].includes(q.dual) ? q.dual : 'off'; S.pair = ['side', 'over'].includes(q.pair) ? q.pair : 'off';
+  S.sph = (q.sph || '').split('.').filter((k) => /^(corner|mid|in\d+)$/.test(k)).join(' '); S.labels = q.labels === '1'; S.tet = q.tet === '1'; S.dual = ['with', 'alone'].includes(q.dual) ? q.dual : 'off'; S.pair = ['side', 'over'].includes(q.pair) ? q.pair : 'off';
   S.near = !S.sliding && S.id === D.nearMiss.of && q.cap && +q.cap >= 0 && +q.cap <= 45 ? Math.round(+q.cap * 2) / 2 : null; S.cmp = entryOf(q.cmp) || platonic(q.cmp) ? q.cmp : ''; S.by = ['corner', 'volume'].includes(q.by) ? q.by : 'edge';
   const [, mode, id] = /^(golden|fill)-([\w-]+)$/.exec(hashRoute) || [];
   if (mode === 'golden' && GO.aspect(id)) GO.light(id); else if (mode === 'fill' && SP.fill(id)) SP.show(id, { size: [1, 2, 3].includes(+q.size) ? +q.size : 0, gap: Math.max(0, Math.min(1, +q.gap || 0)) }); else build();
@@ -621,8 +641,9 @@ function follow(h) {   // open the part of a link after #
 
 let setSheet, setTab;
 async function main() {
-  try { const r = await fetch(new URL('../data/archimedean-solids.json?v=2', import.meta.url)); if (!r.ok) throw new Error(r.status); D = await r.json(); NAMES = constantsOf(D); }
-  catch (e) { console.error('Archimedean data not loaded:', e); $('#dataNote').hidden = false; $('#dataRetry').onclick = () => location.reload(); loaded('__asReady'); return; }
+  let why = 'the request did not get through';   // what went wrong, for the still page that stands in
+  try { const r = await fetch(new URL('../data/archimedean-solids.json?v=3', import.meta.url)); why = 'the server answered ' + r.status; if (!r.ok) throw new Error(r.status); why = 'the file is damaged'; D = await r.json(); NAMES = constantsOf(D); }
+  catch (e) { console.error('Archimedean data not loaded:', e); $('#dataWhy').textContent = why; $('#noGLWhy').hidden = true; $('#dataNote').hidden = false; $('#dataRetry').onclick = () => location.reload(); showFallback(); loaded('__asReady'); return; }
   const ctx = { S, D, V, G, num, low, article, esc, dec, colorOf, glyph, POLY, SIZE, HOLD_C, $, $$, entryOf, platonic, everything, modelOf, faceMesh, geoOf, names: NAMES, at, here, kindSides, lengthText, relayer, setNear, setHash: () => setHash(), centerMark, drawn: () => modelNow(), scaleNow: () => shownR / (S.sliding ? here().f.corner : num(at().cornerRadius)),
     layers: () => LY, pick, goStop: openStop, rebuild, clearGold, leave, settle, famOf, shapesNow, stem, isDark, invalidate, fit: () => V.fitTo(fitR()), closeSheet: () => setSheet(false), endFill: () => pick(S.id) };
   ctx.golden = GO = initGolden(ctx); ctx.space = SP = initSpace(ctx); MK = initMake(ctx); LY = initLayers(ctx);

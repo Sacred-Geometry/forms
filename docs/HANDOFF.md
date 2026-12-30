@@ -18,7 +18,7 @@ Updated 22 Dec 2026, after the audit of all pages ([forms#35](https://github.com
 - Earlier GPT audit (S9, 14 Dec, [forms#12](https://github.com/Sacred-Geometry/forms/pull/12)), dismissed there, so no need to raise again: smoke test in CI (owner's rule: slower, less steady), a data-fetch warning (no failure found), a Φ/φ key (the box exists), self-hosting three.js (pinned, not needed now). Its three open items are done (I33, I34, I35).
 - Share card (`og-image.png`) kicker now says FORMS, not GOLDEN SECTION.
 - No-WebGL fallback (`#noGL`) has a table of the nine steps, recomputed from the data by `tools/validate.mjs` (I33).
-- `tools/check-live.mjs` and `.github/workflows/check-live.yml`: after each Pages deploy, the published files must match the commit (I35). A manual run in Actions and a local run against the live site passed on 17 Dec; the automatic run after a deploy is not yet seen, so check that the next deploy of `main` starts "Check deployed site".
+- `tools/check-live.mjs` and `.github/workflows/check-live.yml`: after each Pages deploy, the published files must match the commit (I35). A manual run in Actions and a local run against the live site passed on 17 Dec; it never started after a deploy, so since 30 Dec it starts on each push to `main` and waits for the deploy.
 
 ## Known problems
 - Labels on the center line can overlap when it points at the camera; the ruler is drawn only on the grid nearest the center.

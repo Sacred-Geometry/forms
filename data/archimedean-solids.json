@@ -101,6 +101,7 @@
   {
    "id": "rhombicuboctahedron",
    "name": "Rhombicuboctahedron",
+   "also": "small rhombicuboctahedron",
    "config": "3.4.4.4",
    "family": "cube",
    "from": [["cube", "expand"], ["octahedron", "expand"]],
@@ -117,6 +118,7 @@
   {
    "id": "truncated-cuboctahedron",
    "name": "Truncated cuboctahedron",
+   "also": "great rhombicuboctahedron",
    "config": "4.6.8",
    "family": "cube",
    "from": [["cube", "cut both"], ["octahedron", "cut both"]],
@@ -141,6 +143,7 @@
   {
    "id": "snub-cube",
    "name": "Snub cube",
+   "also": "snub cuboctahedron",
    "config": "3.3.3.3.4",
    "family": "cube",
    "from": [["cube", "expand and twist"], ["octahedron", "expand and twist"]],
@@ -206,6 +209,7 @@
   {
    "id": "rhombicosidodecahedron",
    "name": "Rhombicosidodecahedron",
+   "also": "small rhombicosidodecahedron",
    "config": "3.4.5.4",
    "family": "dodeca",
    "from": [["dodecahedron", "expand"], ["icosahedron", "expand"]],
@@ -226,6 +230,7 @@
   {
    "id": "truncated-icosidodecahedron",
    "name": "Truncated icosidodecahedron",
+   "also": "great rhombicosidodecahedron",
    "config": "4.6.10",
    "family": "dodeca",
    "from": [["dodecahedron", "cut both"], ["icosahedron", "cut both"]],
@@ -254,6 +259,7 @@
   {
    "id": "snub-dodecahedron",
    "name": "Snub dodecahedron",
+   "also": "snub icosidodecahedron",
    "config": "3.3.3.3.5",
    "family": "dodeca",
    "from": [["dodecahedron", "expand and twist"], ["icosahedron", "expand and twist"]],
@@ -363,10 +369,10 @@
     { "id": "corner", "name": "The sphere through the corners", "text": "The violet ball passes through every corner and keeps its size, so the solid always fits exactly inside it." }
   ],
   "about": [
-    "An Archimedean solid has regular faces of two or more kinds, and the same faces in the same order round every corner. All its edges have one length.",
+    "An Archimedean solid is convex (it has no dents). Its faces are regular polygons of two or more kinds, all its edges have one length, and the same faces meet in the same order round every corner.",
     "The whole solid also has to look the same from every corner: some turn or mirror image of it carries any corner to any other. That is what rules out the near miss, which has the same faces round each corner but not that symmetry.",
     "There are 13. The two snub solids each come in a left-hand and a right-hand form, counted here as one.",
-    "A name such as 3.6.6 lists the faces round a corner by their number of sides: a triangle and two hexagons.",
+    "A name such as 3.6.6 lists the faces in order round a corner by their number of sides: a triangle and two hexagons. Books call it the vertex configuration, a vertex being a corner.",
     "Prisms and antiprisms fit the rule too: two equal regular polygons joined by a ring of squares, or by a ring of triangles. There is one of each for every number of sides, so they are kept apart as two endless families. The cube is the square prism, and the octahedron the triangular antiprism."
   ],
   "history": [
@@ -378,11 +384,15 @@
   ],
   "everyday": [
     "Football: the classic soccer ball of 12 pentagons and 20 hexagons is a truncated icosahedron, blown up round. The Telstar of the 1970 World Cup made the pattern famous.",
-    "Carbon: 60 atoms sit at the corners of a truncated icosahedron in the molecule C₆₀, found in 1985.",
+    "Carbon: 60 atoms sit at the corners of a truncated icosahedron in the molecule C₆₀, found in 1985. Any closed cage of pentagons and hexagons with three faces at each corner has exactly 12 pentagons, however many hexagons: each corner is shared by three faces and each edge by two, and then corners − edges + faces = 2 leaves only 12.",
     "Minerals: the cages in the zeolite faujasite are shaped like truncated octahedra.",
     "Packing: the truncated octahedron fills space on its own (see the Space tab)."
   ],
   "sources": [
+    {"title": "Archimedean Solid (Wolfram MathWorld)", "url": "https://mathworld.wolfram.com/ArchimedeanSolid.html", "for": "the definition by symmetry, the other names, and the tetrahedron round each solid, which it credits to Anthony Pugh (1976)"},
+    {"title": "Branko Grünbaum, An enduring error (Elemente der Mathematik, 2009)", "url": "https://doi.org/10.4171/EM/120", "for": "the near miss"},
+    {"title": "Angular defect (Wikipedia)", "url": "https://en.wikipedia.org/wiki/Angular_defect", "for": "Descartes’ theorem on the gaps at the corners"},
+    {"title": "Fullerene (Wikipedia)", "url": "https://en.wikipedia.org/wiki/Fullerene", "for": "the 12 pentagons"},
     {"title": "Archimedean solid (Wikipedia)", "url": "https://en.wikipedia.org/wiki/Archimedean_solid", "for": "the list of 13, their names, corner patterns, counts and history"},
     {"title": "Truncated icosahedron (Wikipedia)", "url": "https://en.wikipedia.org/wiki/Truncated_icosahedron", "for": "the football and C₆₀"},
     {"title": "Truncated octahedron (Wikipedia)", "url": "https://en.wikipedia.org/wiki/Truncated_octahedron", "for": "the zeolite"},
@@ -434,6 +444,7 @@
       {"id": "radius", "group": "one", "title": "A radius of Φ", "ratio": "Φ", "solid": "icosidodecahedron", "lines": [[["0", "0", "0"], ["0", "2Φ", "0"], "long"], [["0", "2Φ", "0"], ["Φ", "Φ²", "1"], "short"]], "text": "The corners of the icosidodecahedron sit exactly Φ edges from its center.", "work": "Corner radius ÷ edge = Φ. The six corners on the axes are at 2Φ, with edge 2."},
       {"id": "box", "group": "one", "title": "Three golden boxes", "ratio": "1 : Φ : Φ²", "solid": "icosidodecahedron", "box": ["1", "Φ", "Φ²"], "text": "Three boxes with sides 1, Φ and Φ² hold 24 of the icosidodecahedron’s 30 corners. The other six lie on the axes. Each box has golden rectangles on four of its six faces.", "work": "Sides 2, 2Φ and 2Φ² with edge 2. One box is drawn; the other two are the same box turned."},
       {"id": "pentagram", "group": "one", "title": "The pentagon’s diagonals", "ratio": "Φ", "solid": "icosidodecahedron", "face": 5, "text": "In each pentagon a diagonal is Φ times a side, and two diagonals cut each other in the golden section. Every solid with pentagons has this.", "work": "Diagonal ÷ side = Φ. The five diagonals are drawn on one pentagon of the icosidodecahedron."},
+      {"id": "decagon", "group": "one", "title": "The decagon’s diagonals", "ratio": "Φ²", "solid": "truncated-dodecahedron", "lines": [[["Φ", "−2", "Φ²"], ["φ", "−Φ", "2Φ"], "short"], [["φ", "−Φ", "2Φ"], ["φ", "Φ", "2Φ"], "long"], [["φ", "−Φ", "2Φ"], ["Φ²", "Φ", "2"], "mid", "2Φ"]], "text": "A regular decagon has diagonals of four lengths. The second is Φ² times a side, and the longest, straight across the middle, is 2Φ sides. The first and the third are not powers of Φ, but the third is Φ times the first. The truncated icosidodecahedron’s decagons have the same.", "work": "With side 1: √(2 + Φ), Φ², √(5 + 2√5) and 2Φ, and (5 + 2√5) ÷ (2 + Φ) = Φ². In the drawing the side is 2φ."},
       {"id": "phi3box", "group": "one", "title": "A box Φ³ long", "ratio": "1 : 1 : Φ³", "solid": "rhombicosidodecahedron", "box": ["1", "1", "Φ³"], "text": "Eight of the rhombicosidodecahedron’s corners form a box with square ends one edge wide, Φ³ = 4.236 edges long. The ends are two opposite squares.", "work": "Sides 2, 2 and 2Φ³ with edge 2."},
       {"id": "rid-rect", "group": "one", "title": "A golden rectangle across it", "ratio": "Φ", "solid": "rhombicosidodecahedron", "rect": [["Φ²", "Φ", "2Φ"], ["Φ²", "−Φ", "2Φ"], ["−Φ²", "−Φ", "2Φ"], ["−Φ²", "Φ", "2Φ"]], "text": "Four corners of the rhombicosidodecahedron make a flat golden rectangle, Φ by Φ² edges.", "work": "Sides 2Φ and 2Φ² with edge 2; Φ² ÷ Φ = Φ."},
       {"id": "td-rect", "group": "one", "title": "A golden rectangle, Φ² by Φ³", "ratio": "Φ", "solid": "truncated-dodecahedron", "rect": [["Φ", "2", "Φ²"], ["−Φ", "2", "Φ²"], ["−Φ", "2", "−Φ²"], ["Φ", "2", "−Φ²"]], "text": "Four corners of the truncated dodecahedron make a golden rectangle, Φ² by Φ³ edges.", "work": "Sides 2Φ and 2Φ² with edge 2φ."},
