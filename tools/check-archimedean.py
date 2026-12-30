@@ -674,10 +674,12 @@ for a in D['golden']['aspects']:
                     v_ = sub(c_, q)   # equal angles with the base and with the long side: cos = dot over the lengths e and Φe
                     check(in_field('Φ', F) * dot(v_, sub(p, q)) == dot(v_, sub(t_, q)), name + ': that line halves the angle')
                     check(at_(q, c_, f_) == at_(p, c2_, f_), name + ': the two lines cross at their golden cuts')
-            tip_ = L[3][0]
-            (a_, cb_, _), (b_, ca_, _), (a2_, b2_, _) = L[:3]
-            check(tip_ in w4 and (a2_, b2_) == (a_, b_) and {a_, b_} <= set(C_[tuple(F.q(0) - x_ for x_ in tip_)]) and cb_ == at_(tip_, b_, f_) and ca_ == at_(tip_, a_, f_), name + ': the lines drawn')
-            check([l_[:2] for l_ in L[3:]] == [(tip_, cb_), (cb_, b_), (tip_, ca_), (ca_, a_)], name + ': the parts drawn')
+            (a_, x_, _), (x1_, cb_, _), (b_, x2_, _), (x3_, ca_, _), (a2_, b2_, _) = L[:5]; tip_ = L[5][0]
+            check(tip_ in w4 and (a2_, b2_) == (a_, b_) and {a_, b_} <= set(C_[tuple(F.q(0) - v_ for v_ in tip_)]) and cb_ == at_(tip_, b_, f_) and ca_ == at_(tip_, a_, f_), name + ': the lines drawn')
+            check(x_ == x1_ == x2_ == x3_ == at_(a_, cb_, f_) == at_(b_, ca_, f_), name + ': the crossing point')
+            check([l_[:2] for l_ in L[5:]] == [(tip_, cb_), (cb_, b_), (tip_, ca_), (ca_, a_)], name + ': the parts drawn')
+            t1_, t2_, t3_ = [P3(v_) for v_ in a['fill']]
+            check((t1_, t2_, t3_) == (a_, b_, cb_) and d2(t1_, t2_) == d2(t1_, t3_) == e2_ and d2(t2_, t3_) == f2_ * e2_ and d2(t1_, t2_) == in_field('Φ²', F) * d2(t2_, t3_), name + ': the small triangle is golden')
 for n_, list_ in D['polygons'].items():
     if n_ != 'note':
         for i, t_ in enumerate(list_):

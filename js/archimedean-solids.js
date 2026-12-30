@@ -5,7 +5,7 @@ import { createViewer, bindShell, toast, loaded, showFallback, THREE } from './v
 import { colorField, normHex } from './color-picker.js?v=1';
 import { exact, constantsOf, solidFor, familyOf, shapeAt, factsAt, normalOf, routeIn, toMap, fromMap, turnOf, snubOf } from './archimedean-math.js?v=1';
 import { initLayers, LAYER_DEFAULTS } from './archimedean-layers.js?v=2';
-import { initGolden } from './archimedean-golden.js?v=7';
+import { initGolden } from './archimedean-golden.js?v=8';
 import { initSpace } from './archimedean-space.js?v=2';
 import { initMake } from './archimedean-make.js?v=3';
 import { capTurned } from './archimedean-forms.js?v=1';
@@ -47,14 +47,16 @@ const fitR = () => S.gold && GO.aspect().wire ? shownR * 1.3 : SIZE * (S.sliding
 let LY = null, GO = null, SP = null, MK = null;   // the layers, the Golden, Space and Make tabs, once the data is here
 
 // ---------- colors: one for each kind of face, the edges and the center point ----------
-const BASE = { 3: '#d9a93a', 4: '#2f78c4', 5: '#c8452f', 6: '#1f9e89', 8: '#7a4fc9', 10: '#b8437c', center: '#e0553f' };
+const BASE = { 3: '#d9a93a', 4: '#2f78c4', 5: '#c8452f', 6: '#1f9e89', 8: '#7a4fc9', 10: '#b8437c', center: '#e0553f', gLong: '#e0a010', gShort: '#d23b2a', gMid: '#2f78c4', gExtra: '#8a3fc9', gPoint: '#2b2118' };   // g…: what the Golden tab draws
 const baseColor = (k) => (k === 'edge' ? (isDark() ? '#e6d6b4' : '#4a3621') : BASE[k]);
 const CUST = {};   // only what the visitor changed, kept in this browser; not part of a link or of Reset
 try { for (const [k, v] of Object.entries(JSON.parse(store.get('forms.archimedean.colors') || '{}'))) if ((k in BASE || k === 'edge') && normHex(v)) CUST[k] = normHex(v); } catch (e) {}
+const GOLD_ROWS = [['gLong', 'Longer part'], ['gShort', 'Shorter part'], ['gMid', 'Middle and guide lines'], ['gExtra', 'Construction lines'], ['gPoint', 'Points']];
 const colorOf = (k) => CUST[k] || baseColor(k);
 const saveColors = () => store.set('forms.archimedean.colors', Object.keys(CUST).length ? JSON.stringify(CUST) : null);
 function paint() {   // colors alone, so a pick shows while it is dragged
   for (const n of sidesN) document.documentElement.style.setProperty('--f' + n, colorOf(n));
+  for (const [k] of GOLD_ROWS) document.documentElement.style.setProperty('--' + k, colorOf(k)); if (GO && LY) GO.recolor();
   for (const m of faceMeshes) {
     const [a, b, w] = m.userData.mix || [m.userData.n, 0, 0], c = new THREE.Color(colorOf(a)); if (w) c.lerp(new THREE.Color(colorOf(b)), w);
     for (const o of [m, ...m.children]) o.material.color.copy(c);
@@ -328,6 +330,7 @@ function tourTo(i) {
   const keep = { look: S.look, unit: S.unit, center: S.center }; follow(D.tour[i].go); Object.assign(S, keep); S.tour = i; tourLink = linkNow(); rebuild(); view(S.fill ? 'fit' : 'free');
 }
 function openStop(from, move, key) { startCut(from, move); slideTo(route().stops.find((x) => x.key === key).u, move); }
+function openColors() { setSheet(true); setTab('explore'); $('#sec-colors').open = true; const h = $('#goldLines'); h.scrollIntoView({ block: 'start' }); h.nextElementSibling.querySelector('input').focus({ preventScroll: true }); }
 function clearGold() { GO.unlight(); rebuild(); }
 function rebuild() { ease = null; G.scale.setScalar(1); build(); V.fitTo(fitR()); sync(); setHash(); }
 // every shape on show, for the STL
@@ -410,7 +413,7 @@ function renderTour() {   // the card once; syncCard() fills it, so a drag on th
 }
 function syncCard() {
   const T = S.tour >= 0 && D.tour[S.tour], g = S.gold && GO.aspect(); $('#cTour').hidden = !T; document.body.classList.toggle('touring', !!T); document.body.classList.toggle('lit', !!(g || S.fill)); if (T) { $('#tNum').textContent = 'Tour, ' + (S.tour + 1) + ' of ' + D.tour.length; $('#tTitle').textContent = T.title; if ($('#tText').textContent !== T.text) $('#tText').textContent = T.text; }
-  $('#cGold').hidden = !g; if (g) $('#cGoldT').innerHTML = '<b>' + esc(g.title) + (g.title.includes(g.ratio) ? '' : ' · ' + esc(g.ratio)) + '</b>' + (T ? '' : '<br>' + esc(g.text));
+  $('#cGold').hidden = !g; if (g) $('#cGoldT').innerHTML = '<b>' + esc(g.title) + (g.title.includes(g.ratio) ? '' : ' · ' + esc(g.ratio)) + '</b>' + (T ? '' : '<br>' + GO.say(g.text));
   if (S.fill) return syncFill();
   const nearT = S.near !== null && (S.near === 45 ? D.nearMiss.name : S.near === 0 ? '' : 'Cap turned ' + S.near + '°');
   const e = at(), all = order(), family = e && D.families.find((f) => f.id === e.family), sl = S.from && slideText(), st = S.from && stopAt(), name = e ? e.name : sl.name, faces = facesNow(), text = (id, t) => { const el = $(id); if (el.textContent !== t) el.textContent = t; };
@@ -474,7 +477,7 @@ function renderExplore() {
       + '<label class="tog"><input type="checkbox" id="center"> Center point</label>'
       + '<label class="field"><span>Spin direction</span><select class="spinDir" id="spinDir2"><option value="cw">↻ Clockwise, seen from above</option><option value="ccw">↺ Counterclockwise</option></select></label>'
       + '<label class="field"><span>Spin speed</span><select id="spinSpeed"><option value="0.5">Slow</option><option value="1.2" selected>Gentle</option><option value="3">Brisk</option></select></label></div></details>'
-    + LY.sections + '<details class="sec" open id="sec-colors"><summary>Colors <span id="stColors"></span></summary><div class="secBody"><p class="fine">One color for each kind of face, on every solid. Your colors are kept in this browser; Reset at the top leaves them alone.</p><div id="colors"></div><button type="button" id="colorsReset">Reset the colors</button></div></details>'
+    + LY.sections + '<details class="sec" open id="sec-colors"><summary>Colors <span id="stColors"></span></summary><div class="secBody"><p class="fine">One color for each kind of face, on every solid, and one for each kind of line in the Golden tab. Your colors are kept in this browser; Reset at the top leaves them alone.</p><div id="colors"></div><button type="button" id="colorsReset">Reset the colors</button></div></details>'
     + '<details class="sec" id="sec-unit"><summary>Unit <span id="stUnit"></span></summary><div class="secBody"><p class="fine">Pick which length of the solid counts as 1. The Numbers tab follows; the model keeps its size on screen.</p><label class="field"><span>Measure in</span><select id="unitSel">'
       + Object.entries(UNITS).map(([k, u]) => '<option value="' + k + '">' + esc(u.label) + '</option>').join('') + '</select></label></div></details>'
     + '<details class="sec" id="sec-about"><summary>What makes a solid Archimedean</summary><div class="secBody">' + D.about.map((t) => '<p>' + esc(t) + '</p>').join('') + '</div></details>'
@@ -493,8 +496,9 @@ function renderExplore() {
 let fields = {};
 function renderColors() {
   const box = $('#colors'); box.innerHTML = ''; fields = {};
-  const rows = [...sidesN.map((n) => [n, POLY[n][1][0].toUpperCase() + POLY[n][1].slice(1)]), ['edge', 'Edges and corners'], ['center', 'Center point']];
+  const rows = [...sidesN.map((n) => [n, POLY[n][1][0].toUpperCase() + POLY[n][1].slice(1)]), ['edge', 'Edges and corners'], ['center', 'Center point'], ...GOLD_ROWS];
   for (const [k, name] of rows) {
+    if (k === 'gLong') { const h = document.createElement('h3'); h.id = 'goldLines'; h.textContent = 'Golden tab'; box.appendChild(h); }
     const row = document.createElement('div'); row.className = 'crow'; row.dataset.k = k;
     row.innerHTML = '<span class="cname">' + name + ' <small></small></span><button type="button" class="creset none" aria-label="' + name + ': back to the default color" title="Back to the default">↺</button>';
     const f = colorField({ label: name + ' color', value: colorOf(k), onInput: (h) => { CUST[k] = h; paint(); }, onCommit: (h) => { if (h === baseColor(k)) delete CUST[k]; else CUST[k] = h; saveColors(); paint(); colorState(); } });
@@ -643,10 +647,10 @@ function follow(h) {   // open the part of a link after #
 let setSheet, setTab;
 async function main() {
   let why = 'the request did not get through';   // what went wrong, for the still page that stands in
-  try { const r = await fetch(new URL('../data/archimedean-solids.json?v=7', import.meta.url)); why = 'the server answered ' + r.status; if (!r.ok) throw new Error(r.status); why = 'the file is damaged'; D = await r.json(); NAMES = constantsOf(D); }
+  try { const r = await fetch(new URL('../data/archimedean-solids.json?v=8', import.meta.url)); why = 'the server answered ' + r.status; if (!r.ok) throw new Error(r.status); why = 'the file is damaged'; D = await r.json(); NAMES = constantsOf(D); }
   catch (e) { console.error('Archimedean data not loaded:', e); $('#dataWhy').textContent = why; $('#noGLWhy').hidden = true; $('#dataNote').hidden = false; $('#dataRetry').onclick = () => location.reload(); showFallback(); loaded('__asReady'); return; }
   const ctx = { S, D, V, G, num, low, article, esc, dec, colorOf, glyph, POLY, SIZE, HOLD_C, $, $$, entryOf, platonic, everything, modelOf, faceMesh, geoOf, names: NAMES, at, here, kindSides, lengthText, relayer, setNear, setHash: () => setHash(), centerMark, drawn: () => modelNow(), scaleNow: () => shownR / (S.sliding ? here().f.corner : num(at().cornerRadius)),
-    layers: () => LY, pick, goStop: openStop, rebuild, clearGold, leave, settle, famOf, shapesNow, stem, isDark, invalidate, fit: () => V.fitTo(fitR()), closeSheet: () => setSheet(false), endFill: () => pick(S.id) };
+    layers: () => LY, pick, goStop: openStop, rebuild, clearGold, openColors, picked: (k) => k in CUST, leave, settle, famOf, shapesNow, stem, isDark, invalidate, fit: () => V.fitTo(fitR()), closeSheet: () => setSheet(false), endFill: () => pick(S.id) };
   ctx.golden = GO = initGolden(ctx); ctx.space = SP = initSpace(ctx); MK = initMake(ctx); LY = initLayers(ctx);
   settle(D.start); renderExplore(); renderTour();
   $('#solidSel').innerHTML = '<option value="" hidden>On a slide</option>' + D.families.map((f) => '<optgroup label="' + esc(f.name) + '">' + f.solids.map((id) => '<option value="' + id + '">' + esc(entryOf(id).name) + '</option>').join('') + '</optgroup>').join('');

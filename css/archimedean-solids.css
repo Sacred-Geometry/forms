@@ -16,11 +16,12 @@
 #tour .made{margin:0 0 10px;padding:0 0 0 18px;font-size:14px;line-height:1.45}#tour .made li{margin:0 0 3px}
 #colors .crow .poly{order:0}
 #colors .crow small{color:var(--muted);font-size:13px}
+#goldLines{font-size:14px;color:var(--muted);margin:12px 0 4px;scroll-margin-top:60px}#goldColors{min-height:38px;font-size:14px;margin:8px 0 0 6px}
 #colorsReset{min-height:38px;font-size:13px;margin-top:6px}
 #pane-numbers td.ex{overflow-wrap:anywhere}
 #pane-numbers table button{min-height:32px;padding:4px 8px;text-align:left;line-height:1.25;background:none;border-color:transparent;color:var(--bronze);text-decoration:underline;text-underline-offset:3px}
 #pane-numbers tr[aria-current] td{background:var(--chip)}
-@media(pointer:coarse){#title .hrow .resetTo{min-height:40px}#colorsReset,#pane-numbers table button{min-height:44px}}
+@media(pointer:coarse){#title .hrow .resetTo{min-height:40px}#colorsReset,#goldColors,#pane-numbers table button{min-height:44px}}
 #tour .cnt{white-space:nowrap}#tour .cnt::before{content:'· '}
 @media(max-width:820px){#solidSel{max-width:210px}#tour .made{font-size:13px}#title .hrow h1{font-size:20px}}
 /* the cut slider: its stops are marked with the faces of the solid there */
