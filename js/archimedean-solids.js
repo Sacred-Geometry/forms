@@ -642,7 +642,7 @@ function follow(h) {   // open the part of a link after #
 let setSheet, setTab;
 async function main() {
   let why = 'the request did not get through';   // what went wrong, for the still page that stands in
-  try { const r = await fetch(new URL('../data/archimedean-solids.json?v=3', import.meta.url)); why = 'the server answered ' + r.status; if (!r.ok) throw new Error(r.status); why = 'the file is damaged'; D = await r.json(); NAMES = constantsOf(D); }
+  try { const r = await fetch(new URL('../data/archimedean-solids.json?v=4', import.meta.url)); why = 'the server answered ' + r.status; if (!r.ok) throw new Error(r.status); why = 'the file is damaged'; D = await r.json(); NAMES = constantsOf(D); }
   catch (e) { console.error('Archimedean data not loaded:', e); $('#dataWhy').textContent = why; $('#noGLWhy').hidden = true; $('#dataNote').hidden = false; $('#dataRetry').onclick = () => location.reload(); showFallback(); loaded('__asReady'); return; }
   const ctx = { S, D, V, G, num, low, article, esc, dec, colorOf, glyph, POLY, SIZE, HOLD_C, $, $$, entryOf, platonic, everything, modelOf, faceMesh, geoOf, names: NAMES, at, here, kindSides, lengthText, relayer, setNear, setHash: () => setHash(), centerMark, drawn: () => modelNow(), scaleNow: () => shownR / (S.sliding ? here().f.corner : num(at().cornerRadius)),
     layers: () => LY, pick, goStop: openStop, rebuild, clearGold, leave, settle, famOf, shapesNow, stem, isDark, invalidate, fit: () => V.fitTo(fitR()), closeSheet: () => setSheet(false), endFill: () => pick(S.id) };
