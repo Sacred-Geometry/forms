@@ -594,6 +594,9 @@ for a in D['golden']['aspects']:
         said += list(zip(a.get('tags', [a['ratio'], '1']), reversed(s2)))
     if 'lines' in a:
         said += [(t[0] if t else {'long': a['ratio'], 'short': '1'}[k], d2(P3(p), P3(q))) for p, q, k, *t in a['lines']]
+    if 'edge' in a:   # the edge of the solid drawn inside, in units of the short line
+        said.append((a['edge'][2], d2(P3(a['edge'][0]), P3(a['edge'][1]))))
+        check('unit' in a or said[-1][1] == in_field(a['edge'][2], F) ** 2 * next(iter(short_)), name + ': the inner solid\'s edge is ' + a['edge'][2])
     check(all(x_ != y_ or m_ == n_ for (x_, m_), (y_, n_) in combinations(said, 2)), name + ': no label stands for two lengths')
     if 'unit' in a:
         check(said and all(m_ == (in_field(x_, F) * in_field(a['unit'], F)) ** 2 for x_, m_ in said), name + ': every label is a length in the unit ' + a['unit'])
@@ -642,6 +645,8 @@ for a in D['golden']['aspects']:
         w4 = [P3(x_) for x_ in a['wire']]
         check(len(C_) == 20 and all(c in C_ for c in w4) and len({d2(p, q) for p, q in combinations(w4, 2)}) == 1, name + ': a regular tetrahedron on four of the 20 face centers')
         check(simplify(num(a['ball']) ** 2 - Rational(1, 3)) == 0 and all(dot(c, c) == th and all(dot(c, sub(p, c)) == F.q(0) for p in C_[c]) for c in C_), name + ': the sphere touches every face at its center')
+        check(F.q(9) * d2(w4[0], w4[1]) == F.q(2) * in_field('Φ²', F) ** 2 * e2_, name + ': the tetrahedron\'s edge is Φ²√2/3 of the icosahedron\'s')
+        check('edge' not in a or {P3(x_) for x_ in a['edge'][:2]} <= set(w4), name + ': the edge named is one of the tetrahedron\'s')
         if a['id'] == 'tet-midline':
             far = set()
             for t_ in combinations(w4, 3):

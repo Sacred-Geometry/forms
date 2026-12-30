@@ -5,7 +5,7 @@ import { createViewer, bindShell, toast, loaded, showFallback, THREE } from './v
 import { colorField, normHex } from './color-picker.js?v=1';
 import { exact, constantsOf, solidFor, familyOf, shapeAt, factsAt, normalOf, routeIn, toMap, fromMap, turnOf, snubOf } from './archimedean-math.js?v=1';
 import { initLayers, LAYER_DEFAULTS } from './archimedean-layers.js?v=2';
-import { initGolden } from './archimedean-golden.js?v=8';
+import { initGolden } from './archimedean-golden.js?v=9';
 import { initSpace } from './archimedean-space.js?v=2';
 import { initMake } from './archimedean-make.js?v=3';
 import { capTurned } from './archimedean-forms.js?v=1';
@@ -647,7 +647,7 @@ function follow(h) {   // open the part of a link after #
 let setSheet, setTab;
 async function main() {
   let why = 'the request did not get through';   // what went wrong, for the still page that stands in
-  try { const r = await fetch(new URL('../data/archimedean-solids.json?v=8', import.meta.url)); why = 'the server answered ' + r.status; if (!r.ok) throw new Error(r.status); why = 'the file is damaged'; D = await r.json(); NAMES = constantsOf(D); }
+  try { const r = await fetch(new URL('../data/archimedean-solids.json?v=9', import.meta.url)); why = 'the server answered ' + r.status; if (!r.ok) throw new Error(r.status); why = 'the file is damaged'; D = await r.json(); NAMES = constantsOf(D); }
   catch (e) { console.error('Archimedean data not loaded:', e); $('#dataWhy').textContent = why; $('#noGLWhy').hidden = true; $('#dataNote').hidden = false; $('#dataRetry').onclick = () => location.reload(); showFallback(); loaded('__asReady'); return; }
   const ctx = { S, D, V, G, num, low, article, esc, dec, colorOf, glyph, POLY, SIZE, HOLD_C, $, $$, entryOf, platonic, everything, modelOf, faceMesh, geoOf, names: NAMES, at, here, kindSides, lengthText, relayer, setNear, setHash: () => setHash(), centerMark, drawn: () => modelNow(), scaleNow: () => shownR / (S.sliding ? here().f.corner : num(at().cornerRadius)),
     layers: () => LY, pick, goStop: openStop, rebuild, clearGold, openColors, picked: (k) => k in CUST, leave, settle, famOf, shapesNow, stem, isDark, invalidate, fit: () => V.fitTo(fitR()), closeSheet: () => setSheet(false), endFill: () => pick(S.id) };
