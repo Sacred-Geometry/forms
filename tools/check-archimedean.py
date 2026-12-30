@@ -539,8 +539,8 @@ for a in D['golden']['aspects']:
     name = 'golden ' + a['id']
     if 'compare' in a:
         A_, B_ = [next(s for s in D['solids'] if s['id'] == i) for i in (a['solid'], a['compare'])]
-        pick_ = lambda e: {'mid': e['edgeRadius'], 'corner': e['cornerRadius']}.get(a['sph']) or next(f['distance'] for f in e['faces'] if 'in' + str(f['n']) == a['sph'])
-        check(simplify(num(pick_(A_)) - num(a['ratio']) * num(pick_(B_))) == 0, name + ': ' + a['ratio'])
+        pick_ = lambda e, k: {'mid': e['edgeRadius'], 'corner': e['cornerRadius']}.get(k) or next(f['distance'] for f in e['faces'] if 'in' + str(f['n']) == k)
+        check(simplify(num(pick_(A_, a['sph'])) - num(a['ratio']) * num(pick_(B_, a.get('vs', a['sph'])))) == 0, name + ': ' + a['ratio'])
         continue
     F, V, S = built[a['solid'] if 'solid' in a else {'tetrahedron': 'dodecahedron', 'dodecahedron': 'dodecahedron', 'cube': 'cube'}[a['slide']['from']]]
     P3 = lambda p: tuple(in_field(x_, F) for x_ in p)
