@@ -651,12 +651,16 @@ for a in D['golden']['aspects']:
             far = set()
             for t_ in combinations(w4, 3):
                 m_ = [half(p, q) for p, q in combinations(t_, 2)]
+                for p, q in combinations(m_, 2):
+                    ends_ = [tuple(x_ + in_field('Φ', F) * (y_ - x_) for x_, y_ in zip(*o_)) in C_ for o_ in ((p, q), (q, p))]
+                    check(sorted(ends_) == [False, True], name + ': one way round the line ends at a touching point, the other way between them')
                 for p, q in permutations(m_, 2):
                     e_ = tuple(x_ + in_field('Φ', F) * (y_ - x_) for x_, y_ in zip(p, q))
                     check(dot(e_, e_) == th, name + ': a midline carried on by the golden section ends on the sphere')
                     if e_ in C_: far.add(e_)
             minus = {tuple(F.q(0) - x_ for x_ in p) for p in w4}
             check(len(far) == 12 and not far & set(w4) and far | set(w4) | minus == set(C_), name + ': twelve lines find twelve touching points, and the last four are opposite the corners')
+            check(simplify(num('2Φ') / num('3√2/Φ') - num('Φ²√2/3')) == 0 and F.q(18) * next(iter(short_)) == in_field('Φ', F) ** 2 * e2_, name + ': where the shorter part is 1, the icosahedron\'s edge is 3√2/Φ')
             mids = {half(p, q) for p, q in combinations(w4, 2)}
             check(L[0][0] in mids and L[0][1] in mids and L[1][1] in far, name + ': the line drawn')
             c_, p_ = [P3(x_) for x_ in a['ring']]
