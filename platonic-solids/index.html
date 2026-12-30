@@ -19,7 +19,7 @@
 <meta name="twitter:image" content="https://sacred-geometry.github.io/forms/platonic-solids/og-image.png?v=3">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../css/viewer3d.css?v=9">
-<link rel="stylesheet" href="../css/platonic-solids.css?v=12">
+<link rel="stylesheet" href="../css/platonic-solids.css?v=13">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" crossorigin>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js" crossorigin>
@@ -43,7 +43,7 @@
     <h1>Platonic Solids</h1>
     <p class="sub">Five solids nested by the golden ratio · <b id="unitLine">icosahedron edge = 1</b></p>
     <p class="sub start"><b>Start here:</b> drag to turn, scroll to zoom, use the tour below, or open Explore for more.</p>
-    <p class="sub" id="dataNote" hidden style="color:#e0553f">The numbers file (data/platonic-solids.json) could not be loaded, so counts and series in the text come from the drawn solids or are left out, and the dihedral angles are measured from the faces.</p>
+    <p class="sub" id="dataNote" hidden role="alert">The numbers file could not be loaded (<span id="dataWhy"></span>). The model works; some numbers are measured from it or left out. <button type="button" id="dataRetry">Try again</button></p>
     <div class="acts"><button type="button" class="clearHi" aria-disabled="true">Clear the highlight</button></div>
   </header>
   <div id="titleBar" class="glass" hidden><button type="button" id="titleShow">Open title</button><button type="button" class="clearHi" aria-disabled="true">Clear the highlight</button></div>
@@ -160,6 +160,6 @@
 setTimeout(function(){ if(!window.__psReady){ var m=document.getElementById('loadMsg'); if(m) m.textContent='Still loading. The viewer needs WebGL and access to cdn.jsdelivr.net.'; } }, 15000);
 setTimeout(function(){ if(!window.__psReady){ var n=document.getElementById('noGL'); if(n) n.hidden=false; } }, 30000);
 </script>
-<script type="module" src="../js/platonic-solids.js?v=22"></script>
+<script type="module" src="../js/platonic-solids.js?v=23"></script>
 </body>
 </html>

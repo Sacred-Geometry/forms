@@ -184,11 +184,15 @@ for (const path of paths) {
       if (!(await p.$('#view canvas'))) throw new Error('no canvas');
     });
 
-    if (path === 'archimedean-solids') await step('no data', async () => {   // the data file missing: the still page with the reason and Try again
-      const q = await browser.newPage({ viewport: { width: w, height: h } });
-      await q.route('https://site.test/**', (r) => { let u = decodeURIComponent(new URL(r.request().url()).pathname); if (u.endsWith('/')) u += 'index.html'; const f = join(root, u); return /archimedean-solids\.json$/.test(u) || !existsSync(f) ? r.fulfill({ status: 404, body: '' }) : readFile(f).then((body) => r.fulfill({ body, contentType: TYPES[extname(f)] || 'application/octet-stream' })); });
-      await q.goto('https://site.test/archimedean-solids/'); await q.waitForSelector('#dataNote', { state: 'visible', timeout: 20000 }); const t = await q.textContent('#dataNote'), rows = await q.$$('#noGL tbody tr');
-      if (!/server answered 404/.test(t) || rows.length !== 13 || !(await q.isVisible('#dataRetry')) || !(await q.isVisible('#noGL table'))) throw new Error('without its data the page should show the still version: ' + t); await q.close();
+    await step('no data', async () => {   // the data file missing: the reason and Try again, on the still page; Platonic Solids keeps its model, with numbers built in
+      const q = await browser.newPage({ viewport: { width: w, height: h } }), errs = [], keeps = path === 'platonic-solids'; q.on('pageerror', (e) => errs.push(e.message));
+      await q.route('https://site.test/**', (r) => { let u = decodeURIComponent(new URL(r.request().url()).pathname); if (u.endsWith('/')) u += 'index.html'; const f = join(root, u); return u.endsWith('/data/' + path + '.json') || !existsSync(f) ? r.fulfill({ status: 404, body: '' }) : readFile(f).then((body) => r.fulfill({ body, contentType: TYPES[extname(f)] || 'application/octet-stream' })); });
+      await q.goto('https://site.test/' + path + '/'); await q.waitForSelector('#dataNote', { state: 'visible', timeout: 20000 }); const t = await q.textContent('#dataNote'), still = await q.isVisible('#noGL img');
+      if (!/server answered 404/.test(t) || !(await q.isVisible('#dataRetry')) || still === keeps) throw new Error('without its data: ' + t);
+      if (path === 'archimedean-solids' && (await q.$$('#noGL tbody tr')).length !== 13) throw new Error('the still table should list the 13');
+      if (still && (await q.evaluate(() => { const n = document.querySelector('#noGL'); return n.scrollWidth > n.clientWidth; }))) throw new Error('the still page scrolls sideways');
+      if (keeps) { await q.click('#tour #start'); for (let i = 0; i < 9 && (await q.$('#tour #next')); i++) await q.click('#tour #next'); await q.click('#sheetBtn'); for (const k of ['numbers', 'make']) await q.click('#tab-' + k); if (/NaN|undefined/.test(await q.textContent('#sheet'))) throw new Error('NaN or undefined without the data'); }
+      if (errs.length) throw new Error('page errors without the data: ' + errs.join('; ')); await Promise.all([q.waitForEvent('load'), q.evaluate(() => document.querySelector('#dataRetry').click())]); await q.close();
     });
     if (path === 'archimedean-solids') { await archimedean(p, step, (c, m) => { if (!c) throw new Error(m); }); await p.close(); continue; }
     await step('tour', async () => {

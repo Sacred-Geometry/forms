@@ -20,6 +20,8 @@ Updated 22 Dec 2026, after the audit of all pages ([forms#35](https://github.com
 - No-WebGL fallback (`#noGL`) has a table of the nine steps, recomputed from the data by `tools/validate.mjs` (I33).
 - `tools/check-live.mjs` and `.github/workflows/check-live.yml`: after each Pages deploy, the published files must match the commit (I35). A manual run in Actions and a local run against the live site passed on 17 Dec; it never started after a deploy, so since 30 Dec it starts on each push to `main` and waits for the deploy.
 
+- 30 Dec (I14): when its data does not load, Torus opens its still page with the reason and Try again; Platonic Solids keeps working and says why in the title card, with Try again. Versions now: Platonic js `?v=23`, css `?v=13`; Torus js `?v=14`, css `?v=8`.
+
 ## Known problems
 - Labels on the center line can overlap when it points at the camera; the ruler is drawn only on the grid nearest the center.
 - Sphere checker lines (opacity 0.5) measure 1.4 to 2.5 : 1 against the background; fixing it changes the look (ledger D20, I32).
