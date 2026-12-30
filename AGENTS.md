@@ -51,7 +51,7 @@ The 2D pages live in [Golden Section](https://github.com/Sacred-Geometry/golden-
 
 ## House style (owner's conventions)
 
-- Author: **Giacomo Aureo**, in the footer only ("By Giacomo Aureo").
+- Author: **Giacomo Aureo**, in the footer only ("By Giacomo Aureo. Made with AI.").
 - Capital **Φ = 1.618…**, small **φ = 0.618…** (= 1/Φ). In code, `PHI` is Φ. The Φ and φ box opens by saying that phi is the 21st letter of the Greek alphabet.
 - American spelling. System fonts only; no third-party font, script or tracking requests (three.js from jsDelivr is the one library).
 - Links that leave the page open in a new tab (`target="_blank" rel="noopener"`).

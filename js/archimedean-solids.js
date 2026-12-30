@@ -5,9 +5,9 @@ import { createViewer, bindShell, toast, loaded, THREE } from './viewer3d.js?v=7
 import { colorField, normHex } from './color-picker.js?v=1';
 import { exact, constantsOf, solidFor, familyOf, shapeAt, factsAt, normalOf, routeIn, toMap, fromMap, turnOf, snubOf } from './archimedean-math.js?v=1';
 import { initLayers, LAYER_DEFAULTS } from './archimedean-layers.js?v=1';
-import { initGolden } from './archimedean-golden.js?v=2';
-import { initSpace } from './archimedean-space.js?v=1';
-import { initMake } from './archimedean-make.js?v=2';
+import { initGolden } from './archimedean-golden.js?v=3';
+import { initSpace } from './archimedean-space.js?v=2';
+import { initMake } from './archimedean-make.js?v=3';
 import { capTurned } from './archimedean-forms.js?v=1';
 import { add, mul, len, unit, dot, uniq, solidOf } from './polyhedra.js';
 
@@ -520,7 +520,7 @@ function renderCutNumbers() {
       : [...['v', 'f'].filter((k) => has[k]).map((k) => ['Edge, ' + gap(k) + ' to gap', E[k].length]), ...(has.e ? [['Edge, ' + gap('v') + ' to ' + gap('f'), E.e.length]] : []), ...(has.d && !flat ? [['Edge between two gap triangles', E.d.length]] : []), ['Radius through the corners', f.corner], ...f.faces.filter((x) => x.area > 1e-12).map((x) => ['Center to ' + (x.kind === 'f' ? article(gap('v')) : x.kind === 'v' ? article(gap('f')) : 'a gap face'), x.distance])];
   rows.push(['Surface area', f.area], ['Volume', f.volume]);
   P.innerHTML = '<h2>' + esc(t.name) + '</h2><p>' + c.corners + ' corners, ' + c.edges + ' edges, ' + c.faces + ' faces.' + (whole ? '' : ' Its edges are not all equal here.') + '</p><h3>Lengths, area and volume <span class="fine">the ' + from + '’s edge = 1</span></h3><div class="scroll"><table><thead><tr><th>Measure</th><th class="num">Decimal</th></tr></thead><tbody>'
-    + rows.map(([n, v]) => '<tr><td>' + esc(n) + '</td><td class="num">' + dec(v) + '</td></tr>').join('') + '</tbody></table></div><p class="fine">Measured from the drawing. Exact values show at the stops that are Archimedean solids, for an edge of their own.</p><p class="foot">By Giacomo Aureo</p>';
+    + rows.map(([n, v]) => '<tr><td>' + esc(n) + '</td><td class="num">' + dec(v) + '</td></tr>').join('') + '</tbody></table></div><p class="fine">Measured from the drawing. Exact values show at the stops that are Archimedean solids, for an edge of their own.</p><p class="foot">By Giacomo Aureo. Made with AI.</p>';
 }
 const platonicWith = (e) => nameOf(e.from[0][0]);   // the cube for the snub cube, the dodecahedron for the snub dodecahedron
 function renderNumbers() {
@@ -531,7 +531,7 @@ function renderNumbers() {
     ...e.faces.map((f) => ['Center to ' + article(POLY[f.n][0]), f.distance, 1]), ['Surface area', e.area, 2], ['Volume', e.volume, 3]];
   const tr = ([name, t, p]) => '<tr><td>' + esc(name) + '</td>' + (edge ? '<td class="ex">' + esc(t) + '</td>' : '') + '<td class="num">' + dec(num(t) / L ** p) + '</td></tr>';
   const f0 = LY.factsOf(e.id), diag = e.faces.filter((f) => D.polygons[f.n]), share = e.from.map(([p, how]) => { const F = famOf(p), key = { cut: Object.keys(F.ids).find((k) => k !== 'cutQ' && F.ids[k] === e.id), expand: 'expand', 'cut both': 'both', 'expand and twist': 'snub' }[how], f = factsAt(F, F.at[key], key === 'snub' ? 'left' : ''); return [platonic(p).name, f.volume / F.whole.volume, f.area / F.whole.area]; });
-  if (S.near !== null) { P.innerHTML = '<h2>' + esc(D.nearMiss.name) + '</h2><p>24 corners, 48 edges, 26 faces, the same counts, area and volume as the rhombicuboctahedron.</p><p>' + esc(D.nearMiss.text) + '</p><p class="foot">By Giacomo Aureo</p>'; return; }
+  if (S.near !== null) { P.innerHTML = '<h2>' + esc(D.nearMiss.name) + '</h2><p>24 corners, 48 edges, 26 faces, the same counts, area and volume as the rhombicuboctahedron.</p><p>' + esc(D.nearMiss.text) + '</p><p class="foot">By Giacomo Aureo. Made with AI.</p>'; return; }
   P.innerHTML = '<h2>' + esc(e.name) + '</h2><p>' + cfgHtml(e) + ' ' + esc(e.config) + ' · ' + e.corners + ' corners, ' + e.edges + ' edges, ' + faceCount(e) + ' faces (' + facesText(e).join(', ') + ').' + (e.chiral ? ' ' + CHIRAL + ' Shown: the ' + S.hand + '-handed form, its ' + POLY[Math.max(...e.faces.map((f) => f.n))][1] + ' turned ' + (S.hand === 'left' ? 'counterclockwise' : 'clockwise') + ' from the faces of the ' + low(platonicWith(e)) + ', seen from outside. Books differ on which one they call left.' : '') + '</p>'
     + '<h3>Lengths, area and volume <span class="fine">' + esc(u.line) + '</span></h3><div class="scroll"><table><thead><tr><th>Measure</th>' + (edge ? '<th>Exact</th>' : '') + '<th class="num">Decimal</th></tr></thead><tbody>' + rows.map(tr).join('') + '</tbody></table></div>'
     + '<p class="fine">' + (edge ? legend(rows.map((r) => r[1]).join(' ')) + 'The exact values are checked in SymPy; the decimals are recomputed from them.' : 'Decimals recomputed from the exact values, which are written for edge = 1. <button type="button" id="toEdge">Show them</button>') + '</p>'
@@ -540,7 +540,7 @@ function renderNumbers() {
     + '<h3>Left of the solid it comes from</h3><div class="scroll"><table><thead><tr><th>From</th><th class="num">Volume</th><th class="num">Area</th></tr></thead><tbody>' + share.map(([n, v, a]) => '<tr><td>' + esc(n) + '</td><td class="num">' + pct(v) + '</td><td class="num">' + pct(a) + '</td></tr>').join('') + '</tbody></table></div>' + LY.compareHtml()
     + '<h3>Angles between faces</h3><div class="scroll"><table><thead><tr><th>Where they meet</th><th class="num">Edges</th><th class="num">Angle</th></tr></thead><tbody>' + e.angles.map((a) => '<tr><td>' + a.between.map((n) => glyph(n) + ' ' + POLY[n][0]).join(' and ') + '</td><td class="num">' + a.count + '</td><td class="num">' + dec(Math.acos(num(a.cos)) * 180 / Math.PI, 2) + '°</td></tr>').join('') + '</tbody></table></div>'
     + '<h3>All 13</h3><div class="scroll"><table><thead><tr><th>Solid</th><th class="num">Corners</th><th class="num">Edges</th><th class="num">Faces</th></tr></thead><tbody>' + order().map((id) => { const x = entryOf(id); return '<tr' + (id === e.id ? ' aria-current="true"' : '') + '><td><button type="button" data-solid="' + id + '">' + esc(x.name) + '</button></td><td class="num">' + x.corners + '</td><td class="num">' + x.edges + '</td><td class="num">' + faceCount(x) + '</td></tr>'; }).join('') + '</tbody></table></div>'
-    + '<p class="foot">By Giacomo Aureo</p>';
+    + '<p class="foot">By Giacomo Aureo. Made with AI.</p>';
   P.querySelectorAll('[data-solid]').forEach((b) => b.onclick = () => { const top = $('#sheet').scrollTop; pick(b.dataset.solid); $('#sheet').scrollTop = top; const n = P.querySelector('[data-solid="' + b.dataset.solid + '"]'); if (n) n.focus({ preventScroll: true }); });
   LY.bindCompare();
   if (!edge) $('#toEdge').onclick = () => { S.unit = 'edge'; sync(); setHash(); $('#tab-numbers').focus(); };

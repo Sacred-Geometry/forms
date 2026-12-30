@@ -1226,7 +1226,7 @@ function renderNumbers() {
     + (ser ? '<p>Center space (a regular octahedron): ' + sj(ser.odd.cubes) + ' … for edge ' + sj(ser.odd.f) + '. Center point (a vector equilibrium): ' + sj(ser.even.cubes) + ' … for edge ' + sj(ser.even.f) + '. Doubling the edge, ' + sj(ser.doubling.f) + ', gives ' + sj(ser.doubling.cubes) + ': the first has a space at its center, the rest a point.</p>' : '<p class="fine">The series need data/platonic-solids.json.</p>')
     + '<h2>Kepler\'s nest and the planets</h2><p class="fine">Thin spheres, each touching the faces of the solid outside it and the corners of the one inside, against today\'s mean distances from the Sun (semi-major axes, Earth = 1). Kepler used thick shells for each orbit, so his own fit was closer than this. The Spheres column is geometry alone, fixed by the five solids; the Planets column is today\'s published values. The two are set side by side, and the model does not predict the planets.</p>'
     + '<div class="scroll"><table><thead><tr><th>Pair</th><th>Solid between</th><th class="num">Spheres</th><th class="num">Planets</th></tr></thead><tbody>' + KEPLER.slice(0, 5).map((p, i) => { const kv = dv('kepler.ratios'), m = kv ? kv[i] : kr[i] / kr[i + 1], a = p[1] / KEPLER[i + 1][1]; return '<tr><td>' + p[0] + ' : ' + KEPLER[i + 1][0] + '</td><td>' + SPH[KEPLER_SOLIDS[i][0]].name + '</td><td class="num">' + fx(m, 3) + '</td><td class="num">' + fx(a, 3) + '</td></tr>'; }).join('') + '</tbody></table></div>'
-    + '<p class="foot">By Giacomo Aureo</p>';
+    + '<p class="foot">By Giacomo Aureo. Made with AI.</p>';
 }
 
 // ---------- make it: nets, struts, history ----------
@@ -1374,7 +1374,7 @@ function buildNetSheet() {   // the page's print sheet: the five nets at true si
     + '<p>Print at 100% (no “fit to page”) and check the scale line below. Cut on the solid lines, fold on the dashed ones. Each numbered glue tab goes under the edge with the same number inside the net: fold the tab, glue it, and press the edges together.</p>'
     + '<svg xmlns="http://www.w3.org/2000/svg" class="ps-scale" width="' + SCALE_W + 'mm" height="8mm" viewBox="0 0 ' + SCALE_W + ' 8">' + scaleBar(1) + '</svg>'
     + [L.filter((n) => !n.wide), L.filter((n) => n.wide)].map((G, j) => G.length ? '<div class="ps-nets' + (j ? ' ps-wide' : '') + '">' + G.map((n) => '<div class="ps-net"><h2>' + esc(n.name) + '</h2><p class="ps-meta">edge ' + fx(n.edge, 2) + ' ' + unit + ' · ' + n.f + ' faces · ' + n.tabs.length + ' glue tabs</p>' + netSvg(n.P, n.edgeMm, n.color, n.tabs) + '</div>').join('') + '</div>' : '').join('')
-    + '<p class="ps-foot">Forms by Giacomo Aureo · ' + esc(location.origin + location.pathname) + '</p>'
+    + '<p class="ps-foot">Forms by Giacomo Aureo · Made with AI · ' + esc(location.origin + location.pathname) + '</p>'
 ;
 }
 function netFitText(N) {
@@ -1402,7 +1402,7 @@ function renderMake() {
     + '<h2>Draw them</h2><ul class="plain"><li>Start from the Pentagon view: looking down a five-fold axis, the dodecahedron is a pentagon inside a pentagon, the figure of the <a href="https://sacred-geometry.github.io/golden-section/pentagon/" target="_blank" rel="noopener">pentagon page</a>.</li><li>Leonardo da Vinci drew the solids both solid and as open frames, like the Struts style here, for Luca Pacioli\'s <i>De divina proportione</i> (1509), a book on the golden ratio.</li><li>Kepler drew the small and great stellated dodecahedra in <i>Harmonices Mundi</i> (1619).</li></ul>'
     + '<h2>Where they come from</h2><ul class="plain"><li>Plato\'s <i>Timaeus</i> (about 360 BC) gives four solids to the elements: tetrahedron fire, cube earth, octahedron air, icosahedron water, and the dodecahedron to the whole cosmos. The default colors here follow it.</li><li>Euclid\'s <i>Elements</i>, Book XIII (about 300 BC), constructs all five in a sphere and shows there are no others.</li><li>Kepler\'s <i>Mysterium Cosmographicum</i> (1596) nested them between the planets\' spheres (Nests → Kepler).</li><li>Louis Poinsot described the great dodecahedron and great icosahedron in 1809, completing the four regular star polyhedra with Kepler\'s two.</li></ul>'
     + '<h3>Sources</h3><ul class="plain"><li><a href="https://mathcs.clarku.edu/~djoyce/elements/bookXIII/bookXIII.html" target="_blank" rel="noopener">Euclid, Elements Book XIII (D. E. Joyce)</a></li><li><a href="https://en.wikipedia.org/wiki/Platonic_solid" target="_blank" rel="noopener">Platonic solid</a> · <a href="https://en.wikipedia.org/wiki/Kepler%E2%80%93Poinsot_polyhedron" target="_blank" rel="noopener">Kepler–Poinsot polyhedron</a> · <a href="https://en.wikipedia.org/wiki/Mysterium_Cosmographicum" target="_blank" rel="noopener">Mysterium Cosmographicum</a> · <a href="https://en.wikipedia.org/wiki/De_divina_proportione" target="_blank" rel="noopener">De divina proportione</a> (Wikipedia)</li><li><a href="https://www.thingiverse.com/thing:693660" target="_blank" rel="noopener">Nested Platonic Solids by wwebber, Thingiverse thing 693660 (2015)</a></li><li>Golden nest: some steps were inspired by Dan Winter\'s Star-Mother Kit, among others who shared designs online.</li><li><a href="https://sacred-geometry.github.io/golden-section/" target="_blank" rel="noopener">Golden Section: the 2D pages</a></li></ul>'
-    + '<p class="foot">By Giacomo Aureo</p>';
+    + '<p class="foot">By Giacomo Aureo. Made with AI.</p>';
   $('#netSize').onchange = (e) => { const v = parseFloat(e.target.value); if (v > 0) { S.size = v; renderMake(); } };
   $('#netUnit').onchange = (e) => { S.unit = e.target.value; renderMake(); };
   renderPrint();
@@ -1736,7 +1736,7 @@ function renderGolden() {
     + '<div class="cbar">' + (a ? '<button type="button" id="gold-clear">Clear the highlight</button>' : '') + '<button type="button" id="gold-colors">Highlight colors</button></div>'
     + GOLD.groups.map((g) => head(g) + '<h4 class="gold-group">' + esc(g.title) + '</h4>' + (g.intro ? '<p class="fine">' + esc(g.intro) + '</p>' : '') + '<ul class="gold-list">' + rows(g) + '</ul>').join('')
     + (GOLD.searched ? '<p class="fine gold-searched">' + esc(GOLD.searched) + '</p>' : '')
-    + '<p class="foot">By Giacomo Aureo</p>';
+    + '<p class="foot">By Giacomo Aureo. Made with AI.</p>';
   box.querySelectorAll('.gold-row').forEach((b) => b.onclick = () => selectGold(b.dataset.g, 0, { row: true }));
   box.querySelectorAll('[data-gcut]').forEach((b) => b.onclick = () => selectGold(S.gold, +b.dataset.gcut, { focus: false }));
   const cl = $('#gold-clear'); if (cl) cl.onclick = () => { clearHighlight(); $('#gold-colors').focus({ preventScroll: true }); };
