@@ -4,7 +4,7 @@ Updated 30 Dec 2026 (S17, then two outside audits). The page is live at `archime
 
 ## What is there
 - The 13 solids with sliders from the Platonic solids and a triangle map; spheres, duals, mirror images, compare; tabs Golden (29 rows), Space (11 fillings), Numbers, Make (paper nets, STL, screenshot); a 16-step tour. Shared names are in `AGENTS.md`, data formats in `CONTRIBUTING.md`. The four tetrahedron rows (30 Dec) draw a smaller tetrahedron, the sphere that touches the faces and a ring inside the twist icosahedron (`wire`, `ball`, `ring`); they hide the starting solid's outline and the view comes in to the solid. Every line and point the Golden tab draws takes its color from `BASE` (`gLong`, `gShort`, `gMid`, `gExtra`, `gPoint`) and has a picker under Explore, Colors; draw nothing there in a fixed color.
-- Data `data/archimedean-solids.json`, math `js/archimedean-math.js`; checks `tools/check-archimedean.py` (1102, exact) and `tools/check-archimedean.mjs` (1316, drawn), both in CI; `node tools/smoke.mjs archimedean-solids` at 1280 and 375 px.
+- Data `data/archimedean-solids.json`, math `js/archimedean-math.js`; checks `tools/check-archimedean.py` (1111, exact) and `tools/check-archimedean.mjs` (1316, drawn), both in CI; `node tools/smoke.mjs archimedean-solids` at 1280 and 375 px.
 
 ## S17
 - The truncated icosidodecahedron's net at 1.5 cm: 4 pieces (29, 13, 12 and 8 faces), was 13 with 11 single faces. `repair()` runs only when a net has a loose face, so the other default nets are unchanged. Nets also build about ten times faster.
