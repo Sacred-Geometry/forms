@@ -11,7 +11,7 @@ The drawn solids are measured in Node by tools/check-archimedean.mjs. Usage: pyt
 import json, re, sys
 from collections import Counter
 from functools import reduce
-from itertools import combinations, product
+from itertools import combinations, permutations, product
 from math import isqrt
 from pathlib import Path
 from sympy import CRootOf, Integer, Poly, QQ, Rational, Symbol, minimal_polynomial, pi, simplify, sin, sqrt, symbols, sympify
@@ -632,6 +632,38 @@ for a in D['golden']['aspects']:
                     if F.value(u_) * F.value(v_) < -1e-9:
                         hits.append(u_ / (u_ - v_))
             check(len(hits) == 8 and all(h_ in (ph, ONE - ph) for h_ in hits), name + ': eight edges in all, each at its golden cut')
+    if 'wire' in a:   # the tetrahedron in the icosahedron, and the sphere through its corners
+        Z3, th = (F.q(0),) * 3, F.q(1) / F.q(3)
+        ico_ = [(p[1], p[0], p[2]) for p in pts]; e2_ = min((d2(p, q) for p, q in combinations(ico_, 2)), key=F.value)
+        tri_ = [t_ for t_ in combinations(ico_, 3) if all(d2(p, q) == e2_ for p, q in combinations(t_, 2))]
+        mid3 = lambda t_: tuple((x_ + y_ + z_) * th for x_, y_, z_ in zip(*t_))
+        half = lambda p, q: tuple((x_ + y_) / F.q(2) for x_, y_ in zip(p, q))
+        C_ = {mid3(t_): t_ for t_ in tri_}
+        w4 = [P3(x_) for x_ in a['wire']]
+        check(len(C_) == 20 and all(c in C_ for c in w4) and len({d2(p, q) for p, q in combinations(w4, 2)}) == 1, name + ': a regular tetrahedron on four of the 20 face centers')
+        check(simplify(num(a['ball']) ** 2 - Rational(1, 3)) == 0 and all(dot(c, c) == th and all(dot(c, sub(p, c)) == F.q(0) for p in C_[c]) for c in C_), name + ': the sphere touches every face at its center')
+        if a['id'] == 'tet-midline':
+            far = set()
+            for t_ in combinations(w4, 3):
+                m_ = [half(p, q) for p, q in combinations(t_, 2)]
+                for p, q in permutations(m_, 2):
+                    e_ = tuple(x_ + in_field('Φ', F) * (y_ - x_) for x_, y_ in zip(p, q))
+                    check(dot(e_, e_) == th, name + ': a midline carried on by the golden section ends on the sphere')
+                    if e_ in C_: far.add(e_)
+            minus = {tuple(F.q(0) - x_ for x_ in p) for p in w4}
+            check(len(far) == 12 and not far & set(w4) and far | set(w4) | minus == set(C_), name + ': twelve lines find twelve touching points, and the last four are opposite the corners')
+            mids = {half(p, q) for p, q in combinations(w4, 2)}
+            check(L[0][0] in mids and L[0][1] in mids and L[1][1] in far, name + ': the line drawn')
+            c_, p_ = [P3(x_) for x_ in a['ring']]
+            on_ = [p for p in w4 if d2(c_, p) == d2(c_, p_)]
+            check(p_ in w4 and len(on_) == 3 and mid3(on_) == c_ and d2(c_, L[1][1]) == d2(c_, p_) and dot(sub(L[1][1], c_), c_) == F.q(0), name + ': the circle round the face, through the end of the line')
+        elif a['id'] == 'tet-radius':
+            (o_, c_, _), (_, m_, _) = L
+            check(o_ == Z3 and c_ in w4 and any(m_ == half(p, q) for p, q in combinations(C_[c_], 2)) and dot(c_, sub(m_, c_)) == F.q(0), name + ': center, corner, middle of the nearest edge, a right angle')
+            check(F.q(12) * d2(c_, m_) == e2_ and F.q(12) * dot(c_, c_) == in_field('Φ²', F) ** 2 * e2_, name + ': √3/6 and Φ²√3/6 of an edge')
+        elif a['id'] == 'tet-triangle':
+            check(all(d2(c, p) == in_field('Φ²', F) * e2_ for c in w4 for p in C_[tuple(F.q(0) - x_ for x_ in c)]), name + ': Φ edges to each corner of the opposite face')
+            check(L[0][0] == L[1][0] in w4 and {L[0][1], L[1][1]} == {L[2][0], L[2][1]} <= set(C_[tuple(F.q(0) - x_ for x_ in L[0][0])]), name + ': the triangle drawn')
 for n_, list_ in D['polygons'].items():
     if n_ != 'note':
         for i, t_ in enumerate(list_):
