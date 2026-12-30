@@ -938,10 +938,7 @@ def on_layer(M, tag, q):
     return inside(M[a_]) and inside(M[b_])
 for a in GD['aspects']:
     k = a['kind']
-    if k == 'nest':
-        check(f"golden · {a['id']}: opens the nest {a['nest']}, in its group", a['nest'] in ('golden-rectangles', 'duals', 'five-cubes') and ex(a['ratio']) == PHI
-              and next(g for g in GD['groups'] if g['id'] == a['group']).get('nest') == a['nest']); continue
-    if k == 'figure': continue   # the drawings in the icosahedron have a section of their own below
+    if k == 'figure': continue   # the drawings in a nest have a section of their own below
     if k in ('line', 'plane'):
         P = [pt(q) for _, q in a['points']]
         layered = a.get('nest') or any(isinstance(st, str) for st, _ in a['points'])
@@ -1023,7 +1020,7 @@ r2 = NM.vdot(w4[0], w4[0])
 check('tetrahedron in the icosahedron: regular, on four of the 20 face centers', len(CF) == 20 and len(w4) == 4 and all(c in CF for c in w4) and len({_d2(p, q) for p, q in itertools.combinations(w4, 2)}) == 1)
 check('tetrahedron in the icosahedron: one sphere passes through its corners and touches every face at its center', all(NM.vdot(c, c) == r2 and all(NM.vdot(c, NM.vsub(p, c)) == 0 for p in CF[c]) for c in CF))
 check("tetrahedron in the icosahedron: its edge is Φ²√2/3 of the icosahedron's", _d2(w4[0], w4[1]) * 9 == NM.pw(4) * 2 * e2 and any('Φ²√2/3 ≈ 1.234' in g['intro'] for g in GD['groups'] if g['id'] == 'tet-icosa') and abs(mn(ex('Φ²√2/3')) - 1.234) < 5e-4)
-check('golden figures: the four rows', set(FIG) == {'tet-midline', 'tet-radius', 'tet-triangle', 'tet-cuts'} and all((a['nest'], a['sub'], a['group']) == ('tet-icosa', 'inside', 'tet-icosa') for a in FIG.values()))
+check('golden figures: the four rows in the icosahedron and one in each of three nests', set(FIG) == {'tet-midline', 'tet-radius', 'tet-triangle', 'tet-cuts', 'golden-rectangles', 'duals', 'five-cubes'} and all((a['nest'], a['sub'], a['group'], a['solid']) == ('tet-icosa', 'inside', 'tet-icosa', 'tet') for i, a in FIG.items() if i.startswith('tet-')))
 SEG = {}
 for i_, a in FIG.items():
     SEG[i_] = Ls = [(_p(p), _p(q), kd) for p, q, kd, _ in a['lines']]
@@ -1067,8 +1064,29 @@ L_, a = SEG['tet-cuts'], FIG['tet-cuts']
 (a_, x_, _), (x1, cb, _), (b_, x2, _), (x3, ca, _), (a2, b2, _) = L_[:5]; tip = L_[5][0]
 check('golden · tet-cuts: the lines drawn', tip in w4 and (a2, b2) == (a_, b_) and {a_, b_} <= set(CF[_neg(tip)]) and cb == _go(tip, b_, f1) and ca == _go(tip, a_, f1) and x_ == x1 == x2 == x3 == _go(a_, cb, f1) == _go(b_, ca, f1)
       and [l[:2] for l in L_[5:]] == [(tip, cb), (cb, b_), (tip, ca), (ca, a_)])
-t1, t2, t3 = [_p(v) for v in a['fill']]
+t1, t2, t3 = [_p(v) for v in a['fill'][0]]
 check('golden · tet-cuts: the small triangle, tinted, is golden', (t1, t2, t3) == (a_, b_, cb) and _d2(t1, t2) == _d2(t1, t3) == e2 and _d2(t2, t3) * NM.pw(2) == e2)
+# golden-rectangles, duals, five-cubes: every line drawn is an edge or a chord of the solids the page shows
+def _edges(L): return {frozenset(x) for x in L.edges()}
+def _rows(i): return {k: {frozenset(l[:2]) for l in SEG[i] if l[2] == k} for k in ('long', 'short')}
+M_, a, R_ = {L.key: L for L in NM.model(D, 'golden-rectangles', 'icosa')}, FIG['golden-rectangles'], _rows('golden-rectangles')
+quads = [[_p(v) for v in q] for q in a['fill']]; nrm = [NM.vcross(NM.vsub(q[1], q[0]), NM.vsub(q[2], q[0])) for q in quads]
+check('golden · golden-rectangles: three rectangles at right angles on the 12 corners, short sides six edges', {p for q in quads for p in q} == set(M_['ico1'].pts)
+      and len(R_['short']) == len(R_['long']) == 6 and R_['short'] <= _edges(M_['ico1']) and R_['short'] | R_['long'] == {frozenset((q[t], q[(t + 1) % 4])) for q in quads for t in range(4)}
+      and all(NM.vsub(q[1], q[0]) == NM.vsub(q[2], q[3]) and NM.vdot(NM.vsub(q[1], q[0]), NM.vsub(q[3], q[0])) == 0 for q in quads) and all(NM.vdot(x, y) == 0 for x, y in itertools.combinations(nrm, 2)))
+check('golden · golden-rectangles: each long side joins two neighbors of a corner that are not neighbors themselves', all(s not in _edges(M_['ico1']) and any(all(frozenset((c, e)) in _edges(M_['ico1']) for e in s) for c in M_['ico1'].pts) for s in R_['long']))
+M_, R_ = {L.key: L for L in NM.model(D, 'duals', 'dodeca')}, _rows('duals')
+dE, iE = _edges(M_['dod1']), _edges(M_['icoD'])
+cross_ = [(x, y) for x in iE for y in dE if _half(*x) == _half(*y) and NM.vdot(NM.vsub(*x), NM.vsub(*y)) == 0]
+check('golden · duals: 30 crossings, each at the middle of both edges and at a right angle, all Φ²/2 from the center; the one drawn is one of them', len(cross_) == 30 and all(NM.vdot(_half(*x), _half(*x)) * 4 == NM.pw(4) and _d2(*x) == NM.pw(2) * _d2(*y) for x, y in cross_)
+      and (next(iter(R_['long'])), next(iter(R_['short']))) in cross_ and _d2(*next(iter(R_['short']))) == 1)
+check('duals: the cube and octahedron have edges in the ratio √2, the two tetrahedra equal edges', [(lambda A, B: _d2(*next(iter(_edges(B)))) / _d2(*next(iter(_edges(A)))))(*NM.model(D, 'duals', o)) for o in ('cube', 'tetra')] == [2, 1])
+M_, a, R_ = {L.key: L for L in NM.model(D, 'five-cubes', 'five')}, FIG['five-cubes'], _rows('five-cubes')
+def _on_face(e):   # the two ends share exactly one corner's two edges: a diagonal of one pentagon
+    return e not in _edges(M_['dod1']) and sum(all(frozenset((c, x)) in _edges(M_['dod1']) for x in e) for c in M_['dod1'].pts) == 1
+cubeE = [e for k in range(5) for e in _edges(M_['c' + str(k)])]
+check("golden · five-cubes: all 60 cube edges are diagonals of the pentagons, and the one drawn stands on two sides", len(cubeE) == len(set(cubeE)) == 60 and all(_on_face(e) for e in cubeE) and R_['long'] <= _edges(M_['c0']) and len(R_['short']) == 2 and R_['short'] <= _edges(M_['dod1'])
+      and {p for q in a['fill'] for v in q for p in [_p(v)]} == set().union(*R_['short']) and near(2 * sp.cos(sp.pi / 5), PHI))
 # ---- the Golden tab's groups, and where the search found nothing beyond the golden nest ----
 gnest = {g['id']: g.get('nest', 'golden') for g in GD['groups']}
 check('golden: every aspect sits in a group of its own nest (' + ', '.join(sorted(set(gnest.values()))) + ')',
