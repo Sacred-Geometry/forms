@@ -385,7 +385,7 @@
   ]
  },
  "golden": {
-  "note": "Golden aspects, shown in the Golden tab, in the golden nest and in the other nests and fills. A point is [step, [x, y, z]] in the golden nest: a corner of the solid drawn at that step (1 icosahedron, 2 octahedron, 3 tetrahedron, 4 cube, 5 dodecahedron, 7 icosahedron Φ², 9 dodecahedron Φ³; the spike tips of steps 6 and 8 are the corners of 7 and 9), or [layer, [x, y, z]]: a corner of the page's layer with that key (dod0 the dodecahedron one cycle in, dod1, dod2, c0 to c4 the five cubes or tetrahedra, m0 to m4 their mirrors, dc and ic the first solid of a fill, ring its neighbors), or [\"a×b\", [x, y, z]]: where an edge of layer a crosses an edge of layer b, inside both. Exact, dodecahedron edge = 1. \"nest\" and \"sub\": the nest or fill an aspect is drawn in and its option (no nest: the golden nest); \"inner\": true needs the cycle further in. \"names\": how the text names a layer. \"line\": points in a straight line, in order. \"plane\": points in one plane; \"outlines\" are closed polygons and \"rules\" straight lines through several of the points (\"ruleLayers\": the layer each rule is an edge of, for its color). \"sides\": each outline's side; \"similar\" [a, b, k]: outline b is outline a scaled by k about the plane's center (k < 0: turned half a turn); \"allCuts\" and \"allRatios\": every golden cut among the plane's points, counted. A cut {from, at, to, ratio} says the point \"at\" lies between the other two with from→at = ratio × at→to. \"figure\": a drawing in a nest, not a list of points: \"lines\" [from, to, \"long\", \"short\" or \"extra\" (a construction line), label], and optionally \"edge\" [from, to, label] (the inner solid's edge, named once), \"ring\" [center, a point on it] (a circle square to the line from the model's center) and \"fill\" (a tinted triangle); every label is a length with \"unit\" as 1: \"short\" (the short line) or \"icosahedron\" (its edge); {short} and {extra} in its text stand for that color. \"step\": the tour step that shows every point (golden nest). \"symmetry\": the turns (and mirrors) that keep the model in place, T (12 turns, which keep the tetrahedron), Th (24), I (60 turns of the icosahedron) or Ih (120); \"count\" is how many copies of the aspect those make. A group's \"nest\" puts it under that nest's name. \"searched\": where tools/find-golden.py found nothing beyond the golden nest's own. tools/check-solids.py checks every point, cut, length and count.",
+  "note": "Golden aspects, shown in the Golden tab, in the golden nest and in the other nests and fills. A point is [step, [x, y, z]] in the golden nest: a corner of the solid drawn at that step (1 icosahedron, 2 octahedron, 3 tetrahedron, 4 cube, 5 dodecahedron, 7 icosahedron Φ², 9 dodecahedron Φ³; the spike tips of steps 6 and 8 are the corners of 7 and 9), or [layer, [x, y, z]]: a corner of the page's layer with that key (dod0 the dodecahedron one cycle in, dod1, dod2, c0 to c4 the five cubes or tetrahedra, m0 to m4 their mirrors, dc and ic the first solid of a fill, ring its neighbors), or [\"a×b\", [x, y, z]]: where an edge of layer a crosses an edge of layer b, inside both. Exact, dodecahedron edge = 1. \"nest\" and \"sub\": the nest or fill an aspect is drawn in and its option (no nest: the golden nest); \"inner\": true needs the cycle further in. \"names\": how the text names a layer. \"line\": points in a straight line, in order. \"plane\": points in one plane; \"outlines\" are closed polygons and \"rules\" straight lines through several of the points (\"ruleLayers\": the layer each rule is an edge of, for its color). \"sides\": each outline's side; \"similar\" [a, b, k]: outline b is outline a scaled by k about the plane's center (k < 0: turned half a turn); \"allCuts\" and \"allRatios\": every golden cut among the plane's points, counted. A cut {from, at, to, ratio} says the point \"at\" lies between the other two with from→at = ratio × at→to. \"figure\": a drawing in a nest, not a list of points: \"lines\" [from, to, \"long\", \"short\" or \"extra\" (a construction line), label], and optionally \"edge\" [from, to, label] (the inner solid's edge, named once), \"ring\" [center, a point on it] (a circle square to the line from the model's center) \"fill\" (tinted polygons) and \"solid\" (the layer of the nest that stays bright, with the sphere through its corners); every label is a length with \"unit\" as 1: \"short\" (the short line) or \"icosahedron\" (its edge); {short} and {extra} in its text stand for that color. \"step\": the tour step that shows every point (golden nest). \"symmetry\": the turns (and mirrors) that keep the model in place, T (12 turns, which keep the tetrahedron), Th (24), I (60 turns of the icosahedron) or Ih (120); \"count\" is how many copies of the aspect those make. A group's \"nest\" puts it under that nest's name. \"searched\": where tools/find-golden.py found nothing beyond the golden nest's own. tools/check-solids.py checks every point, cut, length and count.",
   "groups": [
    { "id": "edges", "title": "Edges carried on", "intro": "Carry a drawn edge on in a straight line and it meets corners of the other solids. The pieces between them are golden." },
    { "id": "lines", "title": "Lines through corners", "intro": "Corners of the solids in a straight line, along no edge." },
@@ -397,8 +397,8 @@
    { "id": "fill-dodeca", "nest": "fill-dodeca", "title": "Dodecahedra", "intro": "Twelve dodecahedra round a first one, one across each face." },
    { "id": "fill-icosa", "nest": "fill-icosa", "title": "Icosahedra", "intro": "Twenty icosahedra round a first one, one across each face." },
    { "id": "tet-icosa", "nest": "tet-icosa", "title": "A tetrahedron in the icosahedron", "intro": "The sphere that touches all 20 faces of an icosahedron touches them at their centers. Four of those points are the corners of a regular tetrahedron. Its edge is Φ²√2/3 ≈ 1.234 times the icosahedron's edge." },
-   { "id": "duals", "nest": "duals", "title": "Duals on one sphere", "intro": "The row opens the nest." },
-   { "id": "golden-rectangles", "nest": "golden-rectangles", "title": "Golden rectangles", "intro": "The row opens the nest." }
+   { "id": "duals", "nest": "duals", "title": "Duals on one sphere", "intro": "Each solid with its partner. Of the three pairs, the dodecahedron with the icosahedron is the golden one." },
+   { "id": "golden-rectangles", "nest": "golden-rectangles", "title": "Golden rectangles", "intro": "Three rectangles at right angles inside the icosahedron." }
   ],
   "searched": "The search (tools/find-golden.py) found no golden cut beyond the golden nest's own among the corners and edge crossings of Two paths, the golden rectangles, the cube and octahedron and the two tetrahedra on one sphere, and Kepler's nest. In the cube stacks and the star tetrahedra every corner sits on a grid, so every squared length is a whole number (in grid steps) and no two lengths are in a golden ratio.",
   "aspects": [
@@ -549,7 +549,7 @@
      "where": "A corner of the first icosahedron and the corners of two neighbors, across two faces that do not meet at that corner, in a straight line.",
      "work": "In dodecahedron edges the two pieces are 2/√3 ≈ 1.155 and φ times that, 2φ/√3 ≈ 0.714. So the ratio is 1 ÷ φ = Φ.",
      "note": "The neighbors are the first icosahedron mirrored across its faces; some of them overlap (see Where two overlap)." },
-   { "id": "tet-midline", "group": "tet-icosa", "kind": "figure", "title": "A line through two midpoints", "nest": "tet-icosa", "sub": "inside", "ratio": "Φ", "unit": "short",
+   { "id": "tet-midline", "group": "tet-icosa", "kind": "figure", "title": "A line through two midpoints", "nest": "tet-icosa", "sub": "inside", "solid": "tet", "ratio": "Φ", "unit": "short",
      "edge": [["−Φ/6", "Φ/6", "Φ/6"], ["Φ/6", "Φ/6", "−Φ/6"], "2Φ"],
      "ring": [["Φ/18", "Φ/18", "Φ/18"], ["Φ/6", "Φ/6", "−Φ/6"]],
      "lines": [
@@ -557,21 +557,21 @@
        [["Φ/6", "0", "0"], ["Φ²/6", "0", "−1/6"], "short", "1"]],
      "where": "Take the midpoints of two edges on one face of the tetrahedron. Join the first to the second and carry the line on to the sphere: the second midpoint cuts the whole line in the golden section, Φ to 1. One way round, the line ends exactly where the sphere touches another face of the icosahedron. There are twelve such lines, three on each face of the tetrahedron, and they end at twelve different touching points. The last four of the 20 are straight across from the tetrahedron's corners. The tetrahedron's edge is 2Φ where the {short} part is 1, and about 1.234 where the icosahedron's edge is 1.",
      "work": "On each face of the tetrahedron this is George Odom's construction, an equilateral triangle in a circle. The other way round, the line is cut in the same way and also ends on the sphere, but between touching points. Where the shorter part is 1, the edges are 2Φ ≈ 3.236 and 3√2/Φ ≈ 2.622, and 3.236 ÷ 2.622 ≈ 1.234, exactly Φ²√2/3." },
-   { "id": "tet-radius", "group": "tet-icosa", "kind": "figure", "title": "In to the center, out to the edge", "nest": "tet-icosa", "sub": "inside", "ratio": "Φ²", "unit": "short",
+   { "id": "tet-radius", "group": "tet-icosa", "kind": "figure", "title": "In to the center, out to the edge", "nest": "tet-icosa", "sub": "inside", "solid": "tet", "ratio": "Φ²", "unit": "short",
      "lines": [
        [["0", "0", "0"], ["−Φ/6", "Φ/6", "Φ/6"], "long", "Φ²"],
        [["−Φ/6", "Φ/6", "Φ/6"], ["−1/4", "Φ/4", "φ/4"], "short", "1"]],
      "where": "From a corner of the tetrahedron, the way in to the center is Φ² times the way out to the nearest edge of the icosahedron. The two lines meet at a right angle, because the sphere touches the face there.",
      "work": "With the icosahedron's edge as 1: the sphere's radius is Φ²√3/6 and the way out is √3/6. So half the angle between two faces of an icosahedron has tangent Φ²." },
-   { "id": "tet-triangle", "group": "tet-icosa", "kind": "figure", "title": "A golden triangle to the opposite face", "nest": "tet-icosa", "sub": "inside", "ratio": "Φ", "unit": "icosahedron",
+   { "id": "tet-triangle", "group": "tet-icosa", "kind": "figure", "title": "A golden triangle to the opposite face", "nest": "tet-icosa", "sub": "inside", "solid": "tet", "ratio": "Φ", "unit": "icosahedron",
      "lines": [
        [["Φ/6", "Φ/6", "−Φ/6"], ["0", "−1/2", "φ/2"], "long", "Φ"],
        [["Φ/6", "Φ/6", "−Φ/6"], ["−φ/2", "0", "1/2"], "long", "Φ"],
        [["0", "−1/2", "φ/2"], ["−φ/2", "0", "1/2"], "short", "1"]],
      "where": "Each corner of the tetrahedron is Φ edges from the three corners of the icosahedron's opposite face. With an edge of that face it makes a golden triangle, 36° at the tip, like the points of a pentagram.",
      "work": "With the icosahedron's edge as 1: (Φ²/√3)² + (1/√3)² = (Φ⁴ + 1)/3 = Φ²." },
-   { "id": "tet-cuts", "group": "tet-icosa", "kind": "figure", "title": "Golden cuts in the golden triangle", "nest": "tet-icosa", "sub": "inside", "ratio": "Φ", "unit": "icosahedron",
-     "fill": [["0", "−1/2", "φ/2"], ["−φ/2", "0", "1/2"], ["φ/6 − φ²/2", "φ/6", "φ/3"]],
+   { "id": "tet-cuts", "group": "tet-icosa", "kind": "figure", "title": "Golden cuts in the golden triangle", "nest": "tet-icosa", "sub": "inside", "solid": "tet", "ratio": "Φ", "unit": "icosahedron",
+     "fill": [[["0", "−1/2", "φ/2"], ["−φ/2", "0", "1/2"], ["φ/6 − φ²/2", "φ/6", "φ/3"]]],
      "lines": [
        [["0", "−1/2", "φ/2"], ["φ²/6 − Φ + 3/2", "−φ²/3", "φ/2 − φ²/6"], "extra", "φ"],
        [["φ²/6 − Φ + 3/2", "−φ²/3", "φ/2 − φ²/6"], ["φ/6 − φ²/2", "φ/6", "φ/3"], "extra", "φ²"],
@@ -584,9 +584,37 @@
        [["φ/6", "−φ/3", "φ²/2 − φ/6"], ["0", "−1/2", "φ/2"], "short", "φ"]],
      "where": "Halve the angle at either base corner of the golden triangle, and the line meets the opposite long side at its golden cut: 1 from the tip and φ from the base. The small triangle this cuts off, tinted, is golden too: its long sides are 1 and its base is φ. The other {extra} line cuts it again, with φ and φ² on its long side, and so on inward.",
      "work": "With the icosahedron's edge as 1: the long side is Φ = 1 + φ and 1 ÷ φ = Φ. The base angle is 72°, so each half is 36°, the angle at the tip. The small triangle: 1 ÷ φ = Φ, and its long side is 1 = φ + φ², with φ ÷ φ² = Φ. It is the large triangle at φ times the size, so φ² times the area." },
-   { "id": "golden-rectangles", "group": "golden-rectangles", "kind": "nest", "title": "Three golden rectangles", "nest": "golden-rectangles", "sub": "icosa", "ratio": "Φ", "where": "The icosahedron's 12 corners are the corners of three golden rectangles at right angles: short side the icosahedron's edge, long side the dodecahedron's." },
-   { "id": "duals", "group": "duals", "kind": "nest", "title": "Dodecahedron and icosahedron on one sphere", "nest": "duals", "sub": "dodeca", "ratio": "Φ", "where": "Each edge of the dodecahedron crosses one of its dual icosahedron's at a right angle; the icosahedron's edge is Φ times the dodecahedron's." },
-   { "id": "five-cubes", "group": "five-cubes", "kind": "nest", "title": "Five cubes in the dodecahedron", "nest": "five-cubes", "ratio": "Φ", "where": "Every cube edge is a diagonal of one of the dodecahedron's pentagons, Φ times its side." }
+   { "id": "golden-rectangles", "group": "golden-rectangles", "kind": "figure", "title": "Three golden rectangles", "nest": "golden-rectangles", "sub": "icosa", "ratio": "Φ", "unit": "icosahedron",
+     "fill": [[["0", "1/2", "φ/2"], ["0", "−1/2", "φ/2"], ["0", "−1/2", "−φ/2"], ["0", "1/2", "−φ/2"]], [["φ/2", "0", "1/2"], ["−φ/2", "0", "1/2"], ["−φ/2", "0", "−1/2"], ["φ/2", "0", "−1/2"]], [["1/2", "φ/2", "0"], ["1/2", "−φ/2", "0"], ["−1/2", "−φ/2", "0"], ["−1/2", "φ/2", "0"]]],
+     "lines": [
+       [["0", "1/2", "φ/2"], ["0", "−1/2", "φ/2"], "long", "Φ"],
+       [["0", "−1/2", "φ/2"], ["0", "−1/2", "−φ/2"], "short", "1"],
+       [["0", "−1/2", "−φ/2"], ["0", "1/2", "−φ/2"], "long", "Φ"],
+       [["0", "1/2", "−φ/2"], ["0", "1/2", "φ/2"], "short", "1"],
+       [["φ/2", "0", "1/2"], ["−φ/2", "0", "1/2"], "short", "1"],
+       [["−φ/2", "0", "1/2"], ["−φ/2", "0", "−1/2"], "long", "Φ"],
+       [["−φ/2", "0", "−1/2"], ["φ/2", "0", "−1/2"], "short", "1"],
+       [["φ/2", "0", "−1/2"], ["φ/2", "0", "1/2"], "long", "Φ"],
+       [["1/2", "φ/2", "0"], ["1/2", "−φ/2", "0"], "short", "1"],
+       [["1/2", "−φ/2", "0"], ["−1/2", "−φ/2", "0"], "long", "Φ"],
+       [["−1/2", "−φ/2", "0"], ["−1/2", "φ/2", "0"], "short", "1"],
+       [["−1/2", "φ/2", "0"], ["1/2", "φ/2", "0"], "long", "Φ"]],
+     "where": "The icosahedron's 12 corners are the corners of three golden rectangles at right angles. The short sides are six of the icosahedron's edges, and each long side joins two corners straight across a corner between them.",
+     "work": "With the icosahedron's edge as 1 the long side is Φ: it is a diagonal of the pentagon that the five neighbors of a corner make. In the golden nest it is also the edge of the dodecahedron at step 5." },
+   { "id": "duals", "group": "duals", "kind": "figure", "title": "Dodecahedron and icosahedron on one sphere", "nest": "duals", "sub": "dodeca", "ratio": "Φ", "unit": "short",
+     "lines": [
+       [["−Φ/2", "0", "Φ²/2"], ["Φ/2", "0", "Φ²/2"], "long", "Φ"],
+       [["0", "−1/2", "Φ²/2"], ["0", "1/2", "Φ²/2"], "short", "1"]],
+     "where": "Each edge of the dodecahedron crosses an edge of its dual icosahedron at a right angle, at the middle of both. The icosahedron's edge is Φ times the dodecahedron's. It happens 30 times; one crossing is marked.",
+     "work": "Both edges touch the same sphere, of radius Φ²/2 where the dodecahedron's edge is 1. An icosahedron's middle sphere has radius Φ/2 times its edge, so its edge is Φ²/2 ÷ Φ/2 = Φ." },
+   { "id": "five-cubes", "group": "five-cubes", "kind": "figure", "title": "Five cubes in the dodecahedron", "nest": "five-cubes", "ratio": "Φ", "unit": "short",
+     "fill": [[["−Φ/2", "Φ/2", "Φ/2"], ["Φ/2", "Φ/2", "Φ/2"], ["0", "1/2", "Φ²/2"]]],
+     "lines": [
+       [["−Φ/2", "Φ/2", "Φ/2"], ["Φ/2", "Φ/2", "Φ/2"], "long", "Φ"],
+       [["−Φ/2", "Φ/2", "Φ/2"], ["0", "1/2", "Φ²/2"], "short", "1"],
+       [["0", "1/2", "Φ²/2"], ["Φ/2", "Φ/2", "Φ/2"], "short", "1"]],
+     "where": "Every cube edge is a diagonal of one of the dodecahedron's pentagons, Φ times its side. With two sides of the pentagon it makes a flat golden triangle, 108° at the top.",
+     "work": "The triangle has two angles of 36°. With the sides as 1, the diagonal is 2 cos 36° = Φ." }
   ]
  },
  "kepler": {

@@ -266,7 +266,19 @@ for (const path of paths) {
       const f0 = await fig(); if (!/^1 1 φ φ φ² \| #\w+ \| true$/.test(f0)) throw new Error('the golden figure: ' + f0);
       await p.evaluate(() => { window.__ps.CUST.hi.extra = '#0a7f3f'; window.__ps.recolor(); window.__ps.selectGold('tet-cuts', 0, { force: true, focus: false }); });
       const f1 = await fig(); if (f1.split(' | ')[1] === f0.split(' | ')[1] || !f1.endsWith('false')) throw new Error('a picked construction color is not used: ' + f1);
-      await p.evaluate(() => { delete window.__ps.CUST.hi.extra; window.__ps.recolor(); window.__ps.clearHighlight(); });
+      await p.evaluate(() => { delete window.__ps.CUST.hi.extra; window.__ps.recolor(); });
+      // every row, picked straight after another, shows its own drawing only; Clear the highlight takes it all away, on every row
+      const left = () => p.evaluate(() => { const P = window.__ps; return [P.goldGroup.children.length, P.S.gold, document.querySelectorAll('#labels .gtag').length, document.querySelector('.clearHi').getAttribute('aria-disabled'), document.querySelectorAll('.gold-row[aria-pressed="true"]').length].join(); });
+      for (const id of ids) {
+        await p.evaluate(() => window.__ps.selectGold('tet-cuts', 0, { force: true, focus: false })); await reopen();
+        if (id === 'tet-cuts') await p.evaluate(() => window.__ps.selectGold('duals', 0, { focus: false }));
+        await p.click(`.gold-row[data-g="${id}"]`); await p.waitForTimeout(30); const one = await left();
+        await p.evaluate(() => window.__ps.clearHighlight()); await p.evaluate((i) => window.__ps.selectGold(i, 0, { focus: false }), id); await p.waitForTimeout(30); const alone = await left();
+        if (one !== alone || +one.split(',')[0] < 2 || !one.includes(id)) throw new Error(`Golden row ${id} after another row draws ${one}, alone ${alone}`);
+        await p.evaluate(() => document.querySelector('#title .clearHi').click()); await p.waitForTimeout(30);
+        if ((await left()) !== '0,,0,true,0') throw new Error(`Clear the highlight after ${id} leaves ${await left()}`);
+      }
+      await p.evaluate(() => window.__ps.setPreset('golden'));
     });
 
     // Colors and cards: a picked layer color and a picked Φ color reach the model and survive a reload; the title and info cards close and open on their own, and Clear the highlight works from the bar.
