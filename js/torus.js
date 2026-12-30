@@ -789,7 +789,7 @@ function renderMake() {
     + '<ul class="readout" id="printStats"></ul>'
     + '<div class="btnrow"><button id="dlStl">Download STL</button><button id="cpStl" title="For when a download is blocked">Copy STL text</button><button id="snap">Screenshot</button></div><div id="snapOut"></div>'
     + '<p class="fine">Printers have limits: about 1 mm is a common minimum for a thin part, and it depends on the material and process. The model also has to fit the build volume, often around 200 mm on a side for desktop printers. Where a knot crosses itself or meets the surface, the slicer normally merges the parts. Labels are not in the screenshot.</p>'
-    + '<p class="foot">By Giacomo Aureo</p>';
+    + '<p class="foot">By Giacomo Aureo. Made with AI.</p>';
   $('#pSize').onchange = (e) => { const v = parseFloat(e.target.value); if (v > 0) S.pSize = v; updatePrintStats(); };
   $('#pDia').onchange = (e) => { const v = parseFloat(e.target.value); if (v > 0) S.pDia = v; updatePrintStats(); };
   $('#dlStl').onclick = () => { const m = printMesh(); if (!m) return toast('Nothing to print is showing.'); dlBlob(new Blob([stlBinary(m)], { type: 'model/stl' }), fileStem() + '.stl').then((r) => toast(saveMsg(r, 'STL saved: ' + m.n.toLocaleString() + ' triangles, ' + fx(m.mb, 1) + ' MB.'))); };
