@@ -577,7 +577,7 @@ for a in D['golden']['aspects']:
         L = [(P3(p), P3(q), k) for p, q, k, *_ in a['lines']]
         long_ = next(d2(p, q) for p, q, k in L if k == 'long'); short_ = {d2(p, q) for p, q, k in L if k == 'short'}
         check(len(short_) == 1 and long_ == in_field(a['ratio'], F) ** 2 * next(iter(short_)), name + ': long ÷ short = ' + a['ratio'])
-        for p, q, k, *t in a['lines']:   # a line with a label of its own: its length in units of the short one
+        for p, q, k, *t in a['lines'] if 'unit' not in a else []:   # a line with a label of its own: its length in units of the short one
             if t:
                 check(d2(P3(p), P3(q)) == in_field(t[0], F) ** 2 * next(iter(short_)), name + ': ' + t[0])
         if a['id'] == 'decagon':
@@ -587,6 +587,16 @@ for a in D['golden']['aspects']:
         if a.get('cut'):
             z3 = (F.q(0),) * 3
             check(all(L[i][1] == L[i + 1][0] and cross(sub(L[i][1], L[i][0]), sub(L[i + 1][1], L[i + 1][0])) == z3 for i in range(len(L) - 1)), name + ': the pieces lie on one line')
+    # one label, one length: what each label drawn stands for (a rectangle's sides, then the lines)
+    said = []
+    if 'rect' in a:
+        p = [P3(x_) for x_ in a['rect']]; s2 = sorted([d2(p[0], p[1]), d2(p[1], p[2])], key=F.value)
+        said += list(zip(a.get('tags', [a['ratio'], '1']), reversed(s2)))
+    if 'lines' in a:
+        said += [(t[0] if t else {'long': a['ratio'], 'short': '1'}[k], d2(P3(p), P3(q))) for p, q, k, *t in a['lines']]
+    check(all(x_ != y_ or m_ == n_ for (x_, m_), (y_, n_) in combinations(said, 2)), name + ': no label stands for two lengths')
+    if 'unit' in a:
+        check(said and all(m_ == (in_field(x_, F) * in_field(a['unit'], F)) ** 2 for x_, m_ in said), name + ': every label is a length in the unit ' + a['unit'])
     if a['id'].startswith('twist-'):   # on the twist: `ico_` are the icosahedron's corners as the page draws it (the mirror image of `pts`), `tet_` the tetrahedron's, `e30` the icosahedron's edges
         ONE, Z0 = F.q(1), F.q(0)
         tet_ = [tuple(F.q(x_) for x_ in p) for p in ((1, 1, 1), (1, -1, -1), (-1, 1, -1), (-1, -1, 1))]
