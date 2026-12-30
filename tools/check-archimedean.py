@@ -570,10 +570,10 @@ for a in D['golden']['aspects']:
         check(ok and (s2[1] == in_field(a['ratio'], F) ** 2 * s2[0]), name + ': rectangle ' + a['ratio'])
         if 'solid' in a:
             check(all(q in set(V) for q in p), name + ': four corners of the solid')
-        else:   # the plain cut: two thirds of a corner of the midpoint solid and a third of each neighbor
+        elif a['slide']['move'] == 'trim':   # the plain cut: two thirds of a corner of the midpoint solid and a third of each neighbor
             mid = {'dodecahedron': 'icosidodecahedron', 'cube': 'cuboctahedron'}[a['slide']['from']]; W, Z = built[mid][1], built[mid][2]; half_ = F.q(1) / F.q(2) if mid == 'icosidodecahedron' else F.q(1)
             check(any({tuple(half_ * (F.q(2) * v + w) / F.q(3) for v, w in zip(W[i], W[j])) for j in Z['near'][i]} == set(p) for i in range(len(W))), name + ': the cut at one corner')
-    if 'lines' in a:
+    if 'lines' in a and any(x_[2] == 'long' for x_ in a['lines']):
         L = [(P3(p), P3(q), k) for p, q, k, *_ in a['lines']]
         long_ = next(d2(p, q) for p, q, k in L if k == 'long'); short_ = {d2(p, q) for p, q, k in L if k == 'short'}
         check(len(short_) == 1 and long_ == in_field(a['ratio'], F) ** 2 * next(iter(short_)), name + ': long ÷ short = ' + a['ratio'])
@@ -587,6 +587,41 @@ for a in D['golden']['aspects']:
         if a.get('cut'):
             z3 = (F.q(0),) * 3
             check(all(L[i][1] == L[i + 1][0] and cross(sub(L[i][1], L[i][0]), sub(L[i + 1][1], L[i + 1][0])) == z3 for i in range(len(L) - 1)), name + ': the pieces lie on one line')
+    if a['id'].startswith('twist-'):   # on the twist: `ico_` are the icosahedron's corners as the page draws it (the mirror image of `pts`), `tet_` the tetrahedron's, `e30` the icosahedron's edges
+        ONE, Z0 = F.q(1), F.q(0)
+        tet_ = [tuple(F.q(x_) for x_ in p) for p in ((1, 1, 1), (1, -1, -1), (-1, 1, -1), (-1, -1, 1))]
+        ico_ = [(p[1], p[0], p[2]) for p in pts]
+        e30 = [(p, q) for p, q in combinations(ico_, 2) if d2(p, q) == d[0]]
+        neg = lambda p: tuple(Z0 - x_ for x_ in p)
+        near_ = lambda p, q, t: tuple(x_ + t * (y_ - x_) for x_, y_ in zip(p, q))
+        cutAt = lambda m, t: any(m in (near_(p, q, t), near_(q, p, t)) for p, q in e30)
+        ph = in_field('φ', F)
+        if a['id'] == 'twist-height':
+            (m, tip, _), (m2, x_, _) = L
+            others = [v for v in tet_ if v != tip]
+            check(m == m2 and tip in tet_ and any(near_(p, q, ONE / F.q(2)) == m and dot(sub(tip, m), sub(p, q)) == Z0 for p, q in combinations(others, 2)), name + ': the height of a face, from the middle of an edge')
+            check(x_ == near_(m, tip, ph * ph * ph) and any(cross(sub(x_, p), sub(q, p)) == (Z0,) * 3 and F.value(dot(sub(p, x_), sub(q, x_))) < 0 for p, q in e30), name + ': the icosahedron\'s edge crosses it at φ³')
+        elif a['id'] == 'twist-rect':
+            c_, f_, t_, g_ = [P3(x_) for x_ in a['rect']]
+            n1, n2 = [P3(x_) for x_ in a['lines'][0][:2]]
+            check(t_ in tet_ and all(v in ico_ for v in (c_, g_, n1, n2)) and n1 == neg(g_) and n2 == neg(c_) and d2(c_, n1) == d[0], name + ': from two opposite edges of the icosahedron to a corner of the tetrahedron')
+            check(d2(n1, f_) == d2(f_, t_) == d2(n1, n2) and cross(sub(n1, c_), sub(f_, c_)) == (Z0,) * 3 and d2(c_, g_) == in_field('Φ²', F) * d2(c_, n1), name + ': a golden rectangle and a square')
+            check(dot(sub(f_, t_), sub(f_, t_)) == ph * ph * d2(c_, f_), name + ': the diagonal\'s angle has tangent φ')
+        elif a['id'] == 'twist-side':
+            c_, n1, n2, g_ = [P3(x_) for x_ in a['rect']]
+            (p0, m, _), (m2, p1, _), (ft, m3, _) = L
+            check(all(v in ico_ for v in (c_, n1, n2, g_)) and n2 == neg(c_) and g_ == neg(n1) and d2(c_, n1) == d[0], name + ': two opposite edges of the icosahedron')
+            check(m == m2 == m3 and any({p0, p1} == {p, q} for p, q in e30) and cutAt(m, ph) and m == near_(p0, p1, ph), name + ': an edge at its golden cut')
+            up_ = sub(m, ft)
+            check(cross(sub(ft, c_), sub(g_, c_)) == (Z0,) * 3 and F.value(dot(sub(c_, ft), sub(g_, ft))) < 0 and dot(up_, sub(n1, c_)) == Z0 == dot(up_, sub(g_, c_)), name + ': straight out from the side')
+            # the plane through each long side, square to the rectangle: every icosahedron edge it crosses away from the rectangle's corners is cut at φ, four edges a plane
+            w_ = sub(n1, c_); hits = []
+            for base in (c_, n1):
+                for p, q in e30:
+                    u_, v_ = dot(sub(p, base), w_), dot(sub(q, base), w_)
+                    if F.value(u_) * F.value(v_) < -1e-9:
+                        hits.append(u_ / (u_ - v_))
+            check(len(hits) == 8 and all(h_ in (ph, ONE - ph) for h_ in hits), name + ': eight edges in all, each at its golden cut')
 for n_, list_ in D['polygons'].items():
     if n_ != 'note':
         for i, t_ in enumerate(list_):
