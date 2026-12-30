@@ -664,6 +664,20 @@ for a in D['golden']['aspects']:
         elif a['id'] == 'tet-triangle':
             check(all(d2(c, p) == in_field('Φ²', F) * e2_ for c in w4 for p in C_[tuple(F.q(0) - x_ for x_ in c)]), name + ': Φ edges to each corner of the opposite face')
             check(L[0][0] == L[1][0] in w4 and {L[0][1], L[1][1]} == {L[2][0], L[2][1]} <= set(C_[tuple(F.q(0) - x_ for x_ in L[0][0])]), name + ': the triangle drawn')
+        elif a['id'] == 'tet-cuts':
+            f_, f2_ = in_field('φ', F), in_field('φ²', F)
+            at_ = lambda p, q, k_: tuple(x_ + k_ * (y_ - x_) for x_, y_ in zip(p, q))
+            for t_ in w4:   # every side from a corner of the tetrahedron, with each of the two triangles it belongs to
+                for p, q in permutations(C_[tuple(F.q(0) - x_ for x_ in t_)], 2):
+                    c_, c2_ = at_(t_, p, f_), at_(t_, q, f_)
+                    check(d2(t_, c_) == e2_ and d2(q, c_) == e2_ and d2(c_, p) == f2_ * e2_, name + ': 1 from the tip, φ from the base, and the line from the other corner is 1')
+                    v_ = sub(c_, q)   # equal angles with the base and with the long side: cos = dot over the lengths e and Φe
+                    check(in_field('Φ', F) * dot(v_, sub(p, q)) == dot(v_, sub(t_, q)), name + ': that line halves the angle')
+                    check(at_(q, c_, f_) == at_(p, c2_, f_), name + ': the two lines cross at their golden cuts')
+            tip_ = L[3][0]
+            (a_, cb_, _), (b_, ca_, _), (a2_, b2_, _) = L[:3]
+            check(tip_ in w4 and (a2_, b2_) == (a_, b_) and {a_, b_} <= set(C_[tuple(F.q(0) - x_ for x_ in tip_)]) and cb_ == at_(tip_, b_, f_) and ca_ == at_(tip_, a_, f_), name + ': the lines drawn')
+            check([l_[:2] for l_ in L[3:]] == [(tip_, cb_), (cb_, b_), (tip_, ca_), (ca_, a_)], name + ': the parts drawn')
 for n_, list_ in D['polygons'].items():
     if n_ != 'note':
         for i, t_ in enumerate(list_):
