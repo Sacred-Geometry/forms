@@ -1,6 +1,6 @@
 // check-live.mjs · checks the deployed site (I35): every live page in data/pages.json and every local file it loads is served (HTTP 200),
 // and what is served is byte for byte what the checkout holds, so a failed or stale deploy shows up. Run by .github/workflows/check-live.yml
-// after "pages build and deployment"; the local smoke test (tools/smoke.mjs) stays out of CI.
+// on every push to main; the local smoke test (tools/smoke.mjs) stays out of CI.
 // Usage: node tools/check-live.mjs [--site=https://sacred-geometry.github.io/forms/] [--root=<checkout>] [--tries=4] [--wait=20]
 // A mismatch is tried again (--tries, --wait seconds apart) because the Pages CDN can lag a minute behind the deploy.
 import fs from 'node:fs';
@@ -29,6 +29,7 @@ function filesOf(pageDir) {
     const f = queue.pop(), t = fs.readFileSync(path.join(root, f), 'utf8');
     for (const m of t.matchAll(/^\s*import\s[^'"]*['"](\.[^'"?]+)/gm)) { const r = path.join(path.dirname(f), m[1]); if (add(r, 'imported')) queue.push(r.split(path.sep).join('/')); }
     for (const m of t.matchAll(/fetch\('([^':?]+)[^']*'/g)) if (local(m[1])) add(path.join(pageDir, m[1]), 'fetched');
+    for (const m of t.matchAll(/new URL\('(\.[^'?]+)[^']*', import\.meta\.url\)/g)) add(path.join(path.dirname(f), m[1]), 'fetched');   // a path from the script, not the page
   }
   return seen;
 }

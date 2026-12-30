@@ -1,25 +1,27 @@
 name: Check deployed site
 
-# After GitHub Pages deploys main, fetch each live page and the files it loads from the published site and compare them with the commit
-# (tools/check-live.mjs). A failed or stale deploy turns this red. The browser smoke test stays out of CI (AGENTS.md).
+# After a push to main, wait for GitHub Pages to deploy it: fetch each live page and the files it loads from the published site and compare them
+# with the commit (tools/check-live.mjs), trying again for up to ten minutes. A failed or stale deploy turns this red.
+# It starts from the push because a workflow_run on "pages build and deployment" never started it. The browser smoke test stays out of CI (AGENTS.md).
 on:
-  workflow_run:
-    workflows: ['pages build and deployment']
-    types: [completed]
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: check-live
+  cancel-in-progress: true
+
 jobs:
   live:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - run: node tools/check-live.mjs
+      - run: node tools/check-live.mjs --tries=30 --wait=20

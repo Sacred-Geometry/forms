@@ -462,6 +462,12 @@ def study(e, archimedean):
         c = T(a['cos'])
         sg = 0 if not c.t else (1 if c.value() > 0 else -1)
         check(len(got) == 1 and next(iter(got))[0] == sg and (c * c).equals(pure(next(iter(got))[1])), id_ + f": angle {a['between']} has cosine " + a['cos'])
+    # the angles round a corner: what is left of 360°, over all corners, is 720° (Descartes)
+    check(e['corners'] * (360 - sum(180 - Rational(360, int(n)) for n in e['config'].split('.'))) == 720, id_ + ': the gaps at the corners add up to 720°')
+    # a regular tetrahedron round it: four faces of one kind, so equally far out, square to the four axes of a tetrahedron, in both sets of four
+    axes = [tuple(F.q(s * c) for c in a) for s in (1, -1) for a in ((1, 1, 1), (1, -1, -1), (-1, 1, -1), (-1, -1, 1))]
+    on_axis = [next((len(f) for f, (N, _) in S['faces'].items() if cross(N, a) == (F.q(0),) * 3 and F.sign(dot(N, a)) > 0), 0) for a in axes]
+    check(all(len(set(on_axis[i:i + 4])) == 1 and on_axis[i] for i in (0, 4)), id_ + ': four faces in the planes of a regular tetrahedron')
     # corner pattern: walk round every corner
     want = least([int(n) for n in e['config'].split('.')])
     for v in range(len(V)):
@@ -568,9 +574,16 @@ for a in D['golden']['aspects']:
             mid = {'dodecahedron': 'icosidodecahedron', 'cube': 'cuboctahedron'}[a['slide']['from']]; W, Z = built[mid][1], built[mid][2]; half_ = F.q(1) / F.q(2) if mid == 'icosidodecahedron' else F.q(1)
             check(any({tuple(half_ * (F.q(2) * v + w) / F.q(3) for v, w in zip(W[i], W[j])) for j in Z['near'][i]} == set(p) for i in range(len(W))), name + ': the cut at one corner')
     if 'lines' in a:
-        L = [(P3(p), P3(q), k) for p, q, k in a['lines']]
+        L = [(P3(p), P3(q), k) for p, q, k, *_ in a['lines']]
         long_ = next(d2(p, q) for p, q, k in L if k == 'long'); short_ = {d2(p, q) for p, q, k in L if k == 'short'}
         check(len(short_) == 1 and long_ == in_field(a['ratio'], F) ** 2 * next(iter(short_)), name + ': long ÷ short = ' + a['ratio'])
+        for p, q, k, *t in a['lines']:   # a line with a label of its own: its length in units of the short one
+            if t:
+                check(d2(P3(p), P3(q)) == in_field(t[0], F) ** 2 * next(iter(short_)), name + ': ' + t[0])
+        if a['id'] == 'decagon':
+            pts_ = {x_ for p, q, _ in L for x_ in (p, q)}
+            check(any(len(f) == 10 and pts_ <= {V[i] for i in f} for f in S['faces']), name + ': corners of one decagon')
+            check(simplify(num('5 + 2√5') - num('Φ²') * num('2 + Φ')) == 0, name + ': the third is Φ times the first')
         if a.get('cut'):
             z3 = (F.q(0),) * 3
             check(all(L[i][1] == L[i + 1][0] and cross(sub(L[i][1], L[i][0]), sub(L[i + 1][1], L[i + 1][0])) == z3 for i in range(len(L) - 1)), name + ': the pieces lie on one line')

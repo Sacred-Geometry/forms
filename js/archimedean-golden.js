@@ -9,7 +9,7 @@ export function initGolden(ctx) {
   const { S, D, num, esc, $, $$, platonic, entryOf } = ctx, LY = () => ctx.layers();
   const aspect = (id = S.gold) => D.golden.aspects.find((a) => a.id === id);
   let before = null;   // the settings a row changed, to put back when it is cleared
-  const SETS = ['dual', 'cmp', 'by', 'sph', 'pair', 'hand'];
+  const SETS = ['tet', 'dual', 'cmp', 'by', 'sph', 'pair', 'hand'];
   function unlight() {   // drop the row and what it switched on, unless the visitor has changed it since
     if (S.gold && before) for (const k of SETS) if (S[k] === before.set[k]) S[k] = before.was[k];
     S.gold = ''; before = null;
@@ -17,7 +17,7 @@ export function initGolden(ctx) {
   function light(id) {
     const a = aspect(id); if (!a) return; unlight();
     if (a.solid) ctx.pick(a.solid); else ctx.goStop(a.slide.from, a.slide.move, a.slide.stop);
-    const was = Object.fromEntries(SETS.map((k) => [k, S[k]])), set = { ...was, dual: a.dual || 'off', cmp: a.compare || '', by: 'edge', sph: a.sph || '', pair: 'off', hand: a.hand || S.hand };
+    const was = Object.fromEntries(SETS.map((k) => [k, S[k]])), set = { ...was, tet: false, dual: a.dual || 'off', cmp: a.compare || '', by: 'edge', sph: a.sph || '', pair: 'off', hand: a.hand || S.hand };
     before = { was, set }; Object.assign(S, set); S.gold = id; ctx.rebuild();
   }
   const raw = (a) => (a.solid ? num(entryOf(a.solid).coordinates.edge) : num(platonic(a.slide.from).coordinates.edge));
@@ -37,7 +37,7 @@ export function initGolden(ctx) {
       const best = (o) => [o, o + 2].map((i) => middle([P[i], P[(i + 1) % 4]])).sort((x, y) => dot(y, [0.45, 0.6, 0.9]) - dot(x, [0.45, 0.6, 0.9]))[0]; tag(one[0], out(best(L))); tag(one[1], out(best(1 - L)));
     }
     if (a.lines) {
-      const seen = new Set(); for (const [p, q, kind] of a.lines) { const A = at(p), B = at(q); line(A, B, HI[kind], 0.03); if (!seen.has(kind)) tag(kind === 'long' ? one[0] : one[1], out(middle([A, B]))); seen.add(kind); }
+      const seen = new Set(); for (const [p, q, kind, label] of a.lines) { const A = at(p), B = at(q); line(A, B, HI[kind], 0.03); if (!seen.has(kind)) tag(label || (kind === 'long' ? one[0] : one[1]), out(middle([A, B]))); seen.add(kind); }
       const ends = a.lines.flatMap(([p, q]) => [at(p), at(q)]), P = ends.filter((p, i) => ends.findIndex((q) => dist(p, q) < 1e-9) === i); dots(P, HI.ring, 0.05);
     }
     if (a.face) {

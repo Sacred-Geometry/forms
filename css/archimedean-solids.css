@@ -59,6 +59,16 @@
 .sw{display:inline-block;width:12px;height:12px;border-radius:50%;margin:0 2px;vertical-align:-1px;border:1px solid var(--ink)}#sphRows small{color:var(--muted)}.none{display:none}
 .flat{display:block;margin:6px 0;max-width:100%}.flat polygon{fill:#d9a8bd;stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round}
 
+.corner{display:block;margin:4px 0 8px;max-width:100%;height:auto}.corner polygon{stroke:var(--ink);stroke-width:1.2;stroke-linejoin:round;fill-opacity:.75}.corner path{fill:#d23b2a;stroke:#d23b2a;stroke-width:1}
+.coords summary{cursor:pointer;font-weight:600;min-height:34px;line-height:34px}.coords li{overflow-wrap:anywhere}
+@media(pointer:coarse){.coords summary{min-height:44px;line-height:44px}}
+/* the still page: no WebGL, no three.js or no data */
+#noGL{grid-template-columns:minmax(0,1fr)}#noGL>div{max-width:760px;min-width:0;overflow-wrap:anywhere}#noGL table{width:100%;border-collapse:collapse;margin:0 0 12px;font-size:.92rem;text-align:left}
+#noGL caption{padding:0 0 6px;font-size:.85rem;color:var(--muted);text-align:left}#noGL th,#noGL td{padding:5px 8px;border-bottom:1px solid var(--line)}#noGL thead th{font-weight:600}
+#noGL th,#noGL td{white-space:normal;overflow-wrap:normal}#noGL table tbody th{font-size:inherit;color:inherit}
+@media(max-width:560px){#noGL{padding:16px 12px}#noGL tr>:nth-child(4){display:none}#noGL table{font-size:.7rem}#noGL th,#noGL td,#noGL table tbody th{padding:4px 2px;font-size:.7rem}}
+#noGL #dataRetry{min-height:40px;padding:0 14px}
+
 /* golden rows, space and make (the same rules as Platonic Solids) */
 .print-sheet{display:none}
 @media print{@page{margin:10mm}html,body{height:auto;overflow:visible;background:#fff!important;color:#000}body>*:not(#print-sheet){display:none!important}.print-sheet{display:block;font:11pt/1.4 var(--sans);color:#000}.print-sheet h1{font-size:20pt;margin:0 0 2mm}.print-sheet h2{font-size:13pt;margin:0 0 1mm}.print-sheet .ps-sub,.print-sheet .ps-meta{margin:0 0 3mm;color:#444;font-size:10pt}.print-sheet .ps-net{break-inside:avoid;margin:0 0 6mm}.print-sheet svg{display:block;max-width:none}.print-sheet .ps-scale{margin:2mm 0}.print-sheet .ps-foot{margin-top:5mm;font-size:9pt;color:#444;border-top:.3mm solid #bbb;padding-top:2mm}}
