@@ -34,7 +34,7 @@ export function initGolden(ctx) {
     if (a.rect) {
       const P = a.rect.map(at), s = [dist(P[0], P[1]), dist(P[1], P[2])], L = s[0] > s[1] ? 0 : 1; plane(P, HI.long);
       for (let i = 0; i < 4; i++) line(P[i], P[(i + 1) % 4], i % 2 === L ? HI.long : HI.short, 0.024); dots(P, HI.ring, 0.045);
-      const best = (o) => [o, o + 2].map((i) => middle([P[i], P[(i + 1) % 4]])).sort((x, y) => dot(y, [0.45, 0.6, 0.9]) - dot(x, [0.45, 0.6, 0.9]))[0]; tag(one[0], out(best(L))); tag(one[1], out(best(1 - L)));
+      const best = (o) => [o, o + 2].map((i) => middle([P[i], P[(i + 1) % 4]])).sort((x, y) => dot(y, [0.45, 0.6, 0.9]) - dot(x, [0.45, 0.6, 0.9]))[0]; const [tl, ts] = a.tags || one; tag(tl, out(best(L))); tag(ts, out(best(1 - L)));
     }
     if (a.lines) {
       const seen = new Set(); for (const [p, q, kind, label] of a.lines) { const A = at(p), B = at(q); line(A, B, HI[kind], 0.03); if (!seen.has(kind)) tag(label || (kind === 'long' ? one[0] : one[1]), out(middle([A, B]))); seen.add(kind); }
