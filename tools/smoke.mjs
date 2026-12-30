@@ -118,6 +118,13 @@ async function archimedean(p, step, must) {
     await p.click('#title .resetTo');
     for (const g of await p.evaluate(() => window.__as.D.golden.aspects.map((a) => a.id))) { await openTab('golden'); await p.click('[data-g="' + g + '"]'); await p.waitForFunction(() => document.querySelector('#labels .tag'), null, { timeout: 5000 }).catch(() => {});   // labels come with the next frame
       const s = await p.evaluate(() => ({ gold: window.__as.S.gold, tags: document.querySelectorAll('#labels .tag').length, card: document.querySelector('#cGoldT').textContent, hash: location.hash })); must(s.gold === g && s.tags >= 2 && s.card && s.hash === '#golden-' + g, 'golden row ' + g + ': ' + JSON.stringify(s)); }
+    // the golden lines take a picked color, live, and the text drops the old color's name; ↺ brings both back
+    await openTab('golden'); await p.click('[data-g="tet-cuts"]'); await openTab('golden'); await p.click('#goldColors');
+    const extra = () => p.evaluate(() => { let n = ''; window.__as.LY.L.traverse((o) => { if (o.material && o.material.userData.kind === 'extra') n = '#' + o.material.color.getHexString(); }); return n + ',' + document.querySelector('#cGoldT .gw').textContent; });
+    must(await extra() === '#8a3fc9,purple', 'the construction lines should start purple: ' + await extra());
+    await p.evaluate(() => { const i = document.querySelector('#colors [data-k="gExtra"] input[type=color]'); i.value = '#0a7f3f'; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); });
+    must(await extra() === '#0a7f3f,', 'a picked line color is not drawn: ' + await extra());
+    await p.click('#colors [data-k="gExtra"] .creset'); must(await extra() === '#8a3fc9,purple', '↺ does not bring the line color back: ' + await extra());
     await p.evaluate(() => window.__as.clearGold()); must(await p.evaluate(() => !window.__as.S.gold && !window.__as.S.cmp && !document.querySelectorAll('#labels .tag').length), 'clearing a row should put the settings back');
   });
   await step('filling space', async () => {
