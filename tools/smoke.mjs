@@ -6,6 +6,7 @@
 //
 //   node tools/smoke.mjs [platonic-solids torus archimedean-solids ...]    needs Playwright and Chromium (not run in CI)
 //   CHROME=/usr/bin/google-chrome node tools/smoke.mjs     to use another browser binary
+//   WIDTH=375 node tools/smoke.mjs     one width only, so the two can run side by side (1280 or 375)
 //
 // The repo is served from disk with page.route (https://site.test/), so no local server is needed. three.js is
 // fetched from jsDelivr, as on the live page.
@@ -24,9 +25,9 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/ja
 const hub = JSON.parse(await readFile(join(root, 'data/pages.json'), 'utf8'));
 const paths = process.argv.slice(2).length ? process.argv.slice(2) : hub.pages.filter((p) => p.status === 'live').map((p) => p.path.replace(/\/$/, ''));
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const problems = [];
+const problems = [], SIZES = [[1280, 800], [375, 740]].filter(([w]) => !process.env.WIDTH || +process.env.WIDTH === w);
 
-// The Archimedean Solids page has no tour yet: its card steps through the 13 solids.
+// The Archimedean Solids page's card steps through the 13 solids until its tour is started from the title card.
 async function archimedean(p, step, must) {
   const id = () => p.evaluate(() => window.__as.S.id), openTab = async (t) => { if (await p.evaluate(() => document.querySelector('#sheet').classList.contains('off'))) await p.click('#sheetBtn'); await p.click('#tab-' + t); await p.waitForSelector('#pane-' + t + ':not([hidden])'); };
   await step('solids', async () => {
@@ -142,10 +143,20 @@ async function archimedean(p, step, must) {
     must(await p.evaluate(() => { const S = window.__as.S; return S.id === 'snub-cube' && S.look === 'struts' && !S.center; }), 'a link does not set the page');
     must(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the page scrolls sideways');
   });
+  await step('leaving the tour, links and an oversized net', async () => {
+    const st = () => p.evaluate(() => ({ tour: window.__as.S.tour, gold: window.__as.S.gold, unit: window.__as.S.unit, center: window.__as.S.center, look: window.__as.S.look, u: window.__as.S.u, card: document.body.classList.contains('touring'), hash: location.hash })), go = async (h) => { await p.evaluate((x) => { location.hash = x; }, h); await p.waitForTimeout(100); }; let s; await p.click('#title .resetTo');
+    await p.evaluate(() => window.__as.tourTo(4)); await p.selectOption('#solidSel', 'snub-cube'); s = await st(); must(s.tour === -1 && !s.card && s.hash === '#snub-cube', 'picking a solid should end the tour: ' + JSON.stringify(s));
+    await p.evaluate(() => window.__as.tourTo(1)); must((await st()).hash === '#tour-2', 'the link of a tour step'); await p.$eval('#cutU', (e) => { e.value = 0.1; for (const t of ['input', 'change']) e.dispatchEvent(new Event(t, { bubbles: true })); }); s = await st(); must(s.tour === 1 && s.hash === '#cut-tetrahedron&at=0.1&corners=1', 'the link should follow a slide made during the tour: ' + s.hash);
+    await p.evaluate(() => window.__as.tourTo(14)); must(!(await p.isVisible('#play')), 'Play shows beside the near miss, which has no slider');
+    await go('golden-radius&unit=corner&center=0'); await p.evaluate(() => window.__as.setLook('solid')); s = await st(); must(s.hash === '#golden-radius&unit=corner&look=solid&center=0', 'a Golden link loses settings: ' + s.hash);
+    await go('tour-3&look=struts&unit=mid'); s = await st(); must(s.tour === 2 && s.look === 'struts' && s.unit === 'mid' && s.hash === '#tour-3&unit=mid&look=struts', 'a tour link loses settings: ' + JSON.stringify(s));
+    await p.click('#title .resetTo'); const big = await p.evaluate(() => { const K = window.__as.MK; K.M.cm = 20; K.sheet(); const t = document.querySelector('#print-sheet').textContent; K.M.cm = 0; return t; }); must(/larger than a page/.test(big), 'an edge too long for a page breaks the print sheet');
+    const over = await p.evaluate(() => { const R = (q) => document.querySelector(q).getBoundingClientRect(), a = R('#tourMin'), b = R('#move'); return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; }); must(!over, 'the close button covers the Move list');
+  });
 }
 
 for (const path of paths) {
-  for (const [w, h] of [[1280, 800], [375, 740]]) {
+  for (const [w, h] of SIZES) {
     const label = `${path} at ${w}px`;
     const p = await browser.newPage({ viewport: { width: w, height: h } });
     const bad = (m) => problems.push(`${label}: ${m}`);
@@ -461,4 +472,4 @@ for (const path of paths) {
 }
 await browser.close();
 if (problems.length) { console.error(problems.join('\n')); console.error(`\n${problems.length} problem(s).`); process.exit(1); }
-console.log(`Smoke test passed: ${paths.join(', ')} at 1280 and 375 px.`);
+console.log(`Smoke test passed: ${paths.join(', ')} at ${SIZES.map(([w]) => w).join(' and ')} px.`);
