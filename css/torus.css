@@ -41,3 +41,5 @@ select:disabled{opacity:.5;cursor:not-allowed}
 
 /* six tabs in two even rows on a phone */
 @media(max-width:480px){.tabs{display:grid;grid-template-columns:repeat(3,1fr);flex:1}.tabs button{padding:0 4px}}
+/* the still page when the data does not load */
+#dataNote{color:light-dark(#b3341f,#ff8a70)}#noGL #dataRetry{min-height:44px;padding:0 14px}

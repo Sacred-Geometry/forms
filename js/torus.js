@@ -2,7 +2,7 @@
 // One torus in units of its tube's radius r = 1, with k = R : r from a slider: ring, horn and spindle tori, a cut-away,
 // the golden tori of data/torus.json, Villarceau circles, torus knots, flows over the surface, rings rolling round the tube,
 // dual tori (nested, a horn pair, the two-holed surface) and the pictures from the sources. All text and exact values live in the data.
-import { createViewer, bindShell, toast, loaded, THREE, CSS2DObject } from './viewer3d.js?v=7';
+import { createViewer, bindShell, toast, loaded, showFallback, THREE, CSS2DObject } from './viewer3d.js?v=7';
 import { MarchingCubes } from 'three/addons/objects/MarchingCubes.js';
 import { colorField, normHex } from './color-picker.js?v=1';
 import { PHI, phi, TAU, DEG, exv, facts, onTorus, villCircle, gcd, knotKey, knotFromId, knotPoint, knotPath, knotSteps, knotInfo, KNOT_MAX } from './torus-math.js?v=2';
@@ -828,8 +828,9 @@ function views(v) {
   else V.fitTo(fitR(), false, v === 'fit' ? null : [0.5, 0.45, 0.8]);
 }
 async function main() {
-  try { const r = await fetch(new URL('../data/torus.json?v=7', import.meta.url)); if (!r.ok) throw new Error(r.status); D = await r.json(); }
-  catch (e) { console.error('Torus data not loaded:', e); $('#dataNote').hidden = false; $('#dataRetry').onclick = () => location.reload(); loaded('__toReady'); return; }
+  let why = 'the request did not get through';   // what went wrong, for the still page that stands in
+  try { const r = await fetch(new URL('../data/torus.json?v=7', import.meta.url)); why = 'the server answered ' + r.status; if (!r.ok) throw new Error(r.status); why = 'the file is damaged'; D = await r.json(); }
+  catch (e) { console.error('Torus data not loaded:', e); $('#dataWhy').textContent = why; $('#noGLWhy').hidden = true; $('#dataNote').hidden = false; $('#dataRetry').onclick = () => location.reload(); showFallback(); loaded('__toReady'); return; }
   ({ setSheet, setTab } = bindShell(V, { tabs: TABS, fitR, onTab: (t) => { if (t === 'golden') renderGolden(); if (t === 'knots') { if (!S.show.has('knot') || S.dual) { S.show.add('surface'); S.show.add('knot'); S.dual = null; refresh(); } renderKnots(); } if (t === 'numbers') renderNumbers(); if (t === 'sources') renderSources(); if (t === 'make') renderMake(); } }));
   const dl = document.createElement('datalist'); dl.id = 'kmarks'; dl.innerHTML = D.marks.map((m) => '<option value="' + exv(m.k) + '">').join(''); document.body.appendChild(dl);
   $$('#views button').forEach((b) => b.onclick = () => views(b.dataset.v));
