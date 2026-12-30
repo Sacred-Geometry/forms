@@ -10,7 +10,7 @@ export function initGolden(ctx) {
   const { S, D, num, esc, $, $$, platonic, entryOf } = ctx, LY = () => ctx.layers();
   const aspect = (id = S.gold) => D.golden.aspects.find((a) => a.id === id);
   let before = null;   // the settings a row changed, to put back when it is cleared
-  const SETS = ['tet', 'dual', 'cmp', 'by', 'sph', 'pair', 'hand', 'ghost'];
+  const SETS = ['tet', 'dual', 'cmp', 'by', 'sph', 'pair', 'hand'];
   function unlight() {   // drop the row and what it switched on, unless the visitor has changed it since
     if (S.gold && before) for (const k of SETS) if (S[k] === before.set[k]) S[k] = before.was[k];
     S.gold = ''; before = null;
@@ -18,12 +18,12 @@ export function initGolden(ctx) {
   function light(id) {
     const a = aspect(id); if (!a) return; unlight();
     if (a.solid) ctx.pick(a.solid); else ctx.goStop(a.slide.from, a.slide.move, a.slide.stop);
-    const was = Object.fromEntries(SETS.map((k) => [k, S[k]])), set = { ...was, tet: false, dual: a.dual || 'off', cmp: a.compare || '', by: 'edge', sph: a.sph || '', pair: 'off', hand: a.hand || S.hand, ghost: a.wire ? false : S.ghost };
+    const was = Object.fromEntries(SETS.map((k) => [k, S[k]])), set = { ...was, tet: false, dual: a.dual || 'off', cmp: a.compare || '', by: 'edge', sph: a.sph || '', pair: 'off', hand: a.hand || S.hand };
     before = { was, set }; Object.assign(S, set); S.gold = id; ctx.rebuild();
   }
   const raw = (a) => (a.solid ? num(entryOf(a.solid).coordinates.edge) : num(platonic(a.slide.from).coordinates.edge));
-  const plane = (P, kind) => { const g = new THREE.BufferGeometry().setFromPoints([0, 1, 2, 0, 2, 3].slice(0, P.length === 3 ? 3 : 6).map((i) => new THREE.Vector3(...P[i]))); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: hue(kind), transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false })); m.renderOrder = 6; LY().L.add(m); mark(kind); };
-  const hue = (kind) => (kind === 'ball' ? (ctx.picked(KEY.mid) ? ctx.colorOf(KEY.mid) : '#7aa7d8') : ctx.colorOf(KEY[kind]));   // the sphere is a paler blue until the blue is changed
+  const plane = (P, kind) => { const g = new THREE.BufferGeometry().setFromPoints([0, 1, 2, 0, 2, 3].map((i) => new THREE.Vector3(...P[i]))); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: hue(kind), transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false })); m.renderOrder = 6; LY().L.add(m); mark(kind); };
+  const hue = (kind) => ctx.colorOf(KEY[kind]);
   const mark = (kind) => { LY().L.children.at(-1).material.userData.kind = kind; };   // the part just added, for recolor()
   const line = (p, q, kind, r) => { LY().line(p, q, hue(kind), r); mark(kind); }, dots = (P, kind, r) => { LY().dots(P, hue(kind), r); mark(kind); };
   // a color word in the data, {mid} and so on: a swatch and the word, or the swatch alone once the visitor has picked another color
@@ -35,10 +35,6 @@ export function initGolden(ctx) {
   }
   function draw(k) {   // k: from the solid's edge = 1 to the drawing
     const a = aspect(); if (!a) return; const { tag } = LY(), u = k / raw(a), at = (p) => p.map((t) => num(t) * u), out = (p) => mul(p, 1.07), parts = a.ratio.split(' : '), one = 'Φ√'.includes(a.ratio[0]) || a.ratio.includes('+') ? [a.ratio, '1'] : null;
-    if (a.ball) { const g = new THREE.Mesh(new THREE.SphereGeometry(num(a.ball) * u, 56, 36), new THREE.MeshStandardMaterial({ color: hue('ball'), transparent: true, opacity: 0.42, depthWrite: false })); g.renderOrder = 3; LY().L.add(g); mark('ball'); }
-    if (a.wire) { const P = a.wire.map(at); P.forEach((p, i) => P.slice(i + 1).forEach((q) => line(p, q, 'mid', 0.013))); dots(P, 'mid', 0.034); }   // a regular solid drawn by its corners, here the tetrahedron
-    if (a.edge) tag(a.edge[2], out(middle([at(a.edge[0]), at(a.edge[1])])));   // that solid's edge, named once
-    if (a.ring) { const [c, p] = a.ring.map(at), g = new THREE.Mesh(new THREE.TorusGeometry(dist(c, p), 0.006, 8, 96), new THREE.MeshBasicMaterial({ color: hue('mid'), depthTest: false, transparent: true })); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...c).normalize()); g.position.set(...c); g.renderOrder = 8; LY().L.add(g); mark('mid'); }   // a circle square to the line from the center
     if (a.box) {
       const h = a.box.map((t) => num(t) * u), C = [-1, 1].flatMap((x) => [-1, 1].flatMap((y) => [-1, 1].map((z) => [x * h[0], y * h[1], z * h[2]]))), size = [...h].sort((x, y) => x - y), color = (x) => (x > size[1] + 1e-9 ? 'long' : x > size[0] + 1e-9 ? 'mid' : 'short');
       C.forEach((p, i) => [4, 2, 1].forEach((bit, ax) => { if (!(i & bit)) line(p, C[i | bit], color(h[ax]), 0.022); }));
@@ -51,10 +47,9 @@ export function initGolden(ctx) {
       for (let i = 0; i < 4; i++) line(P[i], P[(i + 1) % 4], i % 2 === L ? 'long' : 'short', 0.024); dots(P, 'point', 0.045);
       const best = (o) => [o, o + 2].map((i) => middle([P[i], P[(i + 1) % 4]])).sort((x, y) => dot(y, [0.45, 0.6, 0.9]) - dot(x, [0.45, 0.6, 0.9]))[0]; const [tl, ts] = a.tags || one; tag(tl, out(best(L))); tag(ts, out(best(1 - L)));
     }
-    if (a.fill) plane(a.fill.map(at), 'extra');   // a triangle to look at, tinted
     if (a.lines) {
-      const seen = new Set(); for (const [p, q, kind, label] of a.lines) { const A = at(p), B = at(q); line(A, B, kind, a.wire ? 0.02 : 0.03); const name = label || (kind === 'long' ? one[0] : one[1]), once = kind + name; if (!seen.has(once)) tag(name, out(middle([A, B]))); seen.add(once); }
-      const ends = a.lines.flatMap(([p, q]) => [at(p), at(q)]), P = ends.filter((p, i) => ends.findIndex((q) => dist(p, q) < 1e-9) === i); dots(P, 'point', a.wire ? 0.034 : 0.05);
+      const seen = new Set(); for (const [p, q, kind, label] of a.lines) { const A = at(p), B = at(q); line(A, B, kind, 0.03); const name = label || (kind === 'long' ? one[0] : one[1]), once = kind + name; if (!seen.has(once)) tag(name, out(middle([A, B]))); seen.add(once); }
+      const ends = a.lines.flatMap(([p, q]) => [at(p), at(q)]), P = ends.filter((p, i) => ends.findIndex((q) => dist(p, q) < 1e-9) === i); dots(P, 'point', 0.05);
     }
     if (a.face) {
       const m = ctx.drawn(), f = m.F.filter((x) => x.idx.length === a.face).sort((x, y) => dot(y.n, [0.45, 0.33, 0.9]) - dot(x.n, [0.45, 0.33, 0.9]))[0], P = f.idx.map((i) => mul(m.V[i], k * 1.004));

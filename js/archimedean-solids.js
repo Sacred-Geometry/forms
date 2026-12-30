@@ -5,7 +5,7 @@ import { createViewer, bindShell, toast, loaded, showFallback, THREE } from './v
 import { colorField, normHex } from './color-picker.js?v=1';
 import { exact, constantsOf, solidFor, familyOf, shapeAt, factsAt, normalOf, routeIn, toMap, fromMap, turnOf, snubOf } from './archimedean-math.js?v=1';
 import { initLayers, LAYER_DEFAULTS } from './archimedean-layers.js?v=2';
-import { initGolden } from './archimedean-golden.js?v=9';
+import { initGolden } from './archimedean-golden.js?v=10';
 import { initSpace } from './archimedean-space.js?v=2';
 import { initMake } from './archimedean-make.js?v=3';
 import { capTurned } from './archimedean-forms.js?v=1';
@@ -42,8 +42,7 @@ const { camera, invalidate, strutMatrices, ballMatrices, CYL, BALL } = V;
 const G = new THREE.Group(); V.world.add(G);
 const isDark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
 const SIZE = 2.2;   // every solid is drawn with its corners on a sphere of this radius, so all 13 fill the screen alike
-// (a Golden row with a solid of its own inside hides the starting solid's outline, so the view comes in to the solid)
-const fitR = () => S.gold && GO.aspect().wire ? shownR * 1.3 : SIZE * (S.sliding && cornersOn() ? 1.18 : 1.04) * (LY ? LY.reach() : 1);
+const fitR = () => SIZE * (S.sliding && cornersOn() ? 1.18 : 1.04) * (LY ? LY.reach() : 1);
 let LY = null, GO = null, SP = null, MK = null;   // the layers, the Golden, Space and Make tabs, once the data is here
 
 // ---------- colors: one for each kind of face, the edges and the center point ----------
@@ -624,7 +623,9 @@ function setHash(h) {
   hashBusy = true; try { history.replaceState(null, '', h ? '#' + h : location.pathname + location.search); } catch (e) {} setTimeout(() => hashBusy = false, 0);
 }
 function fromHash() { follow(location.hash.slice(1)); }
+const MOVED = /^golden-tet-(midline|radius|triangle|cuts)(?=&|$)/;   // four Golden rows now on the Platonic Solids page: their old links go there
 function follow(h) {   // open the part of a link after #
+  const moved = MOVED.exec(h); if (moved) { location.replace('../platonic-solids/#' + moved[0]); return; }
   try { h = decodeURIComponent(h); } catch (e) { /* a stray % in the link: read it as typed */ }
   leave(); S.tour = -1; S.size = S.gap = 0; const [hashRoute, ...rest] = h.split('&'), q = Object.fromEntries(rest.map((x) => x.split('=')));
   S.unit = Object.hasOwn(UNITS, q.unit || '') ? q.unit : DEFAULTS.unit; S.look = LOOKS.includes(q.look) ? q.look : DEFAULTS.look; S.center = q.center !== '0';
@@ -647,7 +648,7 @@ function follow(h) {   // open the part of a link after #
 let setSheet, setTab;
 async function main() {
   let why = 'the request did not get through';   // what went wrong, for the still page that stands in
-  try { const r = await fetch(new URL('../data/archimedean-solids.json?v=10', import.meta.url)); why = 'the server answered ' + r.status; if (!r.ok) throw new Error(r.status); why = 'the file is damaged'; D = await r.json(); NAMES = constantsOf(D); }
+  try { const r = await fetch(new URL('../data/archimedean-solids.json?v=11', import.meta.url)); why = 'the server answered ' + r.status; if (!r.ok) throw new Error(r.status); why = 'the file is damaged'; D = await r.json(); NAMES = constantsOf(D); }
   catch (e) { console.error('Archimedean data not loaded:', e); $('#dataWhy').textContent = why; $('#noGLWhy').hidden = true; $('#dataNote').hidden = false; $('#dataRetry').onclick = () => location.reload(); showFallback(); loaded('__asReady'); return; }
   const ctx = { S, D, V, G, num, low, article, esc, dec, colorOf, glyph, POLY, SIZE, HOLD_C, $, $$, entryOf, platonic, everything, modelOf, faceMesh, geoOf, names: NAMES, at, here, kindSides, lengthText, relayer, setNear, setHash: () => setHash(), centerMark, drawn: () => modelNow(), scaleNow: () => shownR / (S.sliding ? here().f.corner : num(at().cornerRadius)),
     layers: () => LY, pick, goStop: openStop, rebuild, clearGold, openColors, picked: (k) => k in CUST, leave, settle, famOf, shapesNow, stem, isDark, invalidate, fit: () => V.fitTo(fitR()), closeSheet: () => setSheet(false), endFill: () => pick(S.id) };

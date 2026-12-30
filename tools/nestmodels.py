@@ -224,6 +224,7 @@ class Layer:
 MODELS = {   # name: (options, default); the page's S.sub defaults
     'golden': (['nest', 'star', 'cycles'], 'nest'),
     'two-paths': (['both'], 'both'),
+    'tet-icosa': (['inside'], 'inside'),   # the page's other options have corners outside Q(√5)
     'duals': (['dodeca', 'cube', 'tetra'], 'dodeca'),
     'five-cubes': (['five'], 'five'),
     'five-tetrahedra': (['five', 'ten'], 'five'),
@@ -253,6 +254,8 @@ def model(D, name, opt=None):
     elif name == 'two-paths':
         L = [Layer('ico1', 'icosahedron', B['icosa']), Layer('oct', 'octahedron', B['octa']), Layer('tet', 'tetrahedron', B['tetA']),
              Layer('cube', 'cube', B['cube']), Layer('dod1', 'dodecahedron', B['dode'])]
+    elif name == 'tet-icosa':
+        L = [Layer('ico1', 'icosahedron', B['icosa']), Layer('tet', 'tetrahedron on four face centers', scaled(B['tetB'], Fr(1, 3)))]
     elif name == 'duals':
         if opt == 'dodeca': L = [Layer('dod1', 'dodecahedron', B['dode']), Layer('icoD', 'icosahedron', scaled(B['icosa'], pw(2)))]
         elif opt == 'cube': L = [Layer('cube', 'cube', B['cube']), Layer('octD', 'octahedron', scaled(B['octa'], 2))]
