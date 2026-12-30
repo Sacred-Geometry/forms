@@ -84,3 +84,7 @@
 @media(pointer:coarse){#tourGo,#tEnd,.clearGold,#fillEnd{min-height:44px}}
 @media(max-width:820px){.touring #mapBox,.touring #cFaces,.touring #cCounts,.touring #cCfg{display:none}}
 @media(max-width:820px){#title .start .wide,.lit #title .start{display:none}}
+
+/* phones: the first line of the info card keeps clear of its close button; on the narrowest, the title card gives the model its room back */
+@media(max-width:820px){#cName,#tTitle{min-height:36px;padding-right:44px;margin-bottom:2px}}
+@media(max-width:360px){#title .ser,#title .start b{display:none}#title .start::first-letter{text-transform:uppercase}#title .hrow{margin-right:-36px;gap:4px 8px}#title .hrow h1{font-size:17px}#title .hrow .resetTo{padding:0 8px;font-size:13px}}

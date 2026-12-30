@@ -238,7 +238,7 @@ function play() {
 }
 // start a slide: another Platonic solid at its beginning, or another move from the same one, staying put where the two share a stop
 function startCut(from, move = S.move) {
-  leave(); halt(); const was = showing(), st = S.from === from && S.from && stopAt(), r = routeOf(from, move), i = st ? r.keys.indexOf(st.key) : -1;
+  S.tour = -1; leave(); halt(); const was = showing(), st = S.from === from && S.from && stopAt(), r = routeOf(from, move), i = st ? r.keys.indexOf(st.key) : -1;
   S.from = from; S.move = move; S.w = null; S.u = i < 0 ? 0 : r.us[i]; const x = stopAt(); S.id = x.id && entryOf(x.id) ? x.id : null; S.sliding = true; build(); resized(was); sync(); setHash();
 }
 const leave = () => { S.near = null; if (S.gold) GO.unlight(); S.fill = ''; };   // what a new solid or slide ends
@@ -324,7 +324,7 @@ const kindSides = () => {   // on a slide: the sides and distance of each kind o
 // ---------- the tour: each step is a link of the page (data `tour`), opened as if it had been followed ----------
 function tourTo(i) {
   if (i < 0 || i >= D.tour.length) { S.tour = -1; sync(); setHash(); $('#tourGo').focus({ preventScroll: true }); return; }
-  const keep = { look: S.look, unit: S.unit, center: S.center }; follow(D.tour[i].go); Object.assign(S, keep); S.tour = i; rebuild(); view(S.fill ? 'fit' : 'free');
+  const keep = { look: S.look, unit: S.unit, center: S.center }; follow(D.tour[i].go); Object.assign(S, keep); S.tour = i; tourLink = linkNow(); rebuild(); view(S.fill ? 'fit' : 'free');
 }
 function openStop(from, move, key) { startCut(from, move); slideTo(route().stops.find((x) => x.key === key).u, move); }
 function clearGold() { GO.unlight(); rebuild(); }
@@ -367,7 +367,7 @@ function slideText() {   // the name, the place on the slider and the readout
   if (S.w) return { ...out, depth: '', what: 'Set on the map, off the sliders. Move this one to come back to it.', read: kindsText() };
   if (r.move === 'cut') {
     const base = S.u > 0.5 ? F.dual : S.from, t = Math.min(S.u, 1 - S.u);
-    return { ...out, base, depth: whole ? '0' : st ? st.t : dec(t, 3), what: whole ? 'the whole ' + low(nameOf(st.id)) : 'of each ' + low(nameOf(base)) + ' edge, both ends', read: 'Each edge splits ' + (t < 1e-9 ? 'not at all' : '1 : ' + fmt((1 - 2 * t) / t) + ' : 1') + '.' };
+    return { ...out, base, depth: whole ? '0' : st ? st.t : dec(t, 3), what: whole ? 'the whole ' + low(nameOf(st.id)) : 'of each ' + low(nameOf(base)) + ' edge, both ends', read: t < 1e-9 ? 'No edge is cut.' : t > 0.5 - 1e-9 ? 'The cuts meet in the middle of each edge.' : 'Each edge splits 1 : ' + fmt((1 - 2 * t) / t) + ' : 1.' };
   }
   const b = r.stops[r.stops.length - 1], turned = turn && !whole ? ', turned ' + degrees(r.move === 'twist' && S.u === 0 ? 0 : f.twist) : '';
   const trim = r.move === 'trim' && S.u > 0 && ratio(L('v'), L('f'));
@@ -409,12 +409,12 @@ function renderTour() {   // the card once; syncCard() fills it, so a drag on th
 }
 function syncCard() {
   const T = S.tour >= 0 && D.tour[S.tour], g = S.gold && GO.aspect(); $('#cTour').hidden = !T; document.body.classList.toggle('touring', !!T); document.body.classList.toggle('lit', !!(g || S.fill)); if (T) { $('#tNum').textContent = 'Tour, ' + (S.tour + 1) + ' of ' + D.tour.length; $('#tTitle').textContent = T.title; if ($('#tText').textContent !== T.text) $('#tText').textContent = T.text; }
-  $('#cGold').hidden = !g; if (g) $('#cGoldT').innerHTML = '<b>' + esc(g.title) + ' · ' + esc(g.ratio) + '</b>' + (T ? '' : '<br>' + esc(g.text));
+  $('#cGold').hidden = !g; if (g) $('#cGoldT').innerHTML = '<b>' + esc(g.title) + (g.title.includes(g.ratio) ? '' : ' · ' + esc(g.ratio)) + '</b>' + (T ? '' : '<br>' + esc(g.text));
   if (S.fill) return syncFill();
   const nearT = S.near !== null && (S.near === 45 ? D.nearMiss.name : S.near === 0 ? '' : 'Cap turned ' + S.near + '°');
   const e = at(), all = order(), family = e && D.families.find((f) => f.id === e.family), sl = S.from && slideText(), st = S.from && stopAt(), name = e ? e.name : sl.name, faces = facesNow(), text = (id, t) => { const el = $(id); if (el.textContent !== t) el.textContent = t; };
   text('#cFam', S.sliding ? route().going : family.name); $('#cNum').hidden = S.sliding; text('#cNum', S.sliding ? '' : (all.indexOf(e.id) + 1) + ' of ' + all.length); text('#cName', nearT || name);
-  $('#cSlide').hidden = !S.from || S.near !== null; $('#cMade').classList.toggle('none', S.near !== null); $('#play').hidden = !S.from; $('#slHold').hidden = $('#slideEnd').hidden = !S.sliding;
+  $('#cSlide').hidden = !S.from || S.near !== null; $('#cMade').classList.toggle('none', S.near !== null); $('#play').hidden = !S.from || S.near !== null; $('#slHold').hidden = $('#slideEnd').hidden = !S.sliding;
   if (S.from) {
     const r = route(), el = $('#cutU'); if (Math.abs(+el.value - S.u) > 6e-4) el.value = S.u; el.setAttribute('aria-valuetext', [sl.depth, sl.what, low(name)].filter(Boolean).join(', ')); $('#move').value = S.move; syncMap();
     text('#slDepth', sl.depth); text('#slWhat', sl.what); text('#slRead', sl.read + ' Left of the ' + low(nameOf(S.from)) + ': volume ' + sl.volume + ', area ' + sl.area + '.');
@@ -572,7 +572,7 @@ function settle(id) {
   S.u = on().u;
 }
 function pick(id) {
-  if (!entryOf(id) || (id === S.id && !S.sliding && S.near === null && !S.fill && !S.gold)) return; leave(); halt(); const was = showing(), slid = S.sliding; settle(id); S.faceTurn = -1;
+  if (!entryOf(id) || (id === S.id && !S.sliding && S.near === null && !S.fill && !S.gold)) return; S.tour = -1; leave(); halt(); const was = showing(), slid = S.sliding; settle(id); S.faceTurn = -1;
   build(); if (slid) { resized(was); V.fitTo(fitR()); } else { G.scale.setScalar(1); ease = null; } sync(); setHash();
   if (['face', 'corner', 'edge'].some((v) => $('#views [data-v=' + v + ']').getAttribute('aria-pressed') === 'true')) view($('#views [aria-pressed=true]').dataset.v);
 }
@@ -584,19 +584,26 @@ function resetAll() {
   toast('Back to the ' + at().name.toLowerCase() + '.');
 }
 
-// ---------- hash: #<solid>&unit=corner&look=solid&center=0, or #<move>-<platonic>&at=0.35&hold=mid&ghost=0&corners=1 for a slide (map=0.3,0.4 in place of at: off the sliders); hand=right for the other snub; a setting at its default is left out. #explore and #numbers open a tab. ----------
+// ---------- hash: #<solid>&unit=corner&look=solid&center=0, or #<move>-<platonic>&at=0.35&hold=mid&ghost=0&corners=1 for a slide (map=0.3,0.4 in place of at: off the sliders); hand=right for the other snub; a setting at its default is left out. #tour-<n>, #golden-<row> and #fill-<filling>&size=2&gap=0.3 also take unit, look and center. #explore and #numbers open a tab. ----------
 const TABS = ['explore', 'golden', 'space', 'numbers', 'make'];
 let hashBusy = false;
+// the link of what is shown. A tour step is written as tour-<n> while its own view stands, and as the view itself once the visitor has changed it.
+function linkNow() {
+  const own = [S.unit !== DEFAULTS.unit && 'unit=' + S.unit, S.look !== DEFAULTS.look && 'look=' + S.look, !S.center && 'center=0'].filter(Boolean);
+  if (S.gold) return ['golden-' + S.gold, ...own].join('&'); if (S.fill) return ['fill-' + S.fill, S.size && 'size=' + S.size, S.gap && 'gap=' + S.gap, ...own].filter(Boolean).join('&');
+  const q = [...own, S.hold !== DEFAULTS.hold && 'hold=' + S.hold, !S.ghost && 'ghost=0', S.corners && 'corners=1', S.hand === 'right' && 'hand=right', S.sph && 'sph=' + S.sph.split(' ').join('.'), S.labels && 'labels=1', S.dual !== 'off' && 'dual=' + S.dual, S.pair !== 'off' && 'pair=' + S.pair, S.near !== null && 'cap=' + S.near, S.cmp && 'cmp=' + S.cmp, S.cmp && S.by !== 'edge' && 'by=' + S.by].filter(Boolean); if (S.sliding) q.unshift(S.w ? 'map=' + toMap(fam(), S.w).slice(0, 2).map((x) => +x.toFixed(4)).join() : 'at=' + +S.u.toFixed(4)); return S.sliding ? [S.move + '-' + S.from, ...q].join('&') : S.id === D.start && !q.length ? '' : [S.id, ...q].join('&');
+}
+let tourLink = '';   // the link of the tour step's own view
 function setHash(h) {
-  if (h === undefined) { const q = [S.unit !== DEFAULTS.unit && 'unit=' + S.unit, S.look !== DEFAULTS.look && 'look=' + S.look, !S.center && 'center=0', S.hold !== DEFAULTS.hold && 'hold=' + S.hold, !S.ghost && 'ghost=0', S.corners && 'corners=1', S.hand === 'right' && 'hand=right', S.sph && 'sph=' + S.sph.split(' ').join('.'), S.labels && 'labels=1', S.dual !== 'off' && 'dual=' + S.dual, S.pair !== 'off' && 'pair=' + S.pair, S.near !== null && 'cap=' + S.near, S.cmp && 'cmp=' + S.cmp, S.cmp && S.by !== 'edge' && 'by=' + S.by].filter(Boolean); if (S.sliding) q.unshift(S.w ? 'map=' + toMap(fam(), S.w).slice(0, 2).map((x) => +x.toFixed(4)).join() : 'at=' + +S.u.toFixed(4)); h = S.sliding ? [S.move + '-' + S.from, ...q].join('&') : S.id === D.start && !q.length ? '' : [S.id, ...q].join('&'); }
-  { const look = S.look !== DEFAULTS.look ? '&look=' + S.look : ''; if (S.tour >= 0) h = 'tour-' + (S.tour + 1); else if (S.gold) h = 'golden-' + S.gold + look; else if (S.fill) h = 'fill-' + S.fill + (S.size ? '&size=' + S.size : '') + (S.gap ? '&gap=' + S.gap : '') + look; }
+  if (h === undefined) { h = linkNow(); if (S.tour >= 0 && h === tourLink) h = ['tour-' + (S.tour + 1), ...h.split('&').filter((x) => /^(unit|look|center)=/.test(x))].join('&'); }
   hashBusy = true; try { history.replaceState(null, '', h ? '#' + h : location.pathname + location.search); } catch (e) {} setTimeout(() => hashBusy = false, 0);
 }
 function fromHash() { follow(location.hash.slice(1)); }
 function follow(h) {   // open the part of a link after #
   try { h = decodeURIComponent(h); } catch (e) { /* a stray % in the link: read it as typed */ }
-  leave(); S.tour = -1; S.size = S.gap = 0; const tourAt = /^tour-(\d+)$/.exec(h); if (tourAt && D.tour[tourAt[1] - 1]) return tourTo(tourAt[1] - 1);
-  const [hashRoute, ...rest] = h.split('&'), q = Object.fromEntries(rest.map((x) => x.split('=')));
+  leave(); S.tour = -1; S.size = S.gap = 0; const [hashRoute, ...rest] = h.split('&'), q = Object.fromEntries(rest.map((x) => x.split('=')));
+  S.unit = Object.hasOwn(UNITS, q.unit || '') ? q.unit : DEFAULTS.unit; S.look = LOOKS.includes(q.look) ? q.look : DEFAULTS.look; S.center = q.center !== '0';
+  const tourAt = /^tour-(\d+)$/.exec(hashRoute); if (tourAt && D.tour[tourAt[1] - 1]) return tourTo(tourAt[1] - 1);
   halt(); ease = null; G.scale.setScalar(1); S.from = null; S.move = 'cut'; S.faceTurn = -1; S.hand = q.hand === 'right' ? 'right' : 'left'; const [, move, from] = /^(\w+)-(\w+)$/.exec(hashRoute) || [];
   settle(entryOf(hashRoute) ? hashRoute : D.start); S.hold = D.holds.some((x) => x.id === q.hold) ? q.hold : DEFAULTS.hold; S.ghost = q.ghost !== '0'; S.corners = q.corners === '1';
   if (from && platonic(from) && routeInfo(move)) {
@@ -604,9 +611,8 @@ function follow(h) {   // open the part of a link after #
     if (m.length === 2 && m.every((x) => x >= 0) && m[0] + m[1] <= 1 && !route().turned) { S.w = fromMap(fam(), [...m, 1 - m[0] - m[1]]); S.u = route().near(toMap(fam(), S.w)).u; S.id = null; }
     else { const key = route().stops.find((x) => x.key === q.stop), u = key ? key.u : Math.max(0, Math.min(1, +q.at || 0)), st = route().stops.find((x) => Math.abs(x.u - u) < 6e-4); S.u = st ? st.u : u; S.id = st && st.id && entryOf(st.id) ? st.id : null; }
   }
-  S.unit = Object.hasOwn(UNITS, q.unit || '') ? q.unit : DEFAULTS.unit; S.look = LOOKS.includes(q.look) ? q.look : DEFAULTS.look; S.center = q.center !== '0';
   S.sph = (q.sph || '').split('.').filter((k) => /^(corner|mid|in\d+)$/.test(k)).join(' '); S.labels = q.labels === '1'; S.dual = ['with', 'alone'].includes(q.dual) ? q.dual : 'off'; S.pair = ['side', 'over'].includes(q.pair) ? q.pair : 'off';
-  S.near = !S.sliding && S.id === D.nearMiss.of && q.cap !== undefined && +q.cap >= 0 && +q.cap <= 45 ? +q.cap : null; S.cmp = entryOf(q.cmp) || platonic(q.cmp) ? q.cmp : ''; S.by = ['corner', 'volume'].includes(q.by) ? q.by : 'edge';
+  S.near = !S.sliding && S.id === D.nearMiss.of && q.cap && +q.cap >= 0 && +q.cap <= 45 ? Math.round(+q.cap * 2) / 2 : null; S.cmp = entryOf(q.cmp) || platonic(q.cmp) ? q.cmp : ''; S.by = ['corner', 'volume'].includes(q.by) ? q.by : 'edge';
   const [, mode, id] = /^(golden|fill)-([\w-]+)$/.exec(hashRoute) || [];
   if (mode === 'golden' && GO.aspect(id)) GO.light(id); else if (mode === 'fill' && SP.fill(id)) SP.show(id, { size: [1, 2, 3].includes(+q.size) ? +q.size : 0, gap: Math.max(0, Math.min(1, +q.gap || 0)) }); else build();
   sync(); if (LY.reach() > 1) V.fitTo(fitR());
