@@ -5,9 +5,9 @@ import { createViewer, bindShell, toast, loaded, THREE } from './viewer3d.js?v=7
 import { colorField, normHex } from './color-picker.js?v=1';
 import { exact, constantsOf, solidFor, familyOf, shapeAt, factsAt, normalOf, routeIn, toMap, fromMap, turnOf, snubOf } from './archimedean-math.js?v=1';
 import { initLayers, LAYER_DEFAULTS } from './archimedean-layers.js?v=1';
-import { initGolden } from './archimedean-golden.js?v=1';
+import { initGolden } from './archimedean-golden.js?v=2';
 import { initSpace } from './archimedean-space.js?v=1';
-import { initMake } from './archimedean-make.js?v=1';
+import { initMake } from './archimedean-make.js?v=2';
 import { capTurned } from './archimedean-forms.js?v=1';
 import { add, mul, len, unit, dot, uniq, solidOf } from './polyhedra.js';
 
@@ -621,7 +621,7 @@ function follow(h) {   // open the part of a link after #
 
 let setSheet, setTab;
 async function main() {
-  try { const r = await fetch(new URL('../data/archimedean-solids.json?v=1', import.meta.url)); if (!r.ok) throw new Error(r.status); D = await r.json(); NAMES = constantsOf(D); }
+  try { const r = await fetch(new URL('../data/archimedean-solids.json?v=2', import.meta.url)); if (!r.ok) throw new Error(r.status); D = await r.json(); NAMES = constantsOf(D); }
   catch (e) { console.error('Archimedean data not loaded:', e); $('#dataNote').hidden = false; $('#dataRetry').onclick = () => location.reload(); loaded('__asReady'); return; }
   const ctx = { S, D, V, G, num, low, article, esc, dec, colorOf, glyph, POLY, SIZE, HOLD_C, $, $$, entryOf, platonic, everything, modelOf, faceMesh, geoOf, names: NAMES, at, here, kindSides, lengthText, relayer, setNear, setHash: () => setHash(), centerMark, drawn: () => modelNow(), scaleNow: () => shownR / (S.sliding ? here().f.corner : num(at().cornerRadius)),
     layers: () => LY, pick, goStop: openStop, rebuild, clearGold, leave, settle, famOf, shapesNow, stem, isDark, invalidate, fit: () => V.fitTo(fitR()), closeSheet: () => setSheet(false), endFill: () => pick(S.id) };

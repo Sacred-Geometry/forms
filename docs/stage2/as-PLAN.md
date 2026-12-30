@@ -26,3 +26,4 @@ Mirrors the public steps in the owner's Stage 2 ledger. One Code step is one ses
 ## Phase 4 · Release
 - [x] S14 Final review: confirm the page is ready to release (owner)
 - [x] S15 Release: add the page to the Forms hub (Sonnet · medium)
+- [x] S17 After release: easier largest net and two more golden ratios (Sonnet · high)

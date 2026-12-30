@@ -1,6 +1,6 @@
 // archimedean-make.js · the Make tab of the Archimedean Solids page: paper nets with a print sheet (js/archimedean-nets.js), an STL of what is shown, and an image.
 import { THREE, toast } from './viewer3d.js?v=7';
-import { netOf, pieceSvg, cornerPiece, letters, stlMesh, stlBinary, PAGE } from './archimedean-nets.js?v=1';
+import { netOf, pieceSvg, cornerPiece, letters, stlMesh, stlBinary, PAGE } from './archimedean-nets.js?v=2';
 
 let DL = null;   // the host's save service where there is one (the artifact viewer); resolved in the background
 try { if (typeof claude !== 'undefined' && claude.use) claude.use('downloads').then((d) => { DL = d || null; }, () => {}); } catch (e) {}

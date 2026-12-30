@@ -44,9 +44,9 @@ export function initGolden(ctx) {
       const m = ctx.drawn(), f = m.F.filter((x) => x.idx.length === a.face).sort((x, y) => dot(y.n, [0.45, 0.33, 0.9]) - dot(x.n, [0.45, 0.33, 0.9]))[0], P = f.idx.map((i) => mul(m.V[i], k * 1.004));
       for (let i = 0; i < 5; i++) line(P[i], P[(i + 2) % 5], HI.long, 0.02); line(P[0], P[1], HI.short, 0.03); tag('Φ', out(middle([P[2], P[4]]))); tag('1', out(middle([P[0], P[1]])));
     }
-    if (a.compare) {   // the same sphere of the other solid, at the same edge
-      const f = LY().factsOf(a.compare), r = a.sph === 'corner' ? f.corner : a.sph === 'mid' ? f.mid : num(entryOf(a.compare).faces.find((x) => 'in' + x.n === a.sph).distance), g = new THREE.Mesh(new THREE.SphereGeometry(r * k, 48, 32), new THREE.MeshStandardMaterial({ color: HI.short, transparent: true, opacity: 0.35, depthWrite: false })); g.renderOrder = 3; LY().L.add(g);
-      const R = LY().radii().find((x) => x.key === a.sph).r * k, y = 0.02; line([0, y, 0], [R, y, 0], HI.long, 0.024); line([0, -y, 0], [0, -y - r * k, 0], HI.short, 0.024); tag('Φ', [R * 1.05, y, 0]); tag('1', [0, -r * k * 1.08, 0]); dots([[0, 0, 0]], HI.ring, 0.045);
+    if (a.compare) {   // a sphere of the other solid at the same edge: the same kind as this solid's, or `vs`
+      const f = LY().factsOf(a.compare), v = a.vs || a.sph, r = v === 'corner' ? f.corner : v === 'mid' ? f.mid : num(entryOf(a.compare).faces.find((x) => 'in' + x.n === v).distance), g = new THREE.Mesh(new THREE.SphereGeometry(r * k, 48, 32), new THREE.MeshStandardMaterial({ color: HI.short, transparent: true, opacity: 0.35, depthWrite: false })); g.renderOrder = 3; LY().L.add(g);
+      const R = LY().radii().find((x) => x.key === a.sph).r * k, y = 0.02; line([0, y, 0], [R, y, 0], HI.long, 0.024); line([0, -y, 0], [0, -y - r * k, 0], HI.short, 0.024); tag(a.ratio, [R * 1.05, y, 0]); tag('1', [0, -r * k * 1.08, 0]); dots([[0, 0, 0]], HI.ring, 0.045);
     }
   }
   function render() {

@@ -19,6 +19,16 @@ const ANGLES = Array.from({ length: 36 }, (_, i) => i * Math.PI / 36);
 function bestTurn(pts, mm) {   // the turn that fits a page with the least height, or null
   let best = null; for (const t of ANGLES) { const b = box(pts.map(turnBy(t))), w = b.w * mm + 2 * PAD, h = b.h * mm + 2 * PAD; if (w <= PAGE.w && h <= PAGE.h - PAGE.head && (!best || h < best.h)) best = { t, w, h }; } return best;
 }
+const TRIG = ANGLES.map((t) => [Math.cos(t), Math.sin(t)]);
+// does some turn fit these points on a page, with `d` edges of room round them? The same answer as bestTurn(grown(…)), but it stops early
+function fitsPage(lists, mm, d) {
+  for (const [c, s] of TRIG) {
+    const spare = 2 * d * (Math.abs(c) + Math.abs(s)), W = (PAGE.w - 2 * PAD) / mm - spare, H = (PAGE.h - PAGE.head - 2 * PAD) / mm - spare; let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, ok = true;
+    for (let i = 0; ok && i < lists.length; i++) for (const [x, y] of lists[i]) { const X = x * c - y * s, Y = x * s + y * c; if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; if (x1 - x0 > W || y1 - y0 > H) { ok = false; break; } }
+    if (ok) return true;
+  }
+  return false;
+}
 const TAB = { depth: [0.24, 0.17, 0.11, 0.07], angle: [58, 40, 26, 16, 9] };
 function tabShape(a, b, d, a1, a2) {   // outside a → b of a counterclockwise face: to its right
   const L = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n = [u[1], -u[0]], i1 = d / Math.tan(a1 * Math.PI / 180), i2 = d / Math.tan(a2 * Math.PI / 180); if (i1 + i2 > 0.8 * L) return null;
@@ -31,7 +41,7 @@ function tryUnfold(s, mm, near, rand, spread, loose) {
   while (used.size < s.F.length) {
     const left = s.F.map((_, i) => i).filter((i) => !used.has(i)), first = left.reduce((a, b) => (s.F[b].idx.length + rand() * 0.5 > s.F[a].idx.length ? b : a));
     const piece = { faces: [{ f: first, poly: flats[first], from: null }] }, mine = new Map([[first, 0]]); used.add(first);
-    const fits = (polys) => { const R = (polys.length ? bestTurn(polys.flat(), mm) : null); return R && bestTurn(grown(polys, margin), mm); };
+    const fits = (polys) => fitsPage(polys, mm, margin);
     const dead = new Set(), ends = (o) => { const F = s.F[piece.faces[o.at].f].idx; return [F[o.j], F[(o.j + 1) % F.length]]; };
     for (;;) {
       const opts = [];
@@ -49,7 +59,10 @@ function tryUnfold(s, mm, near, rand, spread, loose) {
     }
     pieces.push(piece);
   }
-  // the cut edges, each with its two sides, and a tab on the side that has room
+  return tabUp(s, near, pieces);
+}
+// the cut edges, each with its two sides, and a tab on the side that has room
+function tabUp(s, near, pieces) {
   const where = new Map(); pieces.forEach((p, i) => p.faces.forEach((x, j) => where.set(x.f, [i, j])));
   const joined = new Set(); for (const p of pieces) for (const x of p.faces) if (x.from) { const a = p.faces[x.from.face].f; joined.add([a, x.f].sort((m, n) => m - n).join('-')); }
   const cuts = []; s.F.forEach((F, f) => F.idx.forEach((_, j) => { const [g, k] = near[f][j]; if (f < g && !joined.has(f + '-' + g)) cuts.push([{ f, j }, { f: g, j: k }]); }));
@@ -63,17 +76,61 @@ function tryUnfold(s, mm, near, rand, spread, loose) {
   }
   return { pieces, failed, least, cuts: cuts.length };
 }
-const grown = (polys, d) => polys.flat().flatMap(([x, y]) => [[x - d, y - d], [x + d, y + d], [x - d, y + d], [x + d, y - d]]);
+const scoreOf = (n) => n.failed * 1000 + n.pieces.length * 10 + (n.least < 0.1 ? 6 : 0) - n.least;
 const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ';   // no I or O, which read as 1 and 0
 export const letters = (i) => (i >= 24 ? letters(Math.floor(i / 24) - 1) : '') + ABC[i % 24];
 // each face's neighbor over its side j: [face, that face's side]
 export function neighbors(s) { const m = new Map(); s.F.forEach((f, i) => f.idx.forEach((a, j) => m.set(a + '-' + f.idx[(j + 1) % f.idx.length], [i, j]))); return s.F.map((f) => f.idx.map((a, j) => m.get(f.idx[(j + 1) % f.idx.length] + '-' + a))); }
 const seeded = (n) => () => { n = (n * 1664525 + 1013904223) >>> 0; return n / 4294967296; };
-// The net of a solid at `mm` millimeters an edge: the best of a few fixed tries (always the same for the same size), each piece turned to fit its page.
+// Loose faces: take apart the folds round a small piece, grow the pieces together again in another order, and keep the result when it is no worse.
+// The same pieces stay where they lie while folds are removed, so only a merge has to be checked. Returns pieces in tryUnfold's form.
+const SMALL = 6, STALL = 400, ROUNDS = 2500;
+function repair(s, mm, near, start, rand) {
+  const flats = s.F.map((f) => flat(s, f)), radius = flats.map((P) => { const c = cen(P); return Math.hypot(P[0][0] - c[0], P[0][1] - c[1]); });
+  const links = []; s.F.forEach((F, f) => F.idx.forEach((u, j) => { const [g, k] = near[f][j]; if (f < g) links.push({ f, j, g, k, u, v: F.idx[(j + 1) % F.idx.length] }); }));
+  // folds a corner can take: one short of all, or two short where a single cut would leave a gap too narrow for any tab
+  const sum = s.V.map(() => 0), deg = s.V.map(() => 0); s.F.forEach((F) => F.idx.forEach((v) => { sum[v] += 180 - 360 / F.idx.length; deg[v]++; })); const most = deg.map((d, v) => d - (360 - sum[v] < TAB.angle[TAB.angle.length - 1] ? 2 : 1));
+  const gather = (folds, at, mid) => {   // the pieces these folds make, every face where `at` has it
+    const root = s.F.map((_, i) => i), find = (i) => (root[i] === i ? i : (root[i] = find(root[i]))); const n = s.V.map(() => 0);
+    for (const e of folds) { root[find(e.f)] = find(e.g); n[e.u]++; n[e.v]++; }
+    const sets = new Map(), of = []; s.F.forEach((_, i) => { const r = find(i); if (!sets.has(r)) sets.set(r, { faces: [] }); of[i] = sets.get(r); of[i].faces.push(i); });
+    return { of, at, mid, n, folds: new Set(folds), pieces: new Set(sets.values()) };
+  };
+  const merge = (st, e) => {
+    let A = st.of[e.f], B = st.of[e.g]; if (A === B || st.n[e.u] >= most[e.u] || st.n[e.v] >= most[e.v]) return;
+    let { f, j, g, k } = e; if (B.faces.length > A.faces.length) { [A, B] = [B, A];[f, j, g, k] = [g, k, f, j]; }
+    const P = st.at[f], to = attach(flats[g], k, P[j], P[(j + 1) % P.length]), from = st.at[g], t = Math.atan2(to[1][1] - to[0][1], to[1][0] - to[0][0]) - Math.atan2(from[1][1] - from[0][1], from[1][0] - from[0][0]), turn = turnBy(t), [ox, oy] = turn(from[0]), move = (q) => { const [x, y] = turn(q); return [x - ox + to[0][0], y - oy + to[0][1]]; };
+    const moved = [];
+    for (const i of B.faces) { const m = move(st.mid[i]); let Q = null; for (const h of A.faces) { const c = st.mid[h], R = radius[i] + radius[h] - EPS; if ((m[0] - c[0]) ** 2 + (m[1] - c[1]) ** 2 >= R * R) continue; Q = Q || st.at[i].map(move); if (!apart(Q, st.at[h])) return; } moved.push([i, Q || st.at[i].map(move), m]); }
+    if (!fitsPage([...A.faces.map((i) => st.at[i]), ...moved.map((x) => x[1])], mm, TAB.depth[0])) return;
+    for (const [i, Q, m] of moved) { st.at[i] = Q; st.mid[i] = m; st.of[i] = A; A.faces.push(i); } st.pieces.delete(B); st.folds.add(e); st.n[e.u]++; st.n[e.v]++;
+  };
+  const score = (st) => [...st.pieces].reduce((a, p) => a + 1000 + 100 * Math.max(0, SMALL - p.faces.length) - p.faces.length ** 2 / 10, 0);
+  // start from the pieces as they are
+  const at = [], folds0 = []; for (const p of start) for (const x of p.faces) { at[x.f] = x.poly; if (x.from) { const a = p.faces[x.from.face].f, e = links.find((l) => (l.f === a && l.g === x.f) || (l.g === a && l.f === x.f)); folds0.push(e); } }
+  let st = gather(folds0, at, at.map(cen)), best = score(st), still = 0;
+  for (let i = 0; i < ROUNDS && still < STALL; i++, still++) {
+    const list = [...st.pieces].sort((a, b) => a.faces.length - b.faces.length); if (list.length < 2) break;
+    const p = list[rand() < 0.6 ? 0 : Math.floor(rand() * list.length)], ball = new Set([p.faces[Math.floor(rand() * p.faces.length)]]);
+    for (let d = 1 + Math.floor(rand() * 3); d > 0; d--) for (const f of [...ball]) for (const [g] of near[f]) ball.add(g);
+    const keep = [...st.folds].filter((e) => { const a = ball.has(e.f), b = ball.has(e.g); return !(a && b) && !((a || b) && rand() < 0.5); }), next = gather(keep, st.at.slice(), st.mid.slice());
+    const order = links.map((e) => [e, rand()]).sort((a, b) => a[1] - b[1]).map((x) => x[0]); if (rand() < 0.7) order.sort((a, b) => Math.min(next.of[a.f].faces.length, next.of[a.g].faces.length) - Math.min(next.of[b.f].faces.length, next.of[b.g].faces.length));
+    for (const e of order) merge(next, e);
+    const q = score(next); if (q <= best) { if (q < best - 500) still = 0; best = q; st = next; }
+  }
+  // each piece as a tree from its largest face, every parent before its faces
+  return [...st.pieces].map((p) => {
+    const root = p.faces.reduce((a, b) => (s.F[b].idx.length > s.F[a].idx.length ? b : a)), faces = [{ f: root, poly: st.at[root], from: null }], seen = new Set([root]);
+    for (let i = 0; i < faces.length; i++) { const f = faces[i].f; near[f].forEach(([g, k], j) => { if (seen.has(g) || ![...st.folds].some((e) => (e.f === f && e.g === g) || (e.g === f && e.f === g))) return; seen.add(g); faces.push({ f: g, poly: st.at[g], from: { face: i, side: j, mine: k } }); }); }
+    return { faces };
+  });
+}
+// The net of a solid at `mm` millimeters an edge: the best of a few fixed tries (always the same for the same size), loose faces then gathered up, each piece turned to fit its page.
 export function netOf(s, mm, tries = 15) {
   const near = neighbors(s), big = Math.max(...s.F.map((f) => (bestTurn(flat(s, f), mm) ? 0 : 1))); if (big) return null;
   let best = null;
-  for (let i = 0; i < tries; i++) { const n = tryUnfold(s, mm, near, seeded(7919 * (i + 1)), [1, 0.4, 0.15, -0.25][i % 4], [0, 3, 30, 100, 100][i % 5]); n.score = n.failed * 1000 + n.pieces.length * 10 + (n.least < 0.1 ? 6 : 0) - n.least; if (!best || n.score < best.score) best = n; }
+  for (let i = 0; i < tries; i++) { const n = tryUnfold(s, mm, near, seeded(7919 * (i + 1)), [1, 0.4, 0.15, -0.25][i % 4], [0, 3, 30, 100, 100][i % 5]); n.score = scoreOf(n); if (!best || n.score < best.score) best = n; }
+  if (best.pieces.some((p) => p.faces.length === 1)) { const n = tabUp(s, near, repair(s, mm, near, best.pieces, seeded(7919))); n.score = scoreOf(n); if (n.score < best.score) best = n; }
   best.pieces.sort((a, b) => b.faces.length - a.faces.length);
   best.pieces.forEach((p) => { const all = [...p.faces.map((x) => x.poly), ...p.tabs.map((t) => t.poly)].flat(), R = bestTurn(all, mm) || { t: 0 }, T = turnBy(R.t), b = box(all.map(T)), to = (q) => { const [x, y] = T(q); return [(x - b.x0) * mm + PAD, (b.h - (y - b.y0)) * mm + PAD]; }; p.at = to; p.w = b.w * mm + 2 * PAD; p.h = b.h * mm + 2 * PAD; p.marks = p.marks || []; });
   best.mm = mm; return best;

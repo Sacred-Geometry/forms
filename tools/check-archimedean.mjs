@@ -124,11 +124,11 @@ for (const f of D.space.fills) {
   ok(seen.size > 0 && [...seen.values()].every((l) => l.length === 2 && l[0].m.length === l[1].m.length && dist(l[0].n, mul(l[1].n, -1)) < 1e-9 && l[0].m.every((p) => l[1].m.some((q) => dist(p, q) < 1e-9))), 'fill ' + f.id + ': every inner face shared by two cells');
   ok(f.cells.some((c) => D.solids.some((e) => e.id === c.solid)) && !f.cells.some((c) => (D.solids.find((e) => e.id === c.solid) || {}).family === 'dodeca'), 'fill ' + f.id + ': its solids');
 }
-// paper nets at the page's default size: every face once, nothing overlapping, a tab and a mark for every cut edge, each piece small enough for a page, and folding it up lands every corner on the solid
+// paper nets at the page's default size: every face once, no face on its own, nothing overlapping, a tab and a mark for every cut edge, each piece small enough for a page, and folding it up lands every corner on the solid
 const wind = (V, F) => F.reduce((a, f) => { for (let j = 1; j < f.idx.length - 1; j++) { const [p, q, r] = [0, j, j + 1].map((i) => V[f.idx[i]]); a += (p[0] * (q[1] * r[2] - q[2] * r[1]) - p[1] * (q[0] * r[2] - q[2] * r[0]) + p[2] * (q[0] * r[1] - q[1] * r[0])) / 6; } return a; }, 0);
 function checkNet(name, s, mm) {
   const N = netOf(s, mm); if (!N) return ok(false, name + ': no net at ' + mm + ' mm');
-  const faces = N.pieces.flatMap((p) => p.faces.map((x) => x.f)); ok(faces.length === s.F.length && new Set(faces).size === s.F.length, name + ': every face once'); ok(!N.failed, name + ': ' + N.failed + ' edges without a tab');
+  const faces = N.pieces.flatMap((p) => p.faces.map((x) => x.f)); ok(faces.length === s.F.length && new Set(faces).size === s.F.length, name + ': every face once'); ok(!N.failed, name + ': ' + N.failed + ' edges without a tab'); ok(N.pieces.length === 1 || N.pieces.every((p) => p.faces.length > 1), name + ': a loose single face');
   ok(N.pieces.every((p) => p.w <= PAGE.w && p.h <= PAGE.h - PAGE.head), name + ': a piece larger than a page');
   ok(N.pieces.every((p) => { const L = [...p.faces.map((x) => x.poly), ...p.tabs.map((t) => t.poly)]; return L.every((a, i) => L.slice(0, i).every((b) => apart(a, b))); }), name + ': parts overlap');
   const tabs = N.pieces.flatMap((p) => p.tabs.map((t) => t.label)).sort().join(), marks = N.pieces.flatMap((p) => p.marks.map((t) => t.label)).sort().join(); ok(tabs === marks && new Set(tabs.split(',')).size === N.cuts, name + ': tab labels');
