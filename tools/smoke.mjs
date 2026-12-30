@@ -119,13 +119,18 @@ async function archimedean(p, step, must) {
     for (const g of await p.evaluate(() => window.__as.D.golden.aspects.map((a) => a.id))) { await openTab('golden'); await p.click('[data-g="' + g + '"]'); await p.waitForFunction(() => document.querySelector('#labels .tag'), null, { timeout: 5000 }).catch(() => {});   // labels come with the next frame
       const s = await p.evaluate(() => ({ gold: window.__as.S.gold, tags: document.querySelectorAll('#labels .tag').length, card: document.querySelector('#cGoldT').textContent, hash: location.hash })); must(s.gold === g && s.tags >= 2 && s.card && s.hash === '#golden-' + g, 'golden row ' + g + ': ' + JSON.stringify(s)); }
     // the golden lines take a picked color, live, and the text drops the old color's name; ↺ brings both back
-    await openTab('golden'); await p.click('[data-g="tet-cuts"]'); await openTab('golden'); await p.click('#goldColors');
-    const extra = () => p.evaluate(() => { let n = ''; window.__as.LY.L.traverse((o) => { if (o.material && o.material.userData.kind === 'extra') n = '#' + o.material.color.getHexString(); }); return n + ',' + document.querySelector('#cGoldT .gw').textContent; });
-    must(await extra() === '#8a3fc9,purple', 'the construction lines should start purple: ' + await extra());
-    await p.evaluate(() => { const i = document.querySelector('#colors [data-k="gExtra"] input[type=color]'); i.value = '#0a7f3f'; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); });
-    must(await extra() === '#0a7f3f,', 'a picked line color is not drawn: ' + await extra());
-    await p.click('#colors [data-k="gExtra"] .creset'); must(await extra() === '#8a3fc9,purple', '↺ does not bring the line color back: ' + await extra());
+    await openTab('golden'); await p.click('[data-g="twist-rect"]'); await openTab('golden'); await p.click('#goldColors');
+    const guide = () => p.evaluate(() => { let n = ''; window.__as.LY.L.traverse((o) => { if (o.material && o.material.userData.kind === 'mid') n = '#' + o.material.color.getHexString(); }); return n + ',' + document.querySelector('#cGoldT .gw').textContent; });
+    must(await guide() === '#2f78c4,blue', 'the guide lines should start blue: ' + await guide());
+    await p.evaluate(() => { const i = document.querySelector('#colors [data-k="gMid"] input[type=color]'); i.value = '#0a7f3f'; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); });
+    must(await guide() === '#0a7f3f,', 'a picked line color is not drawn: ' + await guide());
+    await p.click('#colors [data-k="gMid"] .creset'); must(await guide() === '#2f78c4,blue', '↺ does not bring the line color back: ' + await guide());
     await p.evaluate(() => window.__as.clearGold()); must(await p.evaluate(() => !window.__as.S.gold && !window.__as.S.cmp && !document.querySelectorAll('#labels .tag').length), 'clearing a row should put the settings back');
+  });
+  await step('rows that moved', async () => {   // four Golden rows went to the Platonic Solids page: an old link opens them there
+    const from = p.url().split('#')[0]; await p.evaluate(() => { location.hash = '#golden-tet-cuts'; });
+    await p.waitForFunction(() => window.__ps && window.__ps.S.gold === 'tet-cuts', null, { timeout: 20000 });
+    await p.goto(from, { waitUntil: 'load' }); await p.waitForFunction(() => window.__as && document.querySelector('#loader.done'), null, { timeout: 20000 });
   });
   await step('filling space', async () => {
     for (const f of await p.evaluate(() => window.__as.D.space.fills.map((x) => x.id))) { await openTab('space'); await p.click('[data-fill="' + f + '"]'); const s = await p.evaluate(() => ({ fill: window.__as.S.fill, n: window.__as.SP.count(), t: document.querySelector('#tour').textContent })); must(s.fill === f && s.n > 7 && !/NaN|undefined/.test(s.t), 'fill ' + f + ' ' + s.n); }
@@ -255,6 +260,13 @@ for (const path of paths) {
           if (!ok) throw new Error(`Golden row ${id}, cut ${c + 1}: the camera is not at a finite place`);
         }
       }
+      // a golden figure: labels of its own only, and its construction lines take a picked color, in the drawing and in the text
+      await p.evaluate(() => window.__ps.selectGold('tet-cuts', 0, { focus: false })); await p.waitForTimeout(60);
+      const fig = () => p.evaluate(() => [...document.querySelectorAll('#labels .tag')].filter((t) => t.style.display !== 'none').map((t) => t.textContent).sort().join(' ') + ' | ' + window.__ps.GC.extra + ' | ' + /purple/.test(document.querySelector('#tour').textContent));
+      const f0 = await fig(); if (!/^1 1 φ φ φ² \| #\w+ \| true$/.test(f0)) throw new Error('the golden figure: ' + f0);
+      await p.evaluate(() => { window.__ps.CUST.hi.extra = '#0a7f3f'; window.__ps.recolor(); window.__ps.selectGold('tet-cuts', 0, { force: true, focus: false }); });
+      const f1 = await fig(); if (f1.split(' | ')[1] === f0.split(' | ')[1] || !f1.endsWith('false')) throw new Error('a picked construction color is not used: ' + f1);
+      await p.evaluate(() => { delete window.__ps.CUST.hi.extra; window.__ps.recolor(); window.__ps.clearHighlight(); });
     });
 
     // Colors and cards: a picked layer color and a picked Φ color reach the model and survive a reload; the title and info cards close and open on their own, and Clear the highlight works from the bar.

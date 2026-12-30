@@ -3,7 +3,7 @@
 Updated 22 Dec 2026, after the audit of all pages ([forms#35](https://github.com/Sacred-Geometry/forms/pull/35)).
 
 ## What the site does now
-- Hub plus Platonic Solids (`platonic-solids/`) on the shared viewer (`js/viewer3d.js`, `css/viewer3d.css`) and pure geometry (`js/polyhedra.js`): unit switch, sphere checker with the Nine Square ruler, nets and STL, Golden tab (22 rows), nests and fills, your own colors, contrast tones. Details in `AGENTS.md`. Torus is live on the hub (19 Dec 2026).
+- Hub plus Platonic Solids (`platonic-solids/`) on the shared viewer (`js/viewer3d.js`, `css/viewer3d.css`) and pure geometry (`js/polyhedra.js`): unit switch, sphere checker with the Nine Square ruler, nets and STL, Golden tab (26 rows), nests and fills, your own colors, contrast tones. Details in `AGENTS.md`. Torus is live on the hub (19 Dec 2026).
 - Versions: viewer js `?v=7`, css `?v=8`; Platonic js `?v=21`, css `?v=12`, data `?v=8`; Torus js `?v=12`, math `?v=2`, css `?v=7`, data `?v=7`; hub js `?v=3`, pages `?v=4`.
 
 ## 22 Dec audit (hub, Platonic Solids, Torus)
@@ -25,7 +25,7 @@ Updated 22 Dec 2026, after the audit of all pages ([forms#35](https://github.com
 ## Known problems
 - Labels on the center line can overlap when it points at the camera; the ruler is drawn only on the grid nearest the center.
 - Sphere checker lines (opacity 0.5) measure 1.4 to 2.5 : 1 against the background; fixing it changes the look (ledger D20, I32).
-- The search lists more than the Golden tab shows (I27); the tetrahedron in the icosahedron is not searched (I28: its apex is outside Q(√5)).
+- The search lists more than the Golden tab shows (I27); the tetrahedron in the icosahedron is searched only in its option `inside` (I28: the others' apex is outside Q(√5)).
 - Open question: owner's "cube 6 × 6 (√38)": the 6×6×6 grids sit at layers 0 to 3 (spheres √10, √11, √14, √19); √38 is only a chord length.
 
 ## Next

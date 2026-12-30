@@ -941,6 +941,7 @@ for a in GD['aspects']:
     if k == 'nest':
         check(f"golden · {a['id']}: opens the nest {a['nest']}, in its group", a['nest'] in ('golden-rectangles', 'duals', 'five-cubes') and ex(a['ratio']) == PHI
               and next(g for g in GD['groups'] if g['id'] == a['group']).get('nest') == a['nest']); continue
+    if k == 'figure': continue   # the drawings in the icosahedron have a section of their own below
     if k in ('line', 'plane'):
         P = [pt(q) for _, q in a['points']]
         layered = a.get('nest') or any(isinstance(st, str) for st, _ in a['points'])
@@ -1005,6 +1006,69 @@ for a in GD['aspects']:
             rr = d(V[0], (0, 0, 0)) if which == 0 else d(tuple((V[Ee[0][0]][t] + V[Ee[0][1]][t]) / 2 for t in range(3)), (0, 0, 0))
             ok = ok and sp.simplify(rr - ex(r)) == 0; vals.append(ex(r))
         check(f"golden · {a['id']}: radii " + ', '.join(r for _, _, r in a['spheres']) + ', each Φ times the last', ok and all(sp.simplify(vals[i + 1] / vals[i] - PHI) == 0 for i in range(len(vals) - 1)))
+# ---- the tetrahedron in the icosahedron (kind "figure"): exact in Q(√5), squared lengths throughout ----
+FIG = {a['id']: a for a in GD['aspects'] if a['kind'] == 'figure'}
+_q = lambda t: NM.Q5.of(NM.ex(t))
+_p = lambda q: tuple(_q(t) for t in q)
+_d2 = lambda p, q: NM.vdot(NM.vsub(p, q), NM.vsub(p, q))
+_go = lambda p, q, k: NM.vadd(p, NM.vmul(NM.vsub(q, p), k))   # from p toward q, k of the way
+_c = lambda t: tuple(sum((p[i] for p in t), NM.Q5(0)) / len(t) for i in range(3))
+_neg = lambda p: NM.vmul(p, -1)
+_O = (NM.Q5(0),) * 3
+_M = {L.key: L for L in NM.model(D, 'tet-icosa', 'inside')}
+_ico, w4 = _M['ico1'].pts, _M['tet'].pts
+e2 = min((_d2(p, q) for p, q in itertools.combinations(_ico, 2)), key=float)
+CF = {_c(t): t for t in itertools.combinations(_ico, 3) if all(_d2(p, q) == e2 for p, q in itertools.combinations(t, 2))}   # face center → its face
+r2 = NM.vdot(w4[0], w4[0])
+check('tetrahedron in the icosahedron: regular, on four of the 20 face centers', len(CF) == 20 and len(w4) == 4 and all(c in CF for c in w4) and len({_d2(p, q) for p, q in itertools.combinations(w4, 2)}) == 1)
+check('tetrahedron in the icosahedron: one sphere passes through its corners and touches every face at its center', all(NM.vdot(c, c) == r2 and all(NM.vdot(c, NM.vsub(p, c)) == 0 for p in CF[c]) for c in CF))
+check("tetrahedron in the icosahedron: its edge is Φ²√2/3 of the icosahedron's", _d2(w4[0], w4[1]) * 9 == NM.pw(4) * 2 * e2 and any('Φ²√2/3 ≈ 1.234' in g['intro'] for g in GD['groups'] if g['id'] == 'tet-icosa') and abs(mn(ex('Φ²√2/3')) - 1.234) < 5e-4)
+check('golden figures: the four rows', set(FIG) == {'tet-midline', 'tet-radius', 'tet-triangle', 'tet-cuts'} and all((a['nest'], a['sub'], a['group']) == ('tet-icosa', 'inside', 'tet-icosa') for a in FIG.values()))
+SEG = {}
+for i_, a in FIG.items():
+    SEG[i_] = Ls = [(_p(p), _p(q), kd) for p, q, kd, _ in a['lines']]
+    lo, sh = ({_d2(p, q) for p, q, kd in Ls if kd == w} for w in ('long', 'short'))
+    check(f"golden · {i_}: long ÷ short = {a['ratio']}", len(lo) == len(sh) == 1 and next(iter(lo)) == _q(a['ratio']) * _q(a['ratio']) * next(iter(sh)))
+    u2 = {'short': next(iter(sh)), 'icosahedron': e2}[a['unit']]
+    said = [(l[3], _d2(s_[0], s_[1])) for l, s_ in zip(a['lines'], Ls)] + ([(a['edge'][2], _d2(_p(a['edge'][0]), _p(a['edge'][1])))] if 'edge' in a else [])
+    check(f"golden · {i_}: every label is a length in one unit ({a['unit']}): " + ', '.join(sorted({t for t, _ in said})), all(m == _q(t) * _q(t) * u2 for t, m in said))
+_half = lambda p, q: _go(p, q, NM.Fr(1, 2))
+f1 = NM.phi
+# tet-midline
+L_, a = SEG['tet-midline'], FIG['tet-midline']
+far, ways, onsph = set(), True, True
+for t in itertools.combinations(w4, 3):
+    for p, q in itertools.combinations([_half(x, y) for x, y in itertools.combinations(t, 2)], 2):
+        ends = [_go(p, q, NM.PHI), _go(q, p, NM.PHI)]
+        ways = ways and sorted(e in CF for e in ends) == [False, True]; onsph = onsph and all(NM.vdot(e, e) == r2 for e in ends); far |= {e for e in ends if e in CF}
+check('golden · tet-midline: a midline carried on by the golden section ends on the sphere; one way round at a touching point, the other way between them', ways and onsph)
+check('golden · tet-midline: twelve lines find twelve touching points, and the last four are opposite the corners', len(far) == 12 and not far & set(w4) and far | set(w4) | {_neg(p) for p in w4} == set(CF))
+mids = {_half(p, q) for p, q in itertools.combinations(w4, 2)}
+c_, p_ = _p(a['ring'][0]), _p(a['ring'][1]); on_ = [p for p in w4 if _d2(c_, p) == _d2(c_, p_)]
+check('golden · tet-midline: the line drawn, the edge named, and the circle round the face through the end of the line', L_[0][0] in mids and L_[0][1] == L_[1][0] == _go(L_[0][0], L_[1][1], f1) and L_[0][1] in mids and L_[1][1] in far
+      and {_p(x) for x in a['edge'][:2]} <= set(w4) and p_ in w4 and len(on_) == 3 and _c(on_) == c_ and _d2(c_, L_[1][1]) == _d2(c_, p_) and NM.vdot(NM.vsub(L_[1][1], c_), c_) == 0)
+check("golden · tet-midline: where the short part is 1 the icosahedron's edge is 3√2/Φ ≈ 2.622 and the tetrahedron's 2Φ ≈ 3.236", _d2(L_[1][0], L_[1][1]) * 18 == NM.pw(2) * e2 and near(ex('2Φ') / ex('3√2/Φ'), ex('Φ²√2/3')) and abs(mn(ex('3√2/Φ')) - 2.622) < 5e-4 and abs(mn(ex('2Φ')) - 3.236) < 5e-4)
+# tet-radius
+(o_, c_, _), (c2, m_, _) = SEG['tet-radius']
+check('golden · tet-radius: center, corner, middle of the nearest edge, with a right angle at the corner', o_ == _O and c_ == c2 and c_ in w4 and any(m_ == _half(p, q) for p, q in itertools.combinations(CF[c_], 2)) and NM.vdot(c_, NM.vsub(m_, c_)) == 0)
+check("golden · tet-radius: √3/6 and Φ²√3/6 of the icosahedron's edge", _d2(c_, m_) * 12 == e2 and r2 * 12 == NM.pw(4) * e2)
+# tet-triangle
+L_ = SEG['tet-triangle']
+check('golden · tet-triangle: every corner is Φ edges from the three corners of the opposite face', all(_d2(c, p) == NM.pw(2) * e2 for c in w4 for p in CF[_neg(c)]))
+check('golden · tet-triangle: the triangle drawn', L_[0][0] == L_[1][0] and L_[0][0] in w4 and {L_[0][1], L_[1][1]} == set(L_[2][:2]) and set(L_[2][:2]) <= set(CF[_neg(L_[0][0])]))
+# tet-cuts
+ok_ = True
+for t in w4:   # each of the triangles, from either base corner
+    for p, q in itertools.permutations(CF[_neg(t)], 2):
+        c1, c2 = _go(t, p, f1), _go(t, q, f1); v = NM.vsub(c1, q)
+        ok_ = ok_ and _d2(t, c1) == e2 and _d2(q, c1) == e2 and _d2(c1, p) == NM.pw(-2) * e2 and NM.PHI * NM.vdot(v, NM.vsub(p, q)) == NM.vdot(v, NM.vsub(t, q)) and _go(q, c1, f1) == _go(p, c2, f1)
+check('golden · tet-cuts: in all 24 cases the line halves the base angle, meets the long side 1 from the tip and φ from the base, is 1 long, and crosses the other such line at its golden cut', ok_)
+L_, a = SEG['tet-cuts'], FIG['tet-cuts']
+(a_, x_, _), (x1, cb, _), (b_, x2, _), (x3, ca, _), (a2, b2, _) = L_[:5]; tip = L_[5][0]
+check('golden · tet-cuts: the lines drawn', tip in w4 and (a2, b2) == (a_, b_) and {a_, b_} <= set(CF[_neg(tip)]) and cb == _go(tip, b_, f1) and ca == _go(tip, a_, f1) and x_ == x1 == x2 == x3 == _go(a_, cb, f1) == _go(b_, ca, f1)
+      and [l[:2] for l in L_[5:]] == [(tip, cb), (cb, b_), (tip, ca), (ca, a_)])
+t1, t2, t3 = [_p(v) for v in a['fill']]
+check('golden · tet-cuts: the small triangle, tinted, is golden', (t1, t2, t3) == (a_, b_, cb) and _d2(t1, t2) == _d2(t1, t3) == e2 and _d2(t2, t3) * NM.pw(2) == e2)
 # ---- the Golden tab's groups, and where the search found nothing beyond the golden nest ----
 gnest = {g['id']: g.get('nest', 'golden') for g in GD['groups']}
 check('golden: every aspect sits in a group of its own nest (' + ', '.join(sorted(set(gnest.values()))) + ')',
