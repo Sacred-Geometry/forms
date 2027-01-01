@@ -19,7 +19,7 @@
 <meta name="twitter:image" content="https://sacred-geometry.github.io/forms/archimedean-solids/og-image.png?v=1">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../css/viewer3d.css?v=9">
-<link rel="stylesheet" href="../css/archimedean-solids.css?v=3">
+<link rel="stylesheet" href="../css/archimedean-solids.css?v=4">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" crossorigin>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js" crossorigin>
@@ -27,7 +27,7 @@
 <link rel="modulepreload" href="../js/color-picker.js?v=1">
 <link rel="modulepreload" href="../js/archimedean-math.js?v=1">
 <link rel="modulepreload" href="../js/archimedean-layers.js?v=2">
-<link rel="modulepreload" href="../js/archimedean-golden.js?v=10">
+<link rel="modulepreload" href="../js/archimedean-golden.js?v=11">
 <link rel="modulepreload" href="../js/archimedean-space.js?v=2">
 <link rel="modulepreload" href="../js/archimedean-make.js?v=3">
 </head>
@@ -41,11 +41,12 @@
   <header id="title" class="glass">
     <button id="titleMin" class="x" aria-label="Close the title card">×</button>
     <p class="kick"><a href="../" style="color:inherit">Forms</a><span class="ser"> · 3D series of the <a href="https://sacred-geometry.github.io/golden-section/" style="color:inherit" target="_blank" rel="noopener">Golden Section</a> pages</span></p>
-    <div class="hrow"><h1>Archimedean Solids</h1><button type="button" class="resetTo" title="Back to the truncated tetrahedron and the settings the page opens with">↺ Reset</button></div>
+    <h1>Archimedean Solids</h1>
     <p class="sub now"><b id="solidLine">Truncated tetrahedron</b><span id="unitLine"> · edge = 1</span></p>
     <p class="sub start"><b>Start here:</b> drag to turn<span class="wide">, scroll to zoom, step through the solids below, or move the slider to make one from a Platonic solid</span>. <button type="button" id="tourGo">Take the tour</button></p>
+    <div class="acts"><button type="button" class="clearHi" aria-disabled="true">Clear the highlight</button></div>
   </header>
-  <div id="titleBar" class="glass" hidden><button type="button" id="titleShow">Open title</button><button type="button" class="resetTo" title="Back to the truncated tetrahedron and the settings the page opens with">↺ Reset</button></div>
+  <div id="titleBar" class="glass" hidden><button type="button" id="titleShow">Open title</button><button type="button" class="clearHi" aria-disabled="true">Clear the highlight</button></div>
   <div id="tourBox" class="glass">
     <button id="tourMin" class="x" aria-label="Close the info card">×</button>
     <section id="tour" aria-label="The solid shown"></section>
@@ -99,6 +100,6 @@
 setTimeout(function(){ if(!window.__asReady){ var m=document.getElementById('loadMsg'); if(m) m.textContent='Still loading. The viewer needs WebGL and access to cdn.jsdelivr.net.'; } }, 15000);
 setTimeout(function(){ if(!window.__asReady){ var n=document.getElementById('noGL'); if(n) n.hidden=false; } }, 30000);
 </script>
-<script type="module" src="../js/archimedean-solids.js?v=12"></script>
+<script type="module" src="../js/archimedean-solids.js?v=13"></script>
 </body>
 </html>
