@@ -23,6 +23,9 @@ The owner measured the twist's icosahedron with the Phi Checker, and each match 
 
 Labels (owner, 30 Dec): in one drawing a label stands for one length. `twist-rect` and `twist-side` measure everything with the icosahedron’s edge as 1 (`unit`, `tags`), so their lengths read φ², φ, 1, Φ, Φ²; the checker enforces the rule on every row.
 
+## 1 Jan 2027: Clear the highlight in place of Reset
+The title card and its closed bar have the Platonic Solids page's **Clear the highlight** (`.clearHi`, `clearGold()`): it takes away the Golden row's drawing and keeps the solid, its hand and the view. Reset is gone (owner's ask); the solid picker leads back to the truncated tetrahedron. On a phone the title card shows the button only while something is lit.
+
 ## Good to know
 - Each solid stands on the same axes as the Platonic solids in `js/polyhedra.js`, so a cut lands on its solid in place (checked).
 - The same turn from the cube and from the octahedron gives opposite snubs, so the hand is named by the squares or pentagons (`turnOf`).

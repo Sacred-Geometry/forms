@@ -5,7 +5,7 @@ import { createViewer, bindShell, toast, loaded, showFallback, THREE } from './v
 import { colorField, normHex } from './color-picker.js?v=1';
 import { exact, constantsOf, solidFor, familyOf, shapeAt, factsAt, normalOf, routeIn, toMap, fromMap, turnOf, snubOf } from './archimedean-math.js?v=1';
 import { initLayers, LAYER_DEFAULTS } from './archimedean-layers.js?v=2';
-import { initGolden } from './archimedean-golden.js?v=10';
+import { initGolden } from './archimedean-golden.js?v=11';
 import { initSpace } from './archimedean-space.js?v=2';
 import { initMake } from './archimedean-make.js?v=3';
 import { capTurned } from './archimedean-forms.js?v=1';
@@ -48,7 +48,7 @@ let LY = null, GO = null, SP = null, MK = null;   // the layers, the Golden, Spa
 // ---------- colors: one for each kind of face, the edges and the center point ----------
 const BASE = { 3: '#d9a93a', 4: '#2f78c4', 5: '#c8452f', 6: '#1f9e89', 8: '#7a4fc9', 10: '#b8437c', center: '#e0553f', gLong: '#e0a010', gShort: '#d23b2a', gMid: '#2f78c4', gExtra: '#8a3fc9', gPoint: '#2b2118' };   // g…: what the Golden tab draws
 const baseColor = (k) => (k === 'edge' ? (isDark() ? '#e6d6b4' : '#4a3621') : BASE[k]);
-const CUST = {};   // only what the visitor changed, kept in this browser; not part of a link or of Reset
+const CUST = {};   // only what the visitor changed, kept in this browser; not part of a link
 try { for (const [k, v] of Object.entries(JSON.parse(store.get('forms.archimedean.colors') || '{}'))) if ((k in BASE || k === 'edge') && normHex(v)) CUST[k] = normHex(v); } catch (e) {}
 const GOLD_ROWS = [['gLong', 'Longer part'], ['gShort', 'Shorter part'], ['gMid', 'Middle and guide lines'], ['gExtra', 'Construction lines'], ['gPoint', 'Points']];
 const colorOf = (k) => CUST[k] || baseColor(k);
@@ -330,7 +330,11 @@ function tourTo(i) {
 }
 function openStop(from, move, key) { startCut(from, move); slideTo(route().stops.find((x) => x.key === key).u, move); }
 function openColors() { setSheet(true); setTab('explore'); $('#sec-colors').open = true; const h = $('#goldLines'); h.scrollIntoView({ block: 'start' }); h.nextElementSibling.querySelector('input').focus({ preventScroll: true }); }
-function clearGold() { GO.unlight(); rebuild(); }
+// Clear the highlight: on the title card, on the bar it leaves when closed, on the info card and in the Golden tab. The solid (and which of its two hands) and the view stay.
+function clearGold() {
+  if (!S.gold) return; const hand = S.hand, was = fitR(); GO.unlight(); S.hand = hand;
+  ease = null; G.scale.setScalar(1); build(); if (Math.abs(fitR() - was) > 1e-6) V.fitTo(fitR()); sync(); setHash();   // refit only when the row had drawn something larger round the solid
+}
 function rebuild() { ease = null; G.scale.setScalar(1); build(); V.fitTo(fitR()); sync(); setHash(); }
 // every shape on show, for the STL
 function shapesNow() {
@@ -582,7 +586,7 @@ function sync() {   // every control and text that follows the state
   $$('[data-hold]').forEach((el) => { el.value = S.hold; }); $('#holdText').textContent = D.holds.find((h) => h.id === S.hold).text;
   $('#ghost').checked = S.ghost; $('#corners').checked = S.corners; $('#ghost').disabled = $('#corners').disabled = S.hold !== 'start'; $$('#sec-cut .tog').forEach((l) => l.classList.toggle('off', S.hold !== 'start'));
   const note = S.hold !== 'start' ? 'The outline and the corners show while the starting solid holds still.' : S.corners && S.move !== 'cut' ? 'The corners cut away show on the Cut slider only.' : S.sliding && S.corners && S.u > 0.5 ? 'Past the middle the cuts overlap, so the corners no longer come apart as pieces.' : ''; $('#cutNote').hidden = !note; $('#cutNote').textContent = note;
-  syncCard(); LY.sync();
+  syncCard(); LY.sync(); $$('.clearHi').forEach((b) => b.setAttribute('aria-disabled', String(!S.gold)));
   $('#view').setAttribute('aria-label', '3D model: ' + low(name) + '; drag to turn, scroll or pinch to zoom; with the keyboard, arrow keys turn it, plus and minus zoom, 0 fits it');
   colorState(); renderOpen();
 }
@@ -601,12 +605,6 @@ function pick(id) {
   if (['face', 'corner', 'edge'].some((v) => $('#views [data-v=' + v + ']').getAttribute('aria-pressed') === 'true')) view($('#views [aria-pressed=true]').dataset.v);
 }
 function setLook(v) { ease = null; G.scale.setScalar(1); S.look = LOOKS.includes(v) ? v : DEFAULTS.look; build(); sync(); setHash(); }
-// Reset: the solid and settings the page opens with. Colors and the spin direction have their own controls and stay.
-function resetAll() {
-  halt(); leave(); ease = null; G.scale.setScalar(1); Object.assign(S, DEFAULTS, { from: null, move: 'cut', hand: 'left', faceTurn: -1 }); settle(D.start);
-  build(); sync(); setHash(''); $('#spinSpeed').value = '1.2'; V.setSpinSpeed(1.2); V.setSpin(!V.reduced); view('free');
-  toast('Back to the ' + at().name.toLowerCase() + '.');
-}
 
 // ---------- hash: #<solid>&unit=corner&look=solid&center=0, or #<move>-<platonic>&at=0.35&hold=mid&ghost=0&corners=1 for a slide (map=0.3,0.4 in place of at: off the sliders); hand=right for the other snub; a setting at its default is left out. #tour-<n>, #golden-<row> and #fill-<filling>&size=2&gap=0.3 also take unit, look and center. #explore and #numbers open a tab. ----------
 const TABS = ['explore', 'golden', 'space', 'numbers', 'make'];
@@ -658,7 +656,7 @@ async function main() {
   $('#solidSel').onchange = (e) => pick(e.target.value); $('#style').onchange = (e) => setLook(e.target.value);
   ({ setSheet, setTab } = bindShell(V, { tabs: TABS, fitR, onTab: (t) => { if (PANES[t]) PANES[t](); } }));
   $('#sec-keys li:nth-child(2)').innerHTML = 'Elsewhere, <b>←</b> and <b>→</b> step through the solids, or the stops of a slide.';
-  $$('#views button').forEach((b) => b.onclick = () => view(b.dataset.v)); $$('.resetTo').forEach((b) => b.onclick = resetAll); $('#tourGo').onclick = () => { tourTo(0); $('#tTitle').focus({ preventScroll: true }); }; addEventListener('beforeprint', () => MK.sheet());
+  $$('#views button').forEach((b) => b.onclick = () => view(b.dataset.v)); $$('.clearHi').forEach((b) => b.onclick = clearGold); $('#tourGo').onclick = () => { tourTo(0); $('#tTitle').focus({ preventScroll: true }); }; addEventListener('beforeprint', () => MK.sheet());
   addEventListener('keydown', (e) => {   // the arrow keys step through the solids, or a slide's stops; the tabs, fields and the focused model use them themselves
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || (e.target.closest && e.target.closest('input,select,textarea'))) return;
     if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1);
@@ -670,4 +668,4 @@ async function main() {
   fromHash(); V.fitTo(fitR(), true, DEFAULT_DIR); V.start(); loaded('__asReady');
 }
 main();
-window.__as = { S, V, camera, CUST, colorOf, pick, view, setLook, resetAll, modelOf, startCut, slideTo, play, route: () => route(), shown: () => showing(), setMap, goNamed, setNear, relayer, tourTo, follow, clearGold, shapesNow, get GO() { return GO; }, get SP() { return SP; }, get MK() { return MK; }, get LY() { return LY; }, setHand, here: () => here(), corners: () => shapeAt(fam(), here().w, here().turn).V, scale: () => fam().most[S.hold] / HELD[S.hold](here().f, fam()), get place() { return toMap(fam(), here().w); }, get cut() { return cut; }, get D() { return D; }, get model() { return model; }, get faceMeshes() { return faceMeshes; } };
+window.__as = { S, V, camera, CUST, colorOf, pick, view, setLook, modelOf, startCut, slideTo, play, route: () => route(), shown: () => showing(), setMap, goNamed, setNear, relayer, tourTo, follow, clearGold, shapesNow, get GO() { return GO; }, get SP() { return SP; }, get MK() { return MK; }, get LY() { return LY; }, setHand, here: () => here(), corners: () => shapeAt(fam(), here().w, here().turn).V, scale: () => fam().most[S.hold] / HELD[S.hold](here().f, fam()), get place() { return toMap(fam(), here().w); }, get cut() { return cut; }, get D() { return D; }, get model() { return model; }, get faceMeshes() { return faceMeshes; } };
