@@ -23,7 +23,7 @@ export function initLayers(ctx) {
     if (S.near !== null) { const m = entryOf(D.nearMiss.of); return [{ key: 'corner', name: 'Through the corners', r: num(m.cornerRadius), t: m.cornerRadius, color: COR }]; }
     if (e) { out.push({ key: 'corner', name: 'Through the corners', r: num(e.cornerRadius), t: e.cornerRadius, color: COR }, { key: 'mid', name: 'Touching the edges', r: num(e.edgeRadius), t: e.edgeRadius, color: HOLD_C }); for (const f of e.faces) out.push({ key: 'in' + f.n, n: f.n, name: 'Touching the ' + POLY[f.n][1], r: num(f.distance), t: f.distance, color: colorOf(f.n) }); return out; }
     const h = ctx.here(); out.push({ key: 'corner', name: 'Through the corners', r: h.f.corner, color: COR }, { key: 'mid', name: 'Touching the nearest edges', r: h.f.nearest, color: HOLD_C });
-    ctx.kindSides().forEach(({ n, distance }) => out.push({ key: 'in' + n, n, name: 'Touching ' + POLY[n][1], r: distance, color: colorOf(n) })); return out;
+    ctx.kindSides().forEach(({ n, distance, two }) => out.push({ key: 'in' + n, n, name: 'Touching ' + (two ? 'the nearest ' : '') + POLY[n][1], r: distance, color: colorOf(n) })); return out;
   }
   const BALL_G = new THREE.SphereGeometry(1, 56, 36);
   function drawSpheres(k) {
@@ -32,10 +32,12 @@ export function initLayers(ctx) {
       const pts = touching(s, k); if (pts.length) { const dots = new THREE.InstancedMesh(BALL, new THREE.MeshBasicMaterial({ color: s.color }), pts.length); ballMatrices(dots, pts, 0.034); L.add(dots); }
     }
   }
+  const touched = (m, s) => m.F.filter((f) => f.idx.length === s.n && dot(f.n, m.V[f.idx[0]]) < s.r * (1 + 1e-6));   // between stops, faces with as many sides can lie farther out
+  const midsAt = (m, s) => m.E.map(([a, b]) => middle([m.V[a], m.V[b]])).filter((p) => Math.abs(len(p) / s.r - 1) < 1e-6);   // the folds of a bent square can lie nearer in, and are left out
   function touching(s, k) {   // where a sphere meets the solid
-    const m = ctx.drawn(), at = (p) => mul(p, k), r = s.r * (1 + 1e-6);
-    if (s.key === 'corner') return m.V.map(at); if (s.key === 'mid') return m.E.map(([a, b]) => middle([m.V[a], m.V[b]])).filter((p) => len(p) < r).map(at);
-    return m.F.filter((f) => f.idx.length === s.n).map((f) => at(mul(f.n, dot(f.n, m.V[f.idx[0]]))));
+    const m = ctx.drawn(), at = (p) => mul(p, k);
+    if (s.key === 'corner') return m.V.map(at); if (s.key === 'mid') return midsAt(m, s).map(at);
+    return touched(m, s).map((f) => at(mul(f.n, dot(f.n, m.V[f.idx[0]]))));
   }
 
   // ---------- length labels: lines from the center, drawn through the faces ----------
@@ -45,8 +47,8 @@ export function initLayers(ctx) {
   function dots(P, color, r) { const m = new THREE.InstancedMesh(BALL, new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true }), P.length); ballMatrices(m, P, r); m.renderOrder = 10; L.add(m); }
   function drawLabels(k) {
     const m = ctx.drawn(), P = m.V.map((p) => mul(p, k)), say = (s) => ctx.lengthText(s.r, s.t), o = [0, 0, 0];
-    const spots = { corner: () => near(P), mid: () => { const mids = m.E.map(([a, b]) => middle([P[a], P[b]])), least = Math.min(...mids.map(len)); const side = mids.filter((p) => len(p) < least + 1e-6 && p[0] < -0.2 && p[2] > 0); return side.length ? near(side) : near(mids.filter((p) => len(p) < least + 1e-6)); } };
-    for (const s of radii()) { const p = spots[s.key] ? spots[s.key]() : (() => { const c = m.F.filter((f) => f.idx.length === s.n).map((f) => mul(f.n, dot(f.n, P[f.idx[0]]))), up = c.filter((q) => (s.n % 4 === 2 ? q[0] > 0 : q[1] < 0) && q[2] > 0); return near(up.length ? up : c); })(); line(o, p, s.color); tag(innerWidth > 820 ? 'to ' + (s.key === 'corner' ? 'a corner ' : s.key === 'mid' ? 'an edge ' : article(POLY[s.n][0]) + ' ') + say(s) : (s.key === 'corner' ? 'corner ' : s.key === 'mid' ? 'edge ' : POLY[s.n][0] + ' ') + say(s).split(' = ').pop(), mul(p, 1.05)); }
+    const spots = { corner: () => near(P), mid: () => { const mids = midsAt(m, radii().find((s) => s.key === 'mid')).map((p) => mul(p, k)), side = mids.filter((p) => p[0] < -0.2 && p[2] > 0); return near(side.length ? side : mids); } };
+    for (const s of radii()) { const p = spots[s.key] ? spots[s.key]() : (() => { const c = touched(m, s).map((f) => mul(f.n, dot(f.n, P[f.idx[0]]))), up = c.filter((q) => (s.n % 4 === 2 ? q[0] > 0 : q[1] < 0) && q[2] > 0); return near(up.length ? up : c); })(); line(o, p, s.color); tag(innerWidth > 820 ? 'to ' + (s.key === 'corner' ? 'a corner ' : s.key === 'mid' ? 'an edge ' : article(POLY[s.n][0]) + ' ') + say(s) : (s.key === 'corner' ? 'corner ' : s.key === 'mid' ? 'edge ' : POLY[s.n][0] + ' ') + say(s).split(' = ').pop(), mul(p, 1.05)); }
     if (ctx.at() || S.near !== null) { const e = m.E.map((x) => x).sort((a, b) => dot(add(P[b[0]], P[b[1]]), [0.2, 0.9, 0.5]) - dot(add(P[a[0]], P[a[1]]), [0.2, 0.9, 0.5]))[0]; line(P[e[0]], P[e[1]], CMP_C, 0.03); tag('edge length ' + ctx.lengthText(1, '1'), mul(middle([P[e[0]], P[e[1]]]), 1.08)); }
   }
 
@@ -76,11 +78,12 @@ export function initLayers(ctx) {
     clear(); if (S.fill) { G.position.x = L.position.x = 0; G.visible = true; return; } const e = ctx.at(), k = ctx.scaleNow(), off = side() ? 1.15 * SIZE : 0; G.position.x = L.position.x = -off; G.visible = !(e && S.near === null && S.dual === 'alone'); ctx.centerMark.position.x = -off;
     if (S.sph) drawSpheres(k); if (S.labels && !S.gold) drawLabels(k); if (S.gold) ctx.golden.draw(k);
     if (!e || S.near !== null) return;
-    const thin = Math.min(0.04, 0.05 * k);
+    const thin = Math.min(0.04, 0.05 * k), before = L.children.length;
     if (S.dual !== 'off') { const d = dualFor(S.id), alone = S.dual === 'alone', glass = S.look !== 'solid'; if (S.look !== 'struts') skin(d, d.F, k, alone ? '#d9a8bd' : DUAL_C, alone ? (glass ? 0.62 : 1) : 0.16); wire(d, k, DUAL_C, thin * (alone ? 0.7 : 0.55)); }
     if (S.tet) { const m = modelOf(e.id), t = tetOf(m); wire(t, k, TET_C, thin * 0.8); skin(m, t.F, k * 1.002, TET_C, 0.75); }
     if (e.chiral && S.pair !== 'off') { const s = snubOf(e, names, S.hand === 'left' ? 'right' : 'left'); if (off) { for (const f of e.faces) skin(shift(s, 2 * off / k), s.F.filter((x) => x.idx.length === f.n), k, colorOf(f.n), S.look === 'glass' ? 0.7 : 1); wire(s, k, colorOf('edge'), thin * 0.6, [2 * off, 0, 0]); } else wire(s, k, PAIR_C, thin * 0.6); }
     if (drawnCmp()) wire(cmpModel(), k * cmpScale(), CMP_C, thin * 0.5);
+    if (ctx.turned() && L.children.length > before) { const q = new THREE.Group(); q.rotation.y = Math.PI / 2; q.add(...L.children.slice(before)); L.add(q); }   // a quarter turn swaps the two ways a tetrahedron stands
   }
   const shift = (s, x) => ({ ...s, V: s.V.map((p) => add(p, [x, 0, 0])) });
 

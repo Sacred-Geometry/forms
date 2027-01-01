@@ -4,7 +4,7 @@
 import { createViewer, bindShell, toast, loaded, showFallback, THREE } from './viewer3d.js?v=7';
 import { colorField, normHex } from './color-picker.js?v=1';
 import { exact, constantsOf, solidFor, familyOf, shapeAt, factsAt, normalOf, routeIn, toMap, fromMap, turnOf, snubOf } from './archimedean-math.js?v=1';
-import { initLayers, LAYER_DEFAULTS } from './archimedean-layers.js?v=2';
+import { initLayers, LAYER_DEFAULTS } from './archimedean-layers.js?v=3';
 import { initGolden } from './archimedean-golden.js?v=11';
 import { initSpace } from './archimedean-space.js?v=2';
 import { initMake } from './archimedean-make.js?v=3';
@@ -319,9 +319,14 @@ function view(v) {
 
 // ---------- what the layers need to know ----------
 const lengthText = (r, t) => { const u = UNITS[S.unit], e = at(); if (!e) return dec(r, 3); return S.unit === 'edge' && t ? (/^\d+$/.test(t) ? t : t.length < 16 ? t + ' = ' + dec(r, 3) : dec(r, 3)) : dec(r / u.of(e), 3); };
-const kindSides = () => {   // on a slide: the sides and distance of each kind of face there is
+// The corner radius in the unit the layers count in: the solid's own edge at any of the 13 (a stop on a slide too), the slide's own unit between them.
+const unitR = () => (at() ? num(at().cornerRadius) : here().f.corner);
+const inEdges = (m) => { const k = unitR() / len(m.V[0]); return Math.abs(k - 1) < 1e-9 ? m : { ...m, V: m.V.map((p) => mul(p, k)) }; };   // face normals and indexes stay
+// The truncated tetrahedron cut from the dual tetrahedron stands a quarter turn from the one the dual and the other layers are worked out on.
+const turnedOver = () => { if (!S.sliding || !at() || at().chiral) return false; const a = modelOf(S.id).V, b = modelNow().V, p = unit(a[0]); return !b.some((q) => dot(unit(q), p) > 1 - 1e-9); };
+const kindSides = () => {   // on a slide: the sides and distance of each kind of face there is; of two kinds with the same number of sides, the nearer
   const { f, has, turn, flat } = here(), [n, k] = fam().sides, N = { f: turn ? has.v * n : (has.v + has.e) * n, v: turn ? has.f * k : (has.e + has.f) * k, e: 4, t: flat ? 4 : 3 }, out = new Map();
-  for (const x of f.faces) if (x.area > 1e-12 && N[x.kind] > 2 && !out.has(N[x.kind])) out.set(N[x.kind], { n: N[x.kind], distance: x.distance }); return [...out.values()].sort((a, b) => a.n - b.n);
+  for (const x of f.faces) if (x.area > 1e-12 && N[x.kind] > 2) { const o = out.get(N[x.kind]), d = x.distance, two = !!o && (o.two || Math.abs(o.distance - d) > 1e-9); out.set(N[x.kind], { n: N[x.kind], distance: o ? Math.min(o.distance, d) : d, two }); } return [...out.values()].sort((a, b) => a.n - b.n);
 };
 // ---------- the tour: each step is a link of the page (data `tour`), opened as if it had been followed ----------
 function tourTo(i) {
@@ -344,8 +349,8 @@ function shapesNow() {
     const ring = s.V.map((p, i) => i).filter((i) => Math.abs(s.V[i][1] - 0.5) < 1e-9).sort((a, b) => Math.atan2(s.V[a][2], s.V[a][0]) - Math.atan2(s.V[b][2], s.V[b][0]));
     return capTurned(s, S.near).map((p, i) => ({ ...p, F: [...p.F, { idx: i ? [...ring].reverse() : ring }] }));
   }
-  const k = shownR / (S.sliding ? here().f.corner : num(at().cornerRadius)), up = (m, x = 0) => ({ ...m, V: m.V.map((p) => add(mul(p, k), [x, 0, 0])) }), e = at(), out = e && S.dual === 'alone' ? [] : [up(modelNow())];
-  if (e && S.dual !== 'off') out.push(up(LY.dualFor(S.id))); if (e && e.chiral && S.pair !== 'off') out.push(up(snubOf(e, NAMES, S.hand === 'left' ? 'right' : 'left'), S.pair === 'side' ? 2.3 * SIZE : 0)); return out;
+  const k = shownR / unitR(), up = (m, x = 0) => ({ ...m, V: m.V.map((p) => add(mul(p, k), [x, 0, 0])) }), e = at(), out = e && S.dual === 'alone' ? [] : [up(inEdges(modelNow()))], quarter = (m) => (turnedOver() ? { ...m, V: m.V.map(([x, y, z]) => [z, y, -x]) } : m);
+  if (e && S.dual !== 'off') out.push(up(quarter(LY.dualFor(S.id)))); if (e && e.chiral && S.pair !== 'off') out.push(up(snubOf(e, NAMES, S.hand === 'left' ? 'right' : 'left'), S.pair === 'side' ? 2.3 * SIZE : 0)); return out;
 }
 const stem = () => (S.fill ? 'space-' + S.fill : S.near ? 'near-miss' : S.id ? S.id + (S.dual === 'alone' ? '-dual' : '') : S.move + '-' + S.from + '-' + Math.round(S.u * 100));
 function relayer() { LY.draw(); invalidate(); V.fitTo(fitR()); sync(); setHash(); }
@@ -648,7 +653,7 @@ async function main() {
   let why = 'the request did not get through';   // what went wrong, for the still page that stands in
   try { const r = await fetch(new URL('../data/archimedean-solids.json?v=11', import.meta.url)); why = 'the server answered ' + r.status; if (!r.ok) throw new Error(r.status); why = 'the file is damaged'; D = await r.json(); NAMES = constantsOf(D); }
   catch (e) { console.error('Archimedean data not loaded:', e); $('#dataWhy').textContent = why; $('#noGLWhy').hidden = true; $('#dataNote').hidden = false; $('#dataRetry').onclick = () => location.reload(); showFallback(); loaded('__asReady'); return; }
-  const ctx = { S, D, V, G, num, low, article, esc, dec, colorOf, glyph, POLY, SIZE, HOLD_C, $, $$, entryOf, platonic, everything, modelOf, faceMesh, geoOf, names: NAMES, at, here, kindSides, lengthText, relayer, setNear, setHash: () => setHash(), centerMark, drawn: () => modelNow(), scaleNow: () => shownR / (S.sliding ? here().f.corner : num(at().cornerRadius)),
+  const ctx = { S, D, V, G, num, low, article, esc, dec, colorOf, glyph, POLY, SIZE, HOLD_C, $, $$, entryOf, platonic, everything, modelOf, faceMesh, geoOf, names: NAMES, at, here, kindSides, lengthText, relayer, setNear, setHash: () => setHash(), centerMark, drawn: () => inEdges(modelNow()), scaleNow: () => shownR / unitR(), turned: turnedOver,
     layers: () => LY, pick, goStop: openStop, rebuild, clearGold, openColors, picked: (k) => k in CUST, leave, settle, famOf, shapesNow, stem, isDark, invalidate, fit: () => V.fitTo(fitR()), closeSheet: () => setSheet(false), endFill: () => pick(S.id) };
   ctx.golden = GO = initGolden(ctx); ctx.space = SP = initSpace(ctx); MK = initMake(ctx); LY = initLayers(ctx);
   settle(D.start); renderExplore(); renderTour();

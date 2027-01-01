@@ -37,3 +37,9 @@ The title card and its closed bar have the Platonic Solids page's **Clear the hi
 
 ## Next
 Nothing planned. Optional: fold a net from a real print and try the page on a real phone.
+
+## 1 Jan 2027: spheres on the slides
+- At a stop that is one of the 13, the spheres, lengths, dual, tetrahedron and compared solid were drawn too large by the slide's edge length (3 to 6 times from a tetrahedron). `unitR()` now gives the one unit for all of them, and `inEdges()` brings the drawn solid into it. The STL uses the same.
+- Between stops, where two kinds of face have as many sides, the sphere touches the nearer kind and its row says "the nearest"; the dots sit only where a sphere touches.
+- The truncated tetrahedron cut from the dual tetrahedron stands a quarter turn round, so its dual and tetrahedron turn with it (`turnedOver()`).
+- The smoke test's step "spheres and layers on the slides" measures every stop of every slider under each Hold still setting.
