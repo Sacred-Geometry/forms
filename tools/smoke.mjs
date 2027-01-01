@@ -115,6 +115,30 @@ async function archimedean(p, step, must) {
     await openTab('numbers'); for (const id of await p.evaluate(() => window.__as.D.solids.map((e) => e.id))) { await p.evaluate((x) => window.__as.pick(x), id); must(/× \d+° = 720°/.test(await p.textContent('#pane-numbers')) && (await p.$$('#pane-numbers .corner polygon')).length === (await p.evaluate(() => window.__as.D.solids.find((e) => e.id === window.__as.S.id).config.split('.').length)), 'the corner laid flat: ' + id); await clean('#pane-numbers'); }
     await openTab('numbers'); await p.selectOption('#cmp', 'cube'); await p.selectOption('#cmpBy', 'volume'); must(/Roundness/.test(await p.textContent('#pane-numbers')) && (await S()).cmp === 'cube', 'compare'); await clean('#pane-numbers');
   });
+  await step('spheres and layers on the slides', async () => {   // at every stop and a little past it: each sphere as large as what is drawn, its dots on it and on the solid; the dual and the tetrahedron the right way round
+    const bad = await p.evaluate(() => {
+      const a = window.__as, S = a.S, out = [], far = (v) => Math.hypot(...v), TYPES = ['corner', 'mid', 'in3', 'in4', 'in5', 'in6', 'in8', 'in10'], keep = { hold: S.hold, sph: S.sph, dual: S.dual, pair: S.pair, tet: S.tet, labels: S.labels, cmp: S.cmp };
+      for (const hold of ['start', 'edge', 'mid', 'corner']) for (const f of ['tetrahedron', 'cube', 'octahedron', 'dodecahedron', 'icosahedron']) for (const m of ['cut', 'expand', 'both', 'turn', 'trim', 'twist']) {
+        S.hold = hold; S.sph = TYPES.join(' '); S.dual = 'off'; S.tet = S.labels = false; S.pair = 'off'; S.cmp = ''; a.startCut(f, m);
+        for (const st of a.route().stops) for (const u of [st.u, Math.min(1, st.u + 0.07)]) {
+          a.slideTo(u); const k = a.scale(), P = a.corners().map((v) => v.map((x) => x * k)), at = [hold, f, m, u.toFixed(2)].join(' '), list = a.LY.radii(), L = a.LY.L.children, balls = L.filter((o) => !o.isInstancedMesh), dots = L.filter((o) => o.isInstancedMesh), e = a.here().f;
+          const reach = (d) => Math.max(...P.map((v) => v[0] * d[0] + v[1] * d[1] + v[2] * d[2]));
+          if (balls.length !== list.length || dots.length !== list.length) { out.push(at + ': a sphere or its dots are missing'); continue; }
+          list.forEach((s, i) => { const r = balls[i].scale.x, w = s.key === 'corner' ? e.corner * k : s.key === 'mid' ? e.nearest * k : r, M = dots[i].instanceMatrix.array; if (Math.abs(r - w) > 1e-6) out.push(at + ' ' + s.key + ': ' + (r / w).toFixed(2) + ' times too large');
+            for (let j = 0; j < dots[i].count; j++) { const d = [0, 1, 2].map((q) => M[16 * j + 12 + q]), l = far(d); if (Math.abs(l - r) > 1e-5 || (s.n && Math.abs(reach(d.map((x) => x / l)) - r) > 1e-5)) { out.push(at + ' ' + s.key + ': a dot off the sphere or the face'); break; } } });
+          if (hold !== 'start' || !S.id || u !== st.u) continue;
+          S.sph = ''; S.dual = 'with'; S.tet = true; a.relayer(); a.LY.L.updateMatrixWorld(true); const joints = []; a.LY.L.traverse((o) => { if (o.isInstancedMesh && (o.count === a.LY.dualFor(S.id).V.length || o.count === 4)) joints.push(o); });
+          const spot = (o, j) => { const t = o.matrixWorld.clone(), i = o.matrixWorld.clone(); o.getMatrixAt(j, i); return t.multiply(i).elements.slice(12, 15); }, mid = e.nearest * k;
+          // a dual's corner over a face: radius times the face's distance is the edge sphere's radius squared. The tetrahedron's corner: three times as far out as the face across from it
+          const ball = joints.filter((o) => o.geometry.type === 'SphereGeometry' || o.geometry === a.V.BALL); if (ball.length < 2) out.push(at + ': the dual or the tetrahedron is missing');
+          ball.forEach((o) => { for (let j = 0; j < o.count; j++) { const q = spot(o, j), l = far(q), n = q.map((x) => x / l), tet = o === ball[ball.length - 1]; if (Math.abs(tet ? reach(n.map((x) => -x)) * 3 - l : reach(n) * l - mid * mid) > 1e-4) { out.push(at + ': the ' + (tet ? 'tetrahedron' : 'dual') + ' does not fit the solid'); break; } } });
+          S.sph = TYPES.join(' '); S.dual = 'off'; S.tet = false;
+        }
+      }
+      Object.assign(S, keep); a.relayer(); return out;
+    });
+    must(!bad.length, bad.length + ' misfits, such as ' + bad.slice(0, 4).join('; '));
+  });
   await step('golden rows', async () => {
     await opening();
     for (const g of await p.evaluate(() => window.__as.D.golden.aspects.map((a) => a.id))) { await openTab('golden'); await p.click('[data-g="' + g + '"]'); await p.waitForFunction(() => document.querySelector('#labels .tag'), null, { timeout: 5000 }).catch(() => {});   // labels come with the next frame
